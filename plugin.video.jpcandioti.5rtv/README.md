@@ -1,10 +1,10 @@
-# 5RTV Addon
+# RTS Televisión Santafesina Addon
 
-Addon para Kodi de 5RTV, el canal público de la Provincia de Santa Fe, Argentina.
+Addon para Kodi de RTS Televisión Santafesina, el canal público de la Provincia de Santa Fe, Argentina.
 
 ## Licencia
 
-__5RTV Addon__ está licenciado bajo [Apache License Version 2.0]
+__RTS Televisión Santafesina Addon__ está licenciado bajo [Apache License Version 2.0]
 
     Copyright 2020 Juan Pablo Candioti
 

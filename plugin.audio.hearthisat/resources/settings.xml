@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+    <section id="plugin.audio.hearthisat">
+        <category id="general" label="30100" help="">
+            <group id="1" label="30101">
+                <setting id="items_per_page" type="integer" label="30102" help="30110">
+                    <level>0</level>
+                    <default>20</default>
+                    <constraints>
+                        <minimum>10</minimum>
+                        <step>10</step>
+                        <maximum>50</maximum>
+                    </constraints>
+                    <control type="spinner" format="integer"/>
+                </setting>
+                <setting id="hide_ai" type="boolean" label="30103" help="30111">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="30104">
+                <setting id="search_history_size" type="integer" label="30105" help="">
+                    <level>0</level>
+                    <default>10</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <step>5</step>
+                        <maximum>20</maximum>
+                    </constraints>
+                    <control type="spinner" format="integer"/>
+                </setting>
+                <setting id="clear_history" type="action" label="30106" help="">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.audio.hearthisat/?action=clear_history)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+            </group>
+            <group id="3" label="30107">
+                <setting id="clear_cache" type="action" label="30108" help="30112">
+                    <level>1</level>
+                    <data>RunPlugin(plugin://plugin.audio.hearthisat/?action=clear_cache)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+            </group>
+        </category>
+    </section>
+</settings>

@@ -22,7 +22,17 @@ def build_video_from_program(plugin, settings, prgm_id, col_id=None):
         else:
             path = build_path_for_playlist(full_prgm)
     if path:
-        prgm_attr = full_prgm.get('attributes', {}).get('metadata', {})
+        attributes = full_prgm.get('attributes', {})
+        prgm_attr = dict(attributes.get('metadata', {}))
+        # Override availability from metadata with rights from API Player endpoint
+        # to display availability info in playback screen.
+        # Need to refactor to pass the full object and avoid override.
+        rights = attributes.get('rights')
+        if not prgm_attr.get('availability') and isinstance(rights, dict):
+            prgm_attr['availability'] = {
+                'start': rights.get('begin'),
+                'end': rights.get('end'),
+            }
         prgm_attr = enrich_program_data(
             prgm_attr, ExtendedProgramData(plugin, settings).get(prgm_id)
         )

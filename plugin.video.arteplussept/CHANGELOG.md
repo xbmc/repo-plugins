@@ -1,3 +1,8 @@
+v2.1.1 (2026-12-1)
+
+- Extend compatibility with older OS
+- Add availability dates in description
+
 v2.1.0 (2026-10-3)
 
 Track playback progress in Arte TV user profile to allow resuming playing content cross devices.

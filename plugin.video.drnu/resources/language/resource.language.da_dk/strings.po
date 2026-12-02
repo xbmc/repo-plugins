@@ -325,3 +325,35 @@ msgstr "https://github.com/xbmc-danish-addons/plugin.video.drnu/issues"
 msgctxt "#30908"
 msgid "Hent fuld beskrivelse af episoder"
 msgstr ""
+
+msgctxt "#30909"
+msgid "Log ind for at afspille DR TV. Åbn indstillingerne for addonet og indtast dit DR brugernavn og din adgangskode."
+msgstr ""
+
+msgctxt "#30910"
+msgid "Åbn indstillinger"
+msgstr ""
+
+msgctxt "#30911"
+msgid "Annuller"
+msgstr ""
+
+msgctxt "#30912"
+msgid "login påkrævet"
+msgstr ""
+
+msgctxt "#30913"
+msgid "fundet"
+msgstr ""
+
+msgctxt "#30914"
+msgid "API-fejl"
+msgstr ""
+
+msgctxt "#30915"
+msgid "I/O-fejl"
+msgstr ""
+
+msgctxt "#30916"
+msgid "drnu addon crash"
+msgstr ""

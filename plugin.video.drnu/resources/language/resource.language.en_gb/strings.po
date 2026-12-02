@@ -158,7 +158,7 @@ msgstr ""
 
 msgctxt "#30217"
 msgid "open without caching"
-msgstr "åben uden caching"
+msgstr ""
 
 msgctxt "#30220"
 msgid "re-cache all"
@@ -327,4 +327,36 @@ msgstr ""
 
 msgctxt "#30908"
 msgid "Fetch full descriptions of items"
+msgstr ""
+
+msgctxt "#30909"
+msgid "Log in to play DR TV. Open the addon settings and enter your DR username and password."
+msgstr ""
+
+msgctxt "#30910"
+msgid "Open settings"
+msgstr ""
+
+msgctxt "#30911"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#30912"
+msgid "login required"
+msgstr ""
+
+msgctxt "#30913"
+msgid "found"
+msgstr ""
+
+msgctxt "#30914"
+msgid "API error"
+msgstr ""
+
+msgctxt "#30915"
+msgid "I/O error"
+msgstr ""
+
+msgctxt "#30916"
+msgid "drnu addon crash"
 msgstr ""

@@ -1,0 +1,21 @@
+<!--
+  Optional: back / forward in the live radio, like the buttons of the web player (15 s back, 30 s forward).
+
+  Copy this file to <kodi userdata>/keymaps/ and restart Kodi (or run the built-in "reloadkeymaps").
+  While a live Radio France stream plays, Left / Right (full screen audio window) rewind 15 s / advance 30 s
+  by reopening the stream at the new offset. For anything else that plays, the add-on hands the key back to
+  Kodi's own skip (StepBack / StepForward), so the keys keep working as before for other content.
+  Edit the numbers to change the steps.
+-->
+<keymap>
+  <visualisation>
+    <keyboard>
+      <left>RunPlugin(plugin://plugin.audio.radiofrance/?mode=skip&amp;delta=-15)</left>
+      <right>RunPlugin(plugin://plugin.audio.radiofrance/?mode=skip&amp;delta=30)</right>
+    </keyboard>
+    <remote>
+      <left>RunPlugin(plugin://plugin.audio.radiofrance/?mode=skip&amp;delta=-15)</left>
+      <right>RunPlugin(plugin://plugin.audio.radiofrance/?mode=skip&amp;delta=30)</right>
+    </remote>
+  </visualisation>
+</keymap>

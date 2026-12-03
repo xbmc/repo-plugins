@@ -35,3 +35,78 @@ msgctxt "#30104"
 msgid "podcasts"
 msgstr "Les Podcasts"
 
+msgctxt "#30105"
+msgid "playback error"
+msgstr "Flux audio introuvable"
+
+msgctxt "#30106"
+msgid "page error"
+msgstr "Impossible de charger la page RadioFrance"
+
+msgctxt "#30107"
+msgid "rewind 5 min"
+msgstr "Revenir 5 minutes en arrière"
+
+msgctxt "#30108"
+msgid "rewind 15 min"
+msgstr "Revenir 15 minutes en arrière"
+
+msgctxt "#30109"
+msgid "rewind 1 h"
+msgstr "Revenir 1 heure en arrière"
+
+msgctxt "#30110"
+msgid "already live"
+msgstr "Déjà en direct"
+
+msgctxt "#30200"
+msgid "pvr category"
+msgstr "PVR Kodi (IPTV Simple)"
+
+msgctxt "#30201"
+msgid "pvr files group"
+msgstr "Fichiers des radios en direct et du guide des programmes"
+
+msgctxt "#30202"
+msgid "pvr enabled"
+msgstr "Tenir à jour les fichiers pour IPTV Simple"
+
+msgctxt "#30203"
+msgid "pvr days back"
+msgstr "Guide des programmes : jours passés (réécoute)"
+
+msgctxt "#30204"
+msgid "pvr days forward"
+msgstr "Guide des programmes : jours à venir"
+
+msgctxt "#30205"
+msgid "pvr interval"
+msgstr "Mettre à jour toutes les (heures)"
+
+msgctxt "#30206"
+msgid "pvr updated"
+msgstr "Fichiers PVR mis à jour : {} radios, {} programmes"
+
+msgctxt "#30207"
+msgid "pvr failed"
+msgstr "Les fichiers PVR n'ont pas pu être mis à jour"
+
+msgctxt "#30208"
+msgid "pvr update now"
+msgstr "Mettre à jour les fichiers maintenant"
+
+msgctxt "#30209"
+msgid "pvr info"
+msgstr "Pointer IPTV Simple vers radiofrance.m3u et radiofrance.xml dans le dossier de données du module (iptv)"
+
+msgctxt "#30210"
+msgid "pvr replay depth"
+msgstr "Profondeur de réécoute des émissions pas encore publiées (minutes)"
+
+msgctxt "#30211"
+msgid "pvr replay depth help"
+msgstr "Jusqu'où le direct peut être réécouté depuis le début d'une émission dont l'audio n'est pas (encore) publié. 55 est sûr ; tools/probe_timeshift.py mesure la profondeur réelle."
+
+msgctxt "#30212"
+msgid "pvr replay clamped"
+msgstr "Le début de cette émission n'est plus disponible : lecture à partir de {} minutes"

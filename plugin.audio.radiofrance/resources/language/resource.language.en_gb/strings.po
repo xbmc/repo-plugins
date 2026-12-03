@@ -35,3 +35,78 @@ msgctxt "#30104"
 msgid "podcasts"
 msgstr "Podcasts"
 
+msgctxt "#30105"
+msgid "playback error"
+msgstr "Unable to find the audio stream"
+
+msgctxt "#30106"
+msgid "page error"
+msgstr "Unable to load the RadioFrance page"
+
+msgctxt "#30107"
+msgid "rewind 5 min"
+msgstr "Rewind 5 minutes"
+
+msgctxt "#30108"
+msgid "rewind 15 min"
+msgstr "Rewind 15 minutes"
+
+msgctxt "#30109"
+msgid "rewind 1 h"
+msgstr "Rewind 1 hour"
+
+msgctxt "#30110"
+msgid "already live"
+msgstr "Already live"
+
+msgctxt "#30200"
+msgid "pvr category"
+msgstr "Kodi PVR (IPTV Simple)"
+
+msgctxt "#30201"
+msgid "pvr files group"
+msgstr "Live radios and programme guide files"
+
+msgctxt "#30202"
+msgid "pvr enabled"
+msgstr "Keep the IPTV Simple files up to date"
+
+msgctxt "#30203"
+msgid "pvr days back"
+msgstr "Programme guide: days back (replay)"
+
+msgctxt "#30204"
+msgid "pvr days forward"
+msgstr "Programme guide: days ahead"
+
+msgctxt "#30205"
+msgid "pvr interval"
+msgstr "Update every (hours)"
+
+msgctxt "#30206"
+msgid "pvr updated"
+msgstr "PVR files updated: {} radios, {} programmes"
+
+msgctxt "#30207"
+msgid "pvr failed"
+msgstr "The PVR files could not be updated"
+
+msgctxt "#30208"
+msgid "pvr update now"
+msgstr "Update the files now"
+
+msgctxt "#30209"
+msgid "pvr info"
+msgstr "Point IPTV Simple at radiofrance.m3u and radiofrance.xml in the add-on's data folder (iptv)"
+
+msgctxt "#30210"
+msgid "pvr replay depth"
+msgstr "Replay depth for programmes not published yet (minutes)"
+
+msgctxt "#30211"
+msgid "pvr replay depth help"
+msgstr "How far back the live stream may be replayed from the start of a programme whose audio is not published (yet). 55 is safe; tools/probe_timeshift.py measures the real depth."
+
+msgctxt "#30212"
+msgid "pvr replay clamped"
+msgstr "The start of this programme is no longer available: playing from {} minutes in"

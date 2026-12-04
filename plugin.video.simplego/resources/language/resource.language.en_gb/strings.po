@@ -23,11 +23,11 @@ msgid "The login has expired or was used elsewhere. Log in again from the main m
 msgstr ""
 
 msgctxt "#30011"
-msgid "Playback is blocked outside Hungary. Turn off VPN / proxy on this device."
+msgid "Playback is refused from this internet address. Try without VPN / proxy, or another exit."
 msgstr ""
 
 msgctxt "#30012"
-msgid "The licence server does not trust this device's Widevine module (3099). On Windows/macOS Kodi this service cannot play; use Kodi on Android TV / Google TV."
+msgid "The licence server does not accept this device's Widevine module: only Kodi on Android plays this service (Android TV, phones, tablets)."
 msgstr ""
 
 msgctxt "#30013"
@@ -42,20 +42,12 @@ msgctxt "#30023"
 msgid "Log out? This device is also removed from the account's devices, freeing its slot."
 msgstr ""
 
-msgctxt "#30030"
-msgid "Show in the TV menu"
-msgstr ""
-
 msgctxt "#30031"
-msgid "IPTV Simple Client could not be installed."
+msgid "IPTV Simple Client is not installed or not enabled."
 msgstr ""
 
 msgctxt "#30032"
 msgid "Downloading channel list and guide..."
-msgstr ""
-
-msgctxt "#30033"
-msgid "The “Simple GO” source shows in the TV menu after Kodi restarts (%d channels, %d programmes exported)."
 msgstr ""
 
 msgctxt "#30027"
@@ -63,7 +55,7 @@ msgid "Log in from a phone (QR code)"
 msgstr ""
 
 msgctxt "#30028"
-msgid "Scan the QR code with your phone's camera (the phone on the same Wi-Fi as the TV). On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgid "Scan the QR code with your phone's camera (the phone on the same Wi-Fi as Kodi). On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
 msgstr ""
 
 msgctxt "#30034"
@@ -191,7 +183,7 @@ msgid "This programme is not available in the archive."
 msgstr ""
 
 msgctxt "#30144"
-msgid "%d channels, %d programmes exported. IPTV Simple takes them at its next read of the \"Simple GO\" source (hourly unless set otherwise there), or when Kodi restarts."
+msgid "%d channels, %d programmes exported. IPTV Simple Client takes them at its next refresh of the \"Simple GO\" configuration."
 msgstr ""
 
 msgctxt "#30148"
@@ -387,19 +379,11 @@ msgid "Show in the TV menu – switch off…"
 msgstr ""
 
 msgctxt "#30208"
-msgid "The channels and the guide appear in Kodi's TV menu. For this IPTV Simple is installed, a Simple GO source is added to its settings (switching off removes it), and the guide is downloaded. Continue?"
+msgid "Add the channels and the guide to Kodi's TV? In IPTV Simple Client's configurations that open, enable \"Simple GO\"."
 msgstr ""
 
 msgctxt "#30209"
-msgid "The Simple GO source leaves Kodi's TV menu, with its playlist and guide files. IPTV Simple itself and your other sources stay. Continue?"
-msgstr ""
-
-msgctxt "#30210"
-msgid "The “Simple GO” source leaves the TV menu after Kodi restarts."
-msgstr ""
-
-msgctxt "#30211"
-msgid "Taking the Simple GO source out of the TV menu…"
+msgid "Remove the channels and the guide from Kodi's TV? In IPTV Simple Client's configurations that open, remove \"Simple GO\"."
 msgstr ""
 
 msgctxt "#30212"
@@ -427,7 +411,7 @@ msgid "Category colours"
 msgstr ""
 
 msgctxt "#30218"
-msgid "The guide's category colours in the channel list and in Kodi's TV guide."
+msgid "Show the guide's category colours in the channel list and in Kodi's TV guide. Kodi's TV guide shows the change at IPTV Simple Client's next refresh."
 msgstr ""
 
 msgctxt "#30219"
@@ -453,7 +437,7 @@ msgid "Off"
 msgstr ""
 
 msgctxt "#30227"
-msgid "The channels and the guide in Kodi's TV menu, as a separate IPTV Simple source."
+msgid "Add the channels and the guide to Kodi's TV as an IPTV Simple Client configuration, or remove them."
 msgstr ""
 
 msgctxt "#30228"
@@ -497,7 +481,7 @@ msgid "Favourite"
 msgstr ""
 
 msgctxt "#30239"
-msgid "%d subscribed channels"
+msgid "Subscribed"
 msgstr ""
 
 msgctxt "#30241"
@@ -506,10 +490,6 @@ msgstr ""
 
 msgctxt "#30242"
 msgid "Other"
-msgstr ""
-
-msgctxt "#30243"
-msgid "Kodi's TV menu shows the change after Kodi restarts."
 msgstr ""
 
 msgctxt "#30244"
@@ -537,11 +517,11 @@ msgid "Come back to this page, paste the address and send it:"
 msgstr ""
 
 msgctxt "#30250"
-msgid "Send to the TV"
+msgid "Send to Kodi"
 msgstr ""
 
 msgctxt "#30251"
-msgid "Done! The TV is logging in."
+msgid "Done! Kodi is logging in."
 msgstr ""
 
 msgctxt "#30252"
@@ -549,7 +529,7 @@ msgid "You can close this page and the Telekom page."
 msgstr ""
 
 msgctxt "#30253"
-msgid "Wrong or expired code. Start the login again on the TV."
+msgid "Wrong or expired code. Start the login again in Kodi."
 msgstr ""
 
 msgctxt "#30254"
@@ -562,14 +542,6 @@ msgstr ""
 
 msgctxt "#30256"
 msgid "This holds no login data. Copy the web address of the page shown after logging in, from the address bar."
-msgstr ""
-
-msgctxt "#30257"
-msgid "Quit now? Then start Kodi again."
-msgstr ""
-
-msgctxt "#30258"
-msgid "Restart now?"
 msgstr ""
 
 msgctxt "#30259"
@@ -594,4 +566,36 @@ msgstr ""
 
 msgctxt "#30264"
 msgid "Remove it from Continue watching?"
+msgstr ""
+
+msgctxt "#30265"
+msgid "Picture quality"
+msgstr ""
+
+msgctxt "#30266"
+msgid "Full HD (1080p)"
+msgstr ""
+
+msgctxt "#30267"
+msgid "Where the service offers it. Off: 720p."
+msgstr ""
+
+msgctxt "#30268"
+msgid "Tap the address to log in on this device, or scan the QR code with another phone on the same Wi-Fi. On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgstr ""
+
+msgctxt "#30269"
+msgid "Expired"
+msgstr ""
+
+msgctxt "#30270"
+msgid "%d days left"
+msgstr ""
+
+msgctxt "#30271"
+msgid "%d hours left"
+msgstr ""
+
+msgctxt "#30272"
+msgid "Telekom TV GO no longer accepts the add-on's requests, likely after a change to its web player. Update the add-on, or wait for its update."
 msgstr ""

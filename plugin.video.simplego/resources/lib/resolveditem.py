@@ -1,17 +1,23 @@
-"""The ListItem Kodi plays, built from a stream's spec (see stream.playitem.spec).
+"""The ListItem Kodi plays, built from a stream's spec (see stream.playitem.spec), or none.
 
-Imports only Kodi's GUI module and the standard-library guidedata: quickplay builds it on the
+Imports only Kodi's modules and the standard-library guidedata: quickplay builds it on the
 fast channel-switch path.
 """
 
 import xbmcgui
+import xbmcplugin
 
 from resources.lib.data import guidedata
 
 
+def resolve_nothing(handle):
+    """Tell Kodi that this plugin call plays nothing, so it does not wait for a stream."""
+    xbmcplugin.setResolvedUrl(handle, False, xbmcgui.ListItem(offscreen=True))
+
+
 def list_item(item_spec):
     """Build the ListItem a spec (see stream.playitem.spec) describes."""
-    li = xbmcgui.ListItem(path=item_spec["path"])
+    li = xbmcgui.ListItem(path=item_spec["path"], offscreen=True)
     li.setMimeType(item_spec["mimetype"])
     li.setContentLookup(False)
     for key, value in item_spec["properties"].items():
@@ -22,7 +28,8 @@ def list_item(item_spec):
         # Kodi's playback info shows poster, else tvshow.poster, else icon; a resolved item's art is
         # added to its row's. Live: the logo, not the row's 2:3 poster. Watched back: its 16:9 picture.
         logo = item_spec["logo"]
-        li.setArt({"icon": logo} if item_spec.get("details") else {"icon": logo, "poster": logo})
+        live = item_spec.get("live", not item_spec.get("details"))
+        li.setArt({"icon": logo, "poster": logo} if live else {"icon": logo})
     return li
 
 

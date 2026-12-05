@@ -1,5 +1,9 @@
 import json
 import os
+import re
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+from urllib.parse import urljoin, urlparse
 
 import xbmc
 import xbmcaddon
@@ -23,10 +27,15 @@ class DeutschlandfunkAddon(AbstractRssAddon):
     URL_PODCASTS_DFK = "https://www.deutschlandfunkkultur.de/program-and-podcast"
     URL_PODCASTS_NOVA = "https://www.deutschlandfunknova.de/podcasts"
 
+    URL_HOME_DLF = "https://www.deutschlandfunk.de/"
+    URL_HOME_DFK = "https://www.deutschlandfunkkultur.de/"
+    URL_HOME_NOVA = "https://www.deutschlandfunknova.de/"
+
     PATH_DLF = "dlf"
     PATH_DLK = "dkultur"
     PATH_NOVA = "nova"
     PATH_PODCASTS = "podcasts"
+    PATH_CURRENT = "aktuelles"
 
     addon = xbmcaddon.Addon(id=__PLUGIN_ID__)
 
@@ -122,8 +131,234 @@ class DeutschlandfunkAddon(AbstractRssAddon):
                 "node": []
             })
 
+        if nodes:
+            nodes.insert(1, {
+                "path": self.PATH_CURRENT,
+                "name": self.addon.getLocalizedString(32102),
+                "icon": nodes[0]["icon"],
+                "node": []
+            })
+
         for entry in nodes:
             self.add_list_item(entry, "/%s" % station)
+
+        xbmcplugin.endOfDirectory(self.addon_handle, updateListing=False)
+
+    def _parse_current(self, path, url, nova=False):
+
+        try:
+            data, _cookies = http_request(self.addon, url)
+        except HttpStatusError as error:
+            xbmc.log("HTTP Status Error: %s, path=%s" %
+                     (error.message, path), xbmc.LOGERROR)
+            xbmcgui.Dialog().notification(
+                self.addon.getLocalizedString(32151), error.message)
+            xbmcplugin.endOfDirectory(self.addon_handle, succeeded=False)
+            return
+
+        soup = BeautifulSoup(data, "html.parser")
+        main = soup.find("main")
+        if not main:
+            xbmc.log("Homepage has no main content: %s" % url, xbmc.LOGERROR)
+            xbmcgui.Dialog().notification(
+                self.addon.getLocalizedString(32102),
+                self.addon.getLocalizedString(32156))
+            xbmcplugin.endOfDirectory(self.addon_handle, succeeded=False)
+            return
+
+        selector = "button.jp-option-play" if nova else "button.js-audio"
+        seen = set()
+
+        def is_teaser(tag):
+            classes = tag.get("class", [])
+            return any(c in classes for c in (
+                "teaser", "banner", "b-article-teaser",
+                "b-teaser-m", "b-teaser-l", "b-teaser-xl"))
+
+        def parse_datetime(value):
+            if not value:
+                return None
+            value = str(value).strip()
+            try:
+                parsed = datetime.fromisoformat(
+                    value.replace("Z", "+00:00"))
+                return parsed.replace(tzinfo=None)
+            except (TypeError, ValueError):
+                pass
+            try:
+                parsed = parsedate_to_datetime(value)
+                return parsed.replace(tzinfo=None) if parsed else None
+            except (TypeError, ValueError, OverflowError):
+                return None
+
+        def date_from_tag(tag, source, title):
+            if not tag:
+                return None
+
+            for attr in (
+                    "datetime", "data-datetime", "data-date", "data-time",
+                    "data-published", "data-publication-date",
+                    "data-publicationdatetime", "data-broadcast-datetime",
+                    "content"):
+                parsed = parse_datetime(tag.get(attr))
+                if parsed:
+                    return parsed
+
+            for script in tag.select("script[data-json]"):
+                try:
+                    data = json.loads(script.get("data-json", "{}"))
+                    value = data.get("value", {})
+                    if value.get("__typename") != "Audio":
+                        continue
+                    if (value.get("audioUrl") not in (None, source)
+                            and value.get("downloadUrl") not in (None, source)
+                            and value.get("title") not in (None, title)):
+                        continue
+                    for key in (
+                            "publicationDateTimeFormattedPodcast",
+                            "broadcastDateTime",
+                            "firstPublicationDateTimeFormattedPodcast"):
+                        parsed = parse_datetime(value.get(key))
+                        if parsed:
+                            return parsed
+                except (json.JSONDecodeError, AttributeError, TypeError):
+                    continue
+
+            html = str(tag)
+            iso_match = re.search(
+                r"(20\d{2}-\d{2}-\d{2}T\d{2}:?\d{2}:?\d{2}"
+                r"(?:[.,]\d+)?(?:[+-]\d{2}:?\d{2}|Z)?)",
+                html)
+            if iso_match:
+                parsed = parse_datetime(iso_match.group(1))
+                if parsed:
+                    return parsed
+
+            german_match = re.search(
+                r"(\d{1,2})\.(\d{1,2})\.(20\d{2})"
+                r"(?:,\s*(\d{1,2}):(\d{2})\s*Uhr)?",
+                tag.get_text(" ", strip=True))
+            if german_match:
+                day, month, year = (
+                    int(german_match.group(1)),
+                    int(german_match.group(2)),
+                    int(german_match.group(3)))
+                hour = int(german_match.group(4) or 0)
+                minute = int(german_match.group(5) or 0)
+                try:
+                    return datetime(year, month, day, hour, minute)
+                except ValueError:
+                    pass
+
+            return None
+
+        def date_from_entry(button, teaser, source, title):
+            parsed = date_from_tag(button, source, title)
+            if parsed:
+                return parsed
+            parsed = date_from_tag(teaser, source, title)
+            if parsed:
+                return parsed
+
+            for ancestor in button.parents:
+                if ancestor.name in ("main", "body", "[document]"):
+                    break
+                parsed = date_from_tag(ancestor, source, title)
+                if parsed:
+                    return parsed
+
+            filename_match = re.search(
+                r"(20\d{2})(\d{2})(\d{2})_(\d{2})(\d{2})", source)
+            if not filename_match:
+                filename_match = re.search(
+                    r"_(20\d{2})(\d{2})(\d{2})(?:_|$)", source)
+            if filename_match:
+                try:
+                    year, month, day = (
+                        int(filename_match.group(1)),
+                        int(filename_match.group(2)),
+                        int(filename_match.group(3)))
+                    if len(filename_match.groups()) >= 5:
+                        hour, minute = (
+                            int(filename_match.group(4)),
+                            int(filename_match.group(5)))
+                    else:
+                        hour, minute = 0, 0
+                    return datetime(year, month, day, hour, minute)
+                except ValueError:
+                    pass
+
+            path_match = re.search(
+                r"/(20\d{2})/(\d{1,2})/(\d{1,2})(?:/|$)", source)
+            if path_match:
+                try:
+                    return datetime(
+                        int(path_match.group(1)),
+                        int(path_match.group(2)),
+                        int(path_match.group(3)))
+                except ValueError:
+                    pass
+            return None
+
+        entries = []
+
+        for button in main.select(selector):
+            if button.get("data-islive") == "1":
+                continue
+
+            source = button.get("data-mp3" if nova else "data-audio-src")
+            title = button.get("data-title" if nova else "data-audio-title")
+            if not source or not title:
+                xbmc.log("Incomplete homepage audio button: %s" % url, xbmc.LOGWARNING)
+                continue
+
+            source = urljoin(url, source)
+            if urlparse(source).scheme not in ("http", "https") or not urlparse(source).netloc:
+                xbmc.log("Invalid homepage audio URL: %s" % source, xbmc.LOGWARNING)
+                continue
+            if source in seen:
+                continue
+            seen.add(source)
+
+            teaser = button.find_parent(is_teaser)
+            heading = teaser.find(["h1", "h2", "h3", "h4"]) if teaser else None
+            image = teaser.find("img") if teaser else None
+            icon = button.get("data-audioimage") or (image.get("src") if image else None)
+            if not icon and nova:
+                icon = button.get("data-cover")
+
+            entry = {
+                "path": str(len(seen)),
+                "name": heading.get_text(" ", strip=True) if heading else title,
+                "stream_url": source,
+                "type": "music"
+            }
+            if icon:
+                entry["icon"] = urljoin(url, icon)
+            duration = button.get("data-audio-duration")
+            if duration and duration.isdigit():
+                entry["duration"] = int(duration)
+            date = date_from_entry(button, teaser, source, title)
+            if date:
+                entry["date"] = date
+            entries.append(entry)
+
+        entries.sort(
+            key=lambda entry: entry.get("date", datetime.min),
+            reverse=True)
+
+        for index, entry in enumerate(entries):
+            entry["path"] = str(index + 1)
+            self.add_list_item(entry, path)
+
+        if not seen:
+            xbmc.log("No playable homepage audio found: %s" % url, xbmc.LOGWARNING)
+            xbmcgui.Dialog().notification(
+                self.addon.getLocalizedString(32102),
+                self.addon.getLocalizedString(32156))
+        elif entries:
+            xbmcplugin.addSortMethod(
+                self.addon_handle, xbmcplugin.SORT_METHOD_DATE)
 
         xbmcplugin.endOfDirectory(self.addon_handle, updateListing=False)
 
@@ -223,7 +458,17 @@ class DeutschlandfunkAddon(AbstractRssAddon):
     def route(self, path, url_params):
 
         splitted_path = [n for n in path.split("/") if n != ""]
-        if len(splitted_path) == 2 and splitted_path[1] == DeutschlandfunkAddon.PATH_PODCASTS:
+        home_urls = {
+            self.PATH_DLF: self.URL_HOME_DLF,
+            self.PATH_DLK: self.URL_HOME_DFK,
+            self.PATH_NOVA: self.URL_HOME_NOVA
+        }
+        if (len(splitted_path) == 2 and splitted_path[1] == self.PATH_CURRENT
+                and splitted_path[0] in home_urls):
+            station = splitted_path[0]
+            self._parse_current(path, home_urls[station], nova=station == self.PATH_NOVA)
+
+        elif len(splitted_path) == 2 and splitted_path[1] == DeutschlandfunkAddon.PATH_PODCASTS:
 
             if splitted_path[0] == DeutschlandfunkAddon.PATH_DLF:
                 self._parse_dlf(path, self.URL_PODCASTS_DLF)

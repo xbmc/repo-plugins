@@ -17,6 +17,10 @@ msgctxt "#32101"
 msgid "Most recent episode"
 msgstr "aktuelle Sendung"
 
+msgctxt "#32102"
+msgid "Current"
+msgstr "Aktuelles"
+
 msgctxt "#32151"
 msgid "Connection Error"
 msgstr "Verbindungsfehler"
@@ -36,3 +40,7 @@ msgstr "Unerwarteter HTTP Status %i für %s"
 msgctxt "#32155"
 msgid "Unexpected content for podcast"
 msgstr "Unerwarteter Inhalt für Podcast"
+
+msgctxt "#32156"
+msgid "No playable homepage audio found"
+msgstr "Keine abspielbaren Beiträge auf der Startseite gefunden"

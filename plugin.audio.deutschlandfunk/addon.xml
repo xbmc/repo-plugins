@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.deutschlandfunk" name="Deutschlandfunk" version="2.0.8" provider-name="Heckie">
+<addon id="plugin.audio.deutschlandfunk" name="Deutschlandfunk" version="2.0.9" provider-name="Heckie">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" version="2.25.1" />
@@ -17,7 +17,7 @@ Deutschlandfunk Nova für Livestream und Podcasts
 Mit diesem Addon können Radioprogramme des Deutschlandfunks gehört werden.
 Es können sowohl die Live Streams vom Deutschlandfunk, 
 Deutschlandfunk Kultur und Deutschlandfunk Nova als auch
-sämtliche Podcasts der Sender gestreamt werden.</description>
+sämtliche Podcasts und aktuelle Beiträge der Sender gestreamt werden.</description>
         <disclaimer lang="de_DE">Der Author des Addons ist nicht verantwortlich für die Inhalte, die auf Ihr Gerät gestreamt werden. Insbesondere liegt es in der alleinigen Verantwortung und Pflicht des Addon-Nutzers sich davon zu überzeugen, dass die Urheberrechtsvereinbarungen der zum Streaming aufgerufenden Websites und Inhalte nicht verletzt werden.</disclaimer>
         <language>de_DE</language>
         <platform>all</platform>
@@ -25,6 +25,10 @@ sämtliche Podcasts der Sender gestreamt werden.</description>
         <website>https://github.com/Heckie75/kodi-addon-deutschlandfunk</website>
         <source>https://github.com/Heckie75/kodi-addon-deutschlandfunk/tree/master/plugin.audio.deutschlandfunk</source>
         <news>
+v2.0.9 (2026-12-05)
+- Added current playable recommendations from each station's homepage
+- Reordered station menus: live stream, current recommendations, podcasts
+
 v2.0.8 (2023-11-26)
 - Fixed URLs of live streams
 

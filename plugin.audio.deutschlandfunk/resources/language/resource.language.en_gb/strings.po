@@ -17,6 +17,14 @@ msgctxt "#32101"
 msgid "Most recent episode"
 msgstr ""
 
+msgctxt "#32102"
+msgid "Current"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Topics"
+msgstr ""
+
 msgctxt "#32151"
 msgid "Connection Error"
 msgstr ""
@@ -35,4 +43,32 @@ msgstr ""
 
 msgctxt "#32155"
 msgid "Unexpected content for podcast"
+msgstr ""
+
+msgctxt "#32156"
+msgid "No playable homepage audio found"
+msgstr ""
+
+msgctxt "#32157"
+msgid "Could not load the requested content"
+msgstr ""
+
+msgctxt "#32158"
+msgid "Content and copyright disclaimer"
+msgstr ""
+
+msgctxt "#32159"
+msgid "This add-on accesses audio and program content from Deutschlandfunk, Deutschlandfunk Kultur, and Deutschlandfunk Nova. These services are provided by Deutschlandradio, a public-law corporation. Copyright and usage rights belong to Deutschlandradio and/or the respective rights holders. This add-on is an independent third-party project and is not provided or endorsed by Deutschlandradio. Please check the terms of use for each item and use content only as permitted by law. Do you agree?"
+msgstr ""
+
+msgctxt "#32160"
+msgid "I do not agree"
+msgstr ""
+
+msgctxt "#32161"
+msgid "I agree"
+msgstr ""
+
+msgctxt "#32162"
+msgid "Agreement"
 msgstr ""

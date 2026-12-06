@@ -17,6 +17,14 @@ msgctxt "#32101"
 msgid "Most recent episode"
 msgstr "aktuelle Sendung"
 
+msgctxt "#32102"
+msgid "Current"
+msgstr "Aktuelles"
+
+msgctxt "#32104"
+msgid "Topics"
+msgstr "Themen"
+
 msgctxt "#32151"
 msgid "Connection Error"
 msgstr "Verbindungsfehler"
@@ -36,3 +44,31 @@ msgstr "Unerwarteter HTTP Status %i für %s"
 msgctxt "#32155"
 msgid "Unexpected content for podcast"
 msgstr "Unerwarteter Inhalt für Podcast"
+
+msgctxt "#32156"
+msgid "No playable homepage audio found"
+msgstr "Keine abspielbaren Beiträge auf der Startseite gefunden"
+
+msgctxt "#32157"
+msgid "Could not load the requested content"
+msgstr "Der angeforderte Inhalt konnte nicht geladen werden"
+
+msgctxt "#32158"
+msgid "Content and copyright disclaimer"
+msgstr "Hinweis zu Inhalten und Urheberrechten"
+
+msgctxt "#32159"
+msgid "This add-on accesses audio and program content from Deutschlandfunk, Deutschlandfunk Kultur, and Deutschlandfunk Nova. These services are provided by Deutschlandradio, a public-law corporation. Copyright and usage rights belong to Deutschlandradio and/or the respective rights holders. This add-on is an independent third-party project and is not provided or endorsed by Deutschlandradio. Please check the terms of use for each item and use content only as permitted by law. Do you agree?"
+msgstr "Dieses Add-on greift auf Audio- und Programminhalte von Deutschlandfunk, Deutschlandfunk Kultur und Deutschlandfunk Nova zu. Diese Angebote werden von Deutschlandradio (Körperschaft des öffentlichen Rechts) bereitgestellt. Urheber- und Nutzungsrechte liegen bei Deutschlandradio und/oder den jeweiligen Rechteinhabern. Dieses Add-on ist ein unabhängiges Drittprojekt und wird nicht von Deutschlandradio bereitgestellt oder unterstützt. Bitte prüfen Sie die Nutzungsbedingungen der jeweiligen Inhalte und verwenden Sie diese nur im rechtlich zulässigen Rahmen. Stimmen Sie zu?"
+
+msgctxt "#32160"
+msgid "I do not agree"
+msgstr "Ich stimme nicht zu"
+
+msgctxt "#32161"
+msgid "I agree"
+msgstr "Ich stimme zu"
+
+msgctxt "#32162"
+msgid "Agreement"
+msgstr "Zustimmung"

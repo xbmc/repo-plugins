@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.deutschlandfunk" name="Deutschlandfunk" version="2.0.8" provider-name="Heckie">
+<addon id="plugin.audio.deutschlandfunk" name="Deutschlandfunk" version="3.0.0" provider-name="Heckie">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" version="2.25.1" />
@@ -17,14 +17,20 @@ Deutschlandfunk Nova für Livestream und Podcasts
 Mit diesem Addon können Radioprogramme des Deutschlandfunks gehört werden.
 Es können sowohl die Live Streams vom Deutschlandfunk, 
 Deutschlandfunk Kultur und Deutschlandfunk Nova als auch
-sämtliche Podcasts der Sender gestreamt werden.</description>
-        <disclaimer lang="de_DE">Der Author des Addons ist nicht verantwortlich für die Inhalte, die auf Ihr Gerät gestreamt werden. Insbesondere liegt es in der alleinigen Verantwortung und Pflicht des Addon-Nutzers sich davon zu überzeugen, dass die Urheberrechtsvereinbarungen der zum Streaming aufgerufenden Websites und Inhalte nicht verletzt werden.</disclaimer>
+sämtliche Podcasts und aktuelle Beiträge der Sender gestreamt werden.</description>
+        <disclaimer lang="de_DE">Dieses Add-on greift auf Audio- und Programminhalte von Deutschlandfunk, Deutschlandfunk Kultur und Deutschlandfunk Nova zu. Diese Angebote werden von Deutschlandradio (Körperschaft des öffentlichen Rechts) bereitgestellt. Urheber- und Nutzungsrechte liegen bei Deutschlandradio und/oder den jeweiligen Rechteinhabern. Dieses Add-on ist ein unabhängiges Drittprojekt und wird nicht von Deutschlandradio bereitgestellt oder unterstützt. Bitte prüfen Sie die Nutzungsbedingungen der jeweiligen Inhalte und verwenden Sie diese nur im rechtlich zulässigen Rahmen.</disclaimer>
+        <disclaimer lang="en_GB">This add-on accesses audio and program content from Deutschlandfunk, Deutschlandfunk Kultur, and Deutschlandfunk Nova. These services are provided by Deutschlandradio, a public-law corporation. Copyright and usage rights belong to Deutschlandradio and/or the respective rights holders. This add-on is an independent third-party project and is not provided or endorsed by Deutschlandradio. Please check the terms of use for each item and use content only as permitted by law.</disclaimer>
         <language>de_DE</language>
         <platform>all</platform>
         <license>MIT</license>
         <website>https://github.com/Heckie75/kodi-addon-deutschlandfunk</website>
         <source>https://github.com/Heckie75/kodi-addon-deutschlandfunk/tree/master/plugin.audio.deutschlandfunk</source>
         <news>
+v3.0.0 (2026-12-05)
+- Added current playable content and topic menus for all three stations
+- Reordered station menus: live stream, current content, topics, podcasts
+- Added a first-run content and copyright disclaimer requiring user agreement
+
 v2.0.8 (2023-11-26)
 - Fixed URLs of live streams
 

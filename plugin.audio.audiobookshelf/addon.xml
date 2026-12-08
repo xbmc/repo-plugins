@@ -20,7 +20,6 @@
 * Search and add new podcasts
 * Find new episodes (from RSS)
 * API Key or Username/Password authentication</description>
-		<language></language>
 		<platform>all</platform>
 		<license>GPL-3.0-or-later</license>
 		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
@@ -29,6 +28,12 @@
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
 		<news>
+2026.12.9 - Review fixes
+- FIXED: Progress saved offline no longer overwrites newer progress
+  from other devices when Kodi reconnects.
+- FIXED: Closing Kodi no longer waits for a download to finish merging.
+- FIXED: Server tokens kept out of the log on download errors.
+
 2026.12.8 - Sync, offline and download fixes
 - FIXED: Progress no longer jumps back; rewinds and un-finishes from
   other devices are kept.
@@ -51,11 +56,6 @@
 2026.7.28 - Live session sync
 - NEW: Position is now pushed to the open server session during online
   playback, so Audiobookshelf's "currently listening" and listening-time
-  stats stay live. Final position is recorded when the session closes.
-
-2026.7.27 - API call fixes
-- FIXED: Playback sessions use the real endpoints; they previously hit
-  non-existent /api/session/local/... routes and never registered.
-- FIXED: Server-side podcast downloads no longer report a false error.</news>
+  stats stay live. Final position is recorded when the session closes.</news>
 	</extension>
 </addon>

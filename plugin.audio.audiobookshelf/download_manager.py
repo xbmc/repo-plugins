@@ -8,8 +8,41 @@ import copy
 import threading
 import subprocess
 from datetime import datetime
+from library_service import redact
 
 _metadata_lock = threading.Lock()
+
+
+def run_ffmpeg(cmd, log_path, timeout=None):
+    """Run ffmpeg without blocking Kodi's shutdown. Returns (returncode, stderr tail),
+    or (None, 'aborted') if Kodi is closing or it ran past `timeout` seconds; ffmpeg is
+    then stopped. Raises FileNotFoundError when ffmpeg isn't installed."""
+    monitor = xbmc.Monitor()
+    with open(log_path, 'w', encoding='utf-8', errors='replace') as err:
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=err)
+        except Exception:
+            err.close()
+            os.remove(log_path)
+            raise
+        waited = 0
+        try:
+            while proc.poll() is None:
+                if monitor.waitForAbort(1) is True or (timeout and waited >= timeout):
+                    proc.kill()
+                    proc.wait()
+                    return None, 'aborted'
+                waited += 1
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+    try:
+        with open(log_path, encoding='utf-8', errors='replace') as f:
+            tail = f.read()[-500:]
+    finally:
+        os.remove(log_path)
+    return proc.returncode, tail
 
 
 class Progress:
@@ -358,7 +391,7 @@ class DownloadManager:
             self._record_single(key, item_id, item_data, episode_id, file_path, cover_path)
             xbmc.log(f"Download completed: {os.path.basename(file_path)}", xbmc.LOGINFO)
         except Exception as e:
-            xbmc.log(f"Download error: {str(e)}", xbmc.LOGERROR)
+            xbmc.log(f"Download error: {redact(str(e))}", xbmc.LOGERROR)
             raise
         finally:
             self.active_downloads.pop(key, None)
@@ -380,9 +413,9 @@ class DownloadManager:
             progress.close()
             xbmcgui.Dialog().notification('Download Complete', title, xbmcgui.NOTIFICATION_INFO, 3000)
         except Exception as e:
-            xbmc.log(f"Download error: {str(e)}", xbmc.LOGERROR)
+            xbmc.log(f"Download error: {redact(str(e))}", xbmc.LOGERROR)
             progress.close()
-            xbmcgui.Dialog().notification('Download Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+            xbmcgui.Dialog().notification('Download Failed', redact(str(e))[:50], xbmcgui.NOTIFICATION_ERROR)
         finally:
             progress.close()
             self.active_downloads.pop(key, None)
@@ -493,9 +526,9 @@ class DownloadManager:
 
         except Exception as e:
             self._cleanup_temp_files(parts)
-            xbmc.log(f"Download error: {str(e)}", xbmc.LOGERROR)
+            xbmc.log(f"Download error: {redact(str(e))}", xbmc.LOGERROR)
             progress.close()
-            xbmcgui.Dialog().notification('Download Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+            xbmcgui.Dialog().notification('Download Failed', redact(str(e))[:50], xbmcgui.NOTIFICATION_ERROR)
         finally:
             progress.close()
             self.active_downloads.pop(key, None)
@@ -523,9 +556,9 @@ class DownloadManager:
             progress.close()
             xbmcgui.Dialog().notification('Download Complete', item_data['title'], xbmcgui.NOTIFICATION_INFO, 3000)
         except Exception as e:
-            xbmc.log(f"Download error: {str(e)}", xbmc.LOGERROR)
+            xbmc.log(f"Download error: {redact(str(e))}", xbmc.LOGERROR)
             progress.close()
-            xbmcgui.Dialog().notification('Download Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+            xbmcgui.Dialog().notification('Download Failed', redact(str(e))[:50], xbmcgui.NOTIFICATION_ERROR)
         finally:
             progress.close()
             self.active_downloads.pop(key, None)
@@ -564,15 +597,19 @@ class DownloadManager:
                 cmd = ['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error'] + inputs + maps + codec + tags + \
                       ['-f', 'mp4', output_path]
                 try:
-                    # Re-encoding a long book takes a while; allow up to 6 hours.
-                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=6 * 3600)
+                    # Re-encoding a long book takes a while, so there's no time limit,
+                    # but closing Kodi stops ffmpeg instead of waiting for it.
+                    code, errors = run_ffmpeg(cmd, output_path + '.ffmpeg.log')
                 except FileNotFoundError:
                     xbmc.log("ffmpeg not found; keeping parts as separate files", xbmc.LOGINFO)
                     return False
-                if result.returncode == 0 and os.path.exists(output_path):
+                if code is None:
+                    xbmc.log("Kodi is closing; stopped combining, keeping parts", xbmc.LOGINFO)
+                    break
+                if code == 0 and os.path.exists(output_path):
                     xbmc.log(f"Combined audio files with ffmpeg ({codec[1]})", xbmc.LOGINFO)
                     return True
-                xbmc.log(f"ffmpeg combine ({codec[1]}) failed: {result.stderr[-500:]}", xbmc.LOGWARNING)
+                xbmc.log(f"ffmpeg combine ({codec[1]}) failed: {errors}", xbmc.LOGWARNING)
             if os.path.exists(output_path):
                 os.remove(output_path)
             return False
@@ -634,13 +671,13 @@ class DownloadManager:
                 '-metadata', 'genre=Podcast' if item_data.get('episode_id') else 'genre=Audiobook',
                 temp_output,
             ]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            code, errors = run_ffmpeg(cmd, temp_output + '.ffmpeg.log', timeout=300)
 
-            if result.returncode == 0:
+            if code == 0:
                 os.replace(temp_output, audio_path)
                 xbmc.log(f"Embedded cover in {os.path.basename(audio_path)}", xbmc.LOGINFO)
             else:
-                xbmc.log(f"Cover embedding failed: {result.stderr[-300:]}", xbmc.LOGWARNING)
+                xbmc.log(f"Cover embedding failed: {errors[-300:]}", xbmc.LOGWARNING)
 
         except FileNotFoundError:
             pass  # No ffmpeg on this system; the cover is still kept next to the file
@@ -679,7 +716,7 @@ class DownloadManager:
 
             return cover_path
         except Exception as e:
-            xbmc.log(f"Error downloading cover: {str(e)}", xbmc.LOGWARNING)
+            xbmc.log(f"Error downloading cover: {redact(str(e))}", xbmc.LOGWARNING)
             return None
 
     def delete_download(self, item_id, episode_id=None):

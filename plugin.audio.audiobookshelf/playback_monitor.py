@@ -5,6 +5,16 @@ import time
 import threading
 
 ACTIVE_MONITOR_PROPERTY = 'audiobookshelf.active_monitor'
+_kodi_monitor = None
+
+
+def kodi_closing(seconds):
+    """Wait up to `seconds`; True if Kodi asked add-ons to stop (unlike xbmc.sleep,
+    this wakes as soon as it does)."""
+    global _kodi_monitor
+    if _kodi_monitor is None:
+        _kodi_monitor = xbmc.Monitor()
+    return _kodi_monitor.waitForAbort(seconds) is True
 
 
 def chapter_title(chapters, position):
@@ -113,7 +123,8 @@ class PlaybackMonitor:
                 xbmc.log("[MONITOR] Our file never started playing", xbmc.LOGWARNING)
                 return
 
-            xbmc.sleep(500)
+            if kodi_closing(0.5):
+                return
             
             # Try to get duration from player if we don't have a valid one
             if self.duration <= 1:
@@ -216,7 +227,8 @@ class PlaybackMonitor:
                 except Exception as e:
                     xbmc.log(f"[MONITOR] Loop error: {str(e)}", xbmc.LOGERROR)
                 
-                xbmc.sleep(500)  # Short, so the stop position is saved before lists refresh
+                if kodi_closing(0.5):  # Short, so the stop position is saved before lists refresh
+                    break
 
             if self.superseded:
                 # The newer monitor owns this playback, and the server already closed
@@ -270,7 +282,8 @@ class PlaybackMonitor:
                 return True
             if now > 0:
                 break
-            xbmc.sleep(250)
+            if kodi_closing(0.25):
+                return False
         for attempt in range(1, attempts + 1):
             for _ in range(10):  # Wait (up to 5s) until the stream reports its length
                 try:
@@ -278,13 +291,15 @@ class PlaybackMonitor:
                         break
                 except Exception:
                     pass
-                xbmc.sleep(500)
+                if kodi_closing(0.5):
+                    return False
             try:
                 self.player.seekTime(target)
             except Exception as e:
                 xbmc.log(f"[MONITOR] Seek error: {e}", xbmc.LOGWARNING)
             for _ in range(10):  # Up to 5s for the seek to land
-                xbmc.sleep(500)
+                if kodi_closing(0.5):
+                    return False
                 try:
                     if abs(self.player.getTime() - target) < 30:
                         xbmc.log(f"[MONITOR] Seeked to {target:.1f}s (attempt {attempt})", xbmc.LOGINFO)
@@ -326,19 +341,23 @@ class PlaybackMonitor:
         saved, so refresh it again if one of our folders is showing. Two reloads at
         once can leave the list doubled, so let Kodi's start and finish first."""
         def ours_showing():
-            return not self.player.isPlaying() and \
-                xbmc.getInfoLabel('Container.FolderPath').startswith('plugin://plugin.audio.audiobookshelf')
+            # A condition rather than getInfoLabel: reading the folder path from this
+            # thread while Kodi reloads the folder could crash Kodi.
+            return not self.player.isPlaying() and xbmc.getCondVisibility(
+                'String.StartsWith(Container.FolderPath,plugin://plugin.audio.audiobookshelf)')
         try:
             if not ours_showing():
                 return
             for _ in range(20):  # Up to 2s for Kodi's own reload to start
                 if xbmc.getCondVisibility('Container.IsUpdating'):
                     break
-                xbmc.sleep(100)
+                if kodi_closing(0.1):
+                    return
             for _ in range(100):  # ...and up to 10s for it to finish
                 if not xbmc.getCondVisibility('Container.IsUpdating'):
                     break
-                xbmc.sleep(100)
+                if kodi_closing(0.1):
+                    return
             if ours_showing():
                 xbmc.executebuiltin('Container.Refresh')
         except Exception:
@@ -357,7 +376,8 @@ class PlaybackMonitor:
             current = self._current_file()
             if current and (current == expected or (not expected and current != self.previous_file)):
                 return True
-            xbmc.sleep(500)
+            if kodi_closing(0.5):
+                return False
         # Path didn't match exactly (e.g. Kodi rewrote the URL): accept a new file.
         current = self._current_file()
         return bool(current) and current != self.previous_file

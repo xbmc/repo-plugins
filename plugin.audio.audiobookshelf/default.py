@@ -7,7 +7,7 @@ import xbmcaddon
 import xbmcplugin
 import xbmcvfs
 from urllib.parse import urlencode, parse_qsl, quote, unquote
-from library_service import AudioBookShelfLibraryService
+from library_service import AudioBookShelfLibraryService, redact
 from playback_monitor import (PlaybackMonitor, get_best_resume_position, chapter_title,
                               sync_all_to_server, get_local_progress, save_local_progress)
 from sync_manager import (get_sync_manager, startup_sync, on_network_reconnect,
@@ -2934,7 +2934,7 @@ def download_podcast(item_id):
                 download_manager.download_item(item_id, item_data, library_service, episode_id=ep_id, show_progress=False)
                 success += 1
             except Exception as e:
-                xbmc.log(f"Episode download error: {str(e)}", xbmc.LOGERROR)
+                xbmc.log(f"Episode download error: {redact(str(e))}", xbmc.LOGERROR)
         
         progress.close()
         xbmcgui.Dialog().notification('Complete', f'{success} episodes downloaded', xbmcgui.NOTIFICATION_INFO)

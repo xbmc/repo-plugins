@@ -469,31 +469,31 @@ class SyncManager:
         _, pulled, pushed = self._sync_item(item_id, episode_id, finished_threshold)
         return pulled, pushed
 
-    def sync_all_pending_uploads(self):
-        """Upload all pending progress to server"""
+    def sync_all_pending_uploads(self, prefetch=True):
+        """Sync every item with unsent progress. Each goes through _sync_item, so
+        progress changed on another device since (newer on the server) wins instead
+        of being overwritten by Kodi's older copy."""
         if not self._library_service:
             xbmc.log("[SYNC_MGR] No library service - cannot sync uploads", xbmc.LOGWARNING)
             return 0
-        
+
         pending = self.get_pending_uploads()
+        if not pending:
+            return 0
+        if prefetch:
+            self._prefetch_server_progress()
         uploaded = 0
-        
         for key, data in pending.items():
             try:
-                if self.upload_progress_to_server(
-                    data['item_id'],
-                    data.get('episode_id'),
-                    data['current_time'],
-                    data['duration'],
-                    data.get('is_finished', False)
-                ):
-                    uploaded += 1
+                _, _, pushed = self._sync_item(data['item_id'], data.get('episode_id'),
+                                               FINISHED_THRESHOLD_DEFAULT)
+                uploaded += bool(pushed)
             except Exception as e:
-                xbmc.log(f"[SYNC_MGR] Error uploading {key}: {e}", xbmc.LOGERROR)
-        
+                xbmc.log(f"[SYNC_MGR] Error syncing {key}: {e}", xbmc.LOGERROR)
+
         xbmc.log(f"[SYNC_MGR] Uploaded {uploaded}/{len(pending)} pending items", xbmc.LOGINFO)
         return uploaded
-    
+
     def _sync_on_reconnect_async(self):
         """Async handler for reconnection sync"""
         try:
@@ -568,7 +568,7 @@ class SyncManager:
         downloaded = 0
         
         # First sync all pending uploads
-        uploaded = self.sync_all_pending_uploads()
+        uploaded = self.sync_all_pending_uploads(prefetch=False)
         
         # Sync all local items bidirectionally
         for key, local_data in list(self._progress_data.items()):

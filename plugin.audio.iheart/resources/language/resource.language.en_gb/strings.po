@@ -1,0 +1,263 @@
+# Kodi Media Center language file
+# Addon id: plugin.audio.iheart
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Email"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Password"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Sign out"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Play the HLS stream (no lyrics; otherwise the direct AAC stream)"
+msgstr ""
+
+msgctxt "#32005"
+msgid "Show the song playing on music stations"
+msgstr ""
+
+msgctxt "#32006"
+msgid "My city (blank: nearest by your internet address)"
+msgstr ""
+
+msgctxt "#32007"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#32008"
+msgid "Account"
+msgstr ""
+
+msgctxt "#32009"
+msgid "Choose my city"
+msgstr ""
+
+msgctxt "#32010"
+msgid "Lyrics"
+msgstr ""
+
+msgctxt "#32020"
+msgid "IPTV Manager"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Offer stations to IPTV Manager as radio channels"
+msgstr ""
+
+msgctxt "#32022"
+msgid "Radio channels"
+msgstr ""
+
+msgctxt "#32023"
+msgid "My Stations and my city"
+msgstr ""
+
+msgctxt "#32024"
+msgid "My Stations"
+msgstr ""
+
+msgctxt "#32025"
+msgid "My city"
+msgstr ""
+
+msgctxt "#32026"
+msgid "Refresh channels in IPTV Manager now"
+msgstr ""
+
+msgctxt "#32100"
+msgid "My Stations"
+msgstr ""
+
+msgctxt "#32101"
+msgid "My Podcasts"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Live radio near you"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Live radio by city"
+msgstr ""
+
+msgctxt "#32105"
+msgid "Live radio by genre"
+msgstr ""
+
+msgctxt "#32106"
+msgid "Recommended stations"
+msgstr ""
+
+msgctxt "#32107"
+msgid "Podcasts"
+msgstr ""
+
+msgctxt "#32108"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32109"
+msgid "Sign in to iHeartRadio"
+msgstr ""
+
+msgctxt "#32110"
+msgid "Next page"
+msgstr ""
+
+msgctxt "#32111"
+msgid "Follow"
+msgstr ""
+
+msgctxt "#32112"
+msgid "Unfollow"
+msgstr ""
+
+msgctxt "#32113"
+msgid "Following %s"
+msgstr ""
+
+msgctxt "#32114"
+msgid "Unfollowed %s"
+msgstr ""
+
+msgctxt "#32115"
+msgid "Set as my city"
+msgstr ""
+
+msgctxt "#32116"
+msgid "Signed in as %s"
+msgstr ""
+
+msgctxt "#32117"
+msgid "Signed out"
+msgstr ""
+
+msgctxt "#32118"
+msgid "Nothing found"
+msgstr ""
+
+msgctxt "#32119"
+msgid "Could not load from iHeartRadio"
+msgstr ""
+
+msgctxt "#32120"
+msgid "Sign-in failed: %s"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Search stations and podcasts"
+msgstr ""
+
+msgctxt "#32122"
+msgid "Stations you follow. Follow one from its context menu."
+msgstr ""
+
+msgctxt "#32123"
+msgid "Podcasts you follow. Follow one from its context menu."
+msgstr ""
+
+msgctxt "#32124"
+msgid "%s, %s (%d)"
+msgstr ""
+
+msgctxt "#32125"
+msgid "iHeartRadio email"
+msgstr ""
+
+msgctxt "#32126"
+msgid "iHeartRadio password"
+msgstr ""
+
+msgctxt "#32127"
+msgid "Your followed stations and podcasts, as in the iHeartRadio apps. Without signing in, follows are kept for this device only."
+msgstr ""
+
+msgctxt "#32130"
+msgid "%s (podcast)"
+msgstr ""
+
+msgctxt "#32131"
+msgid "The player's Lyrics button now opens Lyrics View"
+msgstr ""
+
+msgctxt "#32132"
+msgid "Lyrics need the Lyrics View add-on"
+msgstr ""
+
+msgctxt "#32133"
+msgid "No iHeartRadio station is playing"
+msgstr ""
+
+msgctxt "#32134"
+msgid "Lyrics need the direct AAC stream (turn off HLS in settings)"
+msgstr ""
+
+msgctxt "#32135"
+msgid "Lyrics timing in seconds (+ shows them later)"
+msgstr ""
+
+msgctxt "#32136"
+msgid "Use Lyrics View for the player's Lyrics button"
+msgstr ""
+
+msgctxt "#32137"
+msgid "Artist photo as the player's background"
+msgstr ""
+
+msgctxt "#32138"
+msgid "Not in %s? Choose your city"
+msgstr ""
+
+msgctxt "#32139"
+msgid "Found by your internet address, which can be far off (your provider's location, or a VPN's). Choose your city, or enter your ZIP code; it is kept in Settings."
+msgstr ""
+
+msgctxt "#32140"
+msgid "Enter my ZIP code..."
+msgstr ""
+
+msgctxt "#32141"
+msgid "ZIP code"
+msgstr ""
+
+msgctxt "#32142"
+msgid "No iHeartRadio city for ZIP code %s"
+msgstr ""
+
+msgctxt "#32143"
+msgid "Newest first (switch to oldest first)"
+msgstr ""
+
+msgctxt "#32144"
+msgid "Oldest first (switch to newest first)"
+msgstr ""
+
+msgctxt "#32145"
+msgid "The order of this podcast's episodes. Oldest first plays a story in order: after an episode comes the next one."
+msgstr ""
+
+msgctxt "#32146"
+msgid "Podcast episodes"
+msgstr ""
+
+msgctxt "#32147"
+msgid "Newest first"
+msgstr ""
+
+msgctxt "#32148"
+msgid "Oldest first"
+msgstr ""

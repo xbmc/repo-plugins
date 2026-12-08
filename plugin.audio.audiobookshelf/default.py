@@ -8,15 +8,12 @@ import xbmcplugin
 import xbmcvfs
 from urllib.parse import urlencode, parse_qsl, quote, unquote
 from library_service import AudioBookShelfLibraryService
-from playback_monitor import (PlaybackMonitor, get_best_resume_position, 
+from playback_monitor import (PlaybackMonitor, get_best_resume_position, chapter_title,
                               sync_all_to_server, get_local_progress, save_local_progress)
-from sync_manager import (get_sync_manager, startup_sync, on_network_reconnect, 
-                          mark_offline, stop_background_sync)
-from download_manager import DownloadManager, is_network_available
-try:
-    from urllib.request import urlretrieve
-except ImportError:
-    from urllib import urlretrieve
+from sync_manager import (get_sync_manager, startup_sync, on_network_reconnect,
+                          mark_offline, reached_finish)
+from download_manager import DownloadManager, Progress, is_network_available, is_local_path
+import requests
 
 ADDON = xbmcaddon.Addon()
 ADDON_HANDLE = int(sys.argv[1])
@@ -84,16 +81,26 @@ def get_setting_int(setting_id, default=0):
 
 
 def get_finished_threshold():
-    """Get the finished threshold from settings (0=90%, 1=95%, 2=last 30s, 3=last 60s)"""
+    """Finished threshold: a fraction (90%/95%) or seconds before the end (30/60)."""
     idx = get_setting_int('mark_podcast_finished_threshold', 1)
-    if idx == 0:
-        return 0.90
-    elif idx == 1:
-        return 0.95
-    elif idx == 2:
-        return 0.97  # ~last 30s of typical podcast
-    else:
-        return 0.95  # default
+    return {0: 0.90, 1: 0.95, 2: 30, 3: 60}.get(idx, 0.95)
+
+
+def progress_percent(progress):
+    """Percent listened. Worked out from position/duration like the server's own
+    getter, because the stored 'progress' field can be stale."""
+    duration = progress.get('duration') or 0
+    if duration > 0:
+        return max(0.0, min(progress.get('currentTime', 0) / duration, 1.0)) * 100
+    return (progress.get('progress') or 0) * 100
+
+
+def prefetch_progress(library_service):
+    """Fetch all progress in one request so listings don't ask once per item."""
+    try:
+        library_service.prefetch_progress()
+    except Exception as e:
+        xbmc.log(f"Progress prefetch failed, falling back to per-item requests: {e}", xbmc.LOGDEBUG)
 
 
 def get_sync_interval(is_podcast=False):
@@ -114,6 +121,11 @@ def check_download_path():
         path = get_setting('download_path')
         if not path or path.strip() == '':
             return False
+    if not is_local_path(xbmcvfs.translatePath(path)):
+        xbmcgui.Dialog().ok('Local Folder Required',
+                            'Network folders (smb://, nfs://) are not supported for downloads.\n'
+                            'Choose a folder on this device.')
+        return False
     return True
 
 
@@ -145,18 +157,18 @@ def build_server_url(address, port):
 
 def get_library_service():
     """Get authenticated library service with caching"""
-    if not is_network_available():
-        if get_setting_bool('enable_downloads') and has_downloads():
-            mark_offline()  # Mark that we're going offline
-            return None, None, None, True
-        xbmcgui.Dialog().ok('No Network', 'No network connection available')
-        return None, None, None, False
-    
     url = build_server_url(get_setting('ipaddress'), get_setting('port', '13378'))
 
     if not url:
         xbmcgui.Dialog().ok('Setup Required', 'Please configure server settings')
         ADDON.openSettings()
+        return None, None, None, False
+
+    if not is_network_available(url):
+        if get_setting_bool('enable_downloads') and has_downloads():
+            mark_offline()  # Mark that we're going offline
+            return None, None, None, True
+        xbmcgui.Dialog().ok('Server Unreachable', f'Could not reach {url}')
         return None, None, None, False
 
     # API key auth: an Audiobookshelf API key is a long-lived bearer token, so
@@ -167,9 +179,7 @@ def get_library_service():
         xbmc.log("Using API key auth", xbmc.LOGINFO)
         lib_service = AudioBookShelfLibraryService(url, api_key)
         try:
-            sync_mgr = get_sync_manager()
-            sync_mgr.set_library_service(lib_service)
-            sync_mgr.start_background_sync()
+            get_sync_manager().set_library_service(lib_service)
         except Exception as e:
             xbmc.log(f"Sync manager setup error: {e}", xbmc.LOGDEBUG)
         return lib_service, url, api_key, False
@@ -182,12 +192,8 @@ def get_library_service():
         xbmc.log("Using cached access token", xbmc.LOGINFO)
         lib_service = AudioBookShelfLibraryService(url, token_cache['access_token'])
 
-        # Run startup sync with the library service
         try:
-            sync_mgr = get_sync_manager()
-            sync_mgr.set_library_service(lib_service)
-            # Start background sync if not already running
-            sync_mgr.start_background_sync()
+            get_sync_manager().set_library_service(lib_service)
         except Exception as e:
             xbmc.log(f"Sync manager setup error: {e}", xbmc.LOGDEBUG)
 
@@ -277,16 +283,51 @@ def download_cover(url, item_id):
         cache_file = os.path.join(cache_dir, f"{item_id}.jpg")
         if os.path.exists(cache_file):
             return cache_file
-        urlretrieve(url, cache_file)
-        return cache_file if os.path.exists(cache_file) else None
+        response = requests.get(url, timeout=(5, 15))
+        response.raise_for_status()
+        with open(cache_file, 'wb') as f:
+            f.write(response.content)
+        return cache_file
     except:
         return None
 
 
-def set_music_info(list_item, title, artist='', duration=0, playcount=0, tracknumber=0):
+def author_of(metadata):
+    """Author text for any ABS item form: books have authorName in the
+    minified/expanded forms but only an authors list in the plain one
+    (/api/items/<id> without expanded=1); podcasts have author."""
+    metadata = metadata or {}
+    name = metadata.get('authorName') or metadata.get('author')
+    if name:
+        return name
+    return ', '.join(a.get('name', '') for a in metadata.get('authors') or [] if a.get('name'))
+
+
+def offline_cover(item_id, episode_id, info):
+    """A local cover for a download: the cached copy the offline lists use
+    (covers/<item>_<episode>.jpg or covers/<item>.jpg), then the cover saved
+    with the download. Never touches the network."""
+    try:
+        cache_dir = os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo('profile')), 'covers')
+        keys = [f"{item_id}_{episode_id}", item_id] if episode_id else [item_id]
+        for key in keys:
+            cached = os.path.join(cache_dir, f"{key}.jpg")
+            if os.path.exists(cached):
+                return cached
+    except Exception:
+        pass
+    path = (info or {}).get('cover_path')
+    if path and os.path.exists(path):
+        return path
+    return None
+
+
+def set_music_info(list_item, title, artist='', duration=0, playcount=0, tracknumber=0, album=''):
     try:
         info_tag = list_item.getMusicInfoTag()
         info_tag.setTitle(title)
+        if album:
+            info_tag.setAlbum(album)
         if artist:
             info_tag.setArtist(artist)
         if duration > 0:
@@ -351,7 +392,8 @@ def count_finished_episodes(library_service, item_id, episodes):
                 if progress:
                     if progress.get('isFinished'):
                         finished += 1
-                    elif progress.get('progress', 0) >= finished_threshold:
+                    elif reached_finish(progress.get('currentTime', 0), progress.get('duration', 0),
+                                        finished_threshold):
                         finished += 1
             except:
                 pass
@@ -374,21 +416,23 @@ def clear_progress(item_id, episode_id=None):
     sync_mgr = get_sync_manager()
     key = f"{item_id}_{episode_id}" if episode_id else item_id
     
-    # Save zero progress locally
-    sync_mgr.save_local_progress(item_id, episode_id, 0, 1, is_finished=False, needs_upload=True)
+    # Save zero progress locally, keeping the known duration
+    local = sync_mgr.get_local_progress(item_id, episode_id)
+    duration = (local or {}).get('duration') or 0
+    sync_mgr.save_local_progress(item_id, episode_id, 0, duration, is_finished=False, needs_upload=True)
     
-    # Update server if online
+    # Update server if online (duration 0 = unknown, so it isn't sent)
     if library_service:
         try:
-            library_service.update_media_progress(item_id, 0, 1, is_finished=False, episode_id=episode_id)
-            sync_mgr.mark_uploaded(item_id, episode_id)
+            if library_service.update_media_progress(item_id, 0, duration, is_finished=False,
+                                                     episode_id=episode_id, mark_unfinished=True) is not None:
+                sync_mgr.mark_uploaded(item_id, episode_id)
             xbmc.log(f"[PROGRESS] Cleared progress on server: {key}", xbmc.LOGINFO)
         except Exception as e:
             xbmc.log(f"[PROGRESS] Error clearing server progress: {e}", xbmc.LOGERROR)
     
     xbmcgui.Dialog().notification('Progress Cleared', 'Reset to beginning', xbmcgui.NOTIFICATION_INFO, 2000)
     xbmc.executebuiltin('Container.Refresh')
-    xbmc.executebuiltin('ReloadSkin')  # Force skin reload to update context menus
 
 
 def mark_as_finished(item_id, episode_id=None, finished=True):
@@ -407,7 +451,7 @@ def mark_as_finished(item_id, episode_id=None, finished=True):
     
     # Get current progress to preserve duration
     local = sync_mgr.get_local_progress(item_id, episode_id)
-    duration = local.get('duration', 1) if local else 1
+    duration = (local or {}).get('duration') or 0
     current_time = duration if finished else 0
     
     # Save locally
@@ -417,9 +461,10 @@ def mark_as_finished(item_id, episode_id=None, finished=True):
     # Update server if online
     if library_service:
         try:
-            library_service.update_media_progress(item_id, current_time, duration, 
-                                                 is_finished=finished, episode_id=episode_id)
-            sync_mgr.mark_uploaded(item_id, episode_id)
+            if library_service.update_media_progress(item_id, current_time, duration,
+                                                     is_finished=finished, episode_id=episode_id,
+                                                     mark_unfinished=not finished) is not None:
+                sync_mgr.mark_uploaded(item_id, episode_id)
             xbmc.log(f"[PROGRESS] Marked {'finished' if finished else 'unfinished'} on server: {key}", xbmc.LOGINFO)
         except Exception as e:
             xbmc.log(f"[PROGRESS] Error updating server: {e}", xbmc.LOGERROR)
@@ -427,7 +472,6 @@ def mark_as_finished(item_id, episode_id=None, finished=True):
     status = 'Finished' if finished else 'Unfinished'
     xbmcgui.Dialog().notification(f'Marked {status}', 'Progress updated', xbmcgui.NOTIFICATION_INFO, 2000)
     xbmc.executebuiltin('Container.Refresh')
-    xbmc.executebuiltin('ReloadSkin')  # Force skin reload to update context menus
 
 
 
@@ -484,6 +528,9 @@ def list_audiobooks_combined(book_libs=None):
     """List all audiobooks from all book libraries"""
     library_service, url, token, offline = get_library_service()
     if not library_service:
+        if offline:  # Server unreachable: show the downloaded copy of this folder
+            list_offline_books()
+            return
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
@@ -496,6 +543,7 @@ def list_audiobooks_combined(book_libs=None):
         
         show_markers = get_setting_bool('show_progress_markers', True)
         finished_threshold = get_finished_threshold()
+        prefetch_progress(library_service)
         
         all_items = []
         for lib in book_libs:
@@ -519,7 +567,7 @@ def list_audiobooks_combined(book_libs=None):
                 progress = library_service.get_media_progress(item_id)
                 if progress:
                     is_finished = progress.get('isFinished', False)
-                    progress_pct = progress.get('progress', 0) * 100
+                    progress_pct = progress_percent(progress)
             except:
                 pass
             
@@ -531,8 +579,10 @@ def list_audiobooks_combined(book_libs=None):
             local_cover = download_cover(cover_url, item_id)
             
             title = metadata.get('title', 'Unknown')
-            author = metadata.get('authorName', '')
+            author = author_of(metadata)
             duration = media.get('duration', 0)
+            if is_downloaded:  # Older book downloads were saved without an author
+                download_manager.fill_author(item_id, author)
             
             prefix = ''
             if show_markers:
@@ -579,7 +629,7 @@ def list_audiobooks_combined(book_libs=None):
                                            build_url(action='play_book_resume', item_id=item_id),
                                            list_item, isFolder=False)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
@@ -590,6 +640,9 @@ def list_podcasts_combined(podcast_libs=None):
     """List all podcasts from all podcast libraries"""
     library_service, url, token, offline = get_library_service()
     if not library_service:
+        if offline:  # Server unreachable: show the downloaded copy of this folder
+            list_offline_podcasts()
+            return
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
@@ -608,6 +661,7 @@ def list_podcasts_combined(podcast_libs=None):
         
         show_markers = get_setting_bool('show_progress_markers', True)
         finished_threshold = get_finished_threshold()
+        prefetch_progress(library_service)
         
         all_items = []
         for lib in podcast_libs:
@@ -630,7 +684,7 @@ def list_podcasts_combined(podcast_libs=None):
                 progress = library_service.get_media_progress(item_id)
                 if progress:
                     is_finished = progress.get('isFinished', False)
-                    progress_pct = progress.get('progress', 0) * 100
+                    progress_pct = progress_percent(progress)
             except:
                 pass
             
@@ -703,11 +757,26 @@ def list_podcasts_combined(podcast_libs=None):
                                        build_url(action='episodes', item_id=item_id),
                                        list_item, isFolder=True)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
+
+
+def open_offline_folder(action, item_id=None):
+    """Folders from the offline menu: once the server is reachable again, show the
+    full online folder instead of only the downloads."""
+    url = build_server_url(get_setting('ipaddress'), get_setting('port', '13378'))
+    online = bool(url) and is_network_available(url)
+    if action == 'offline_books':
+        (list_audiobooks_combined if online else list_offline_books)()
+    elif action == 'offline_podcasts':
+        (list_podcasts_combined if online else list_offline_podcasts)()
+    elif action == 'offline_episodes':
+        (list_episodes if online else list_offline_episodes)(item_id)
+    elif action == 'offline_parts':
+        (list_parts if online else list_offline_parts)(item_id)
 
 
 def list_offline_books():
@@ -775,7 +844,7 @@ def list_offline_books():
                                        build_url(action='play_book_resume', item_id=item_id),
                                        list_item, isFolder=False)
     
-    xbmcplugin.endOfDirectory(ADDON_HANDLE)
+    xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
 
 def list_offline_podcasts():
@@ -831,7 +900,7 @@ def list_offline_podcasts():
                                    build_url(action='offline_episodes', item_id=item_id),
                                    list_item, isFolder=True)
     
-    xbmcplugin.endOfDirectory(ADDON_HANDLE)
+    xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
 
 def list_offline_episodes(item_id):
@@ -868,7 +937,7 @@ def list_offline_episodes(item_id):
         list_item = xbmcgui.ListItem(label=f"{prefix}{ep['title']}")
         # With auto-play-next on, the click starts an offline queue (a
         # non-resolving play_queue action); otherwise it's a resolvable item.
-        list_item.setProperty('IsPlayable', 'false' if autoplay_next else 'true')
+        list_item.setProperty('IsPlayable', 'false')  # Plays via its own playlist (see list_episodes)
 
         # Try to use cached cover first for consistency with streaming version
         cover_url = ep.get('cover_url') or ep.get('cover_path')
@@ -898,10 +967,10 @@ def list_offline_episodes(item_id):
         if autoplay_next:
             ep_url = build_url(action='play_queue', item_id=item_id, episode_id=episode_id)
         else:
-            ep_url = build_url(action='play_offline', key=ep['key'])
+            ep_url = build_url(action='play_episode_single', item_id=item_id, episode_id=episode_id)
         xbmcplugin.addDirectoryItem(ADDON_HANDLE, ep_url, list_item, isFolder=False)
 
-    xbmcplugin.endOfDirectory(ADDON_HANDLE)
+    xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
 
 def list_offline_parts(item_id):
@@ -963,7 +1032,7 @@ def list_offline_parts(item_id):
                                        list_item, isFolder=False)
             cumulative += dur
     
-    xbmcplugin.endOfDirectory(ADDON_HANDLE)
+    xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
 
 def list_libraries():
@@ -998,7 +1067,7 @@ def list_libraries():
                                        build_url(action='offline_podcasts'),
                                        list_item, isFolder=True)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         return
     
     if not library_service:
@@ -1041,7 +1110,7 @@ def list_libraries():
                 xbmcplugin.addDirectoryItem(ADDON_HANDLE,
                                            build_url(action='podcasts'),
                                            list_item, isFolder=True)
-            xbmcplugin.endOfDirectory(ADDON_HANDLE)
+            xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
             return
 
         # Separate view (default): one folder per library, keeping each
@@ -1065,7 +1134,7 @@ def list_libraries():
                           is_podcast='1' if is_pod else '0'),
                 list_item, isFolder=True)
 
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
@@ -1077,6 +1146,9 @@ def list_library_items(library_id, is_podcast=False):
     
     library_service, url, token, offline = get_library_service()
     if not library_service:
+        if offline:  # Server unreachable: show the downloaded copy of this folder
+            (list_offline_podcasts() if is_podcast else list_offline_books())
+            return
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
@@ -1090,6 +1162,7 @@ def list_library_items(library_id, is_podcast=False):
         
         show_markers = get_setting_bool('show_progress_markers', True)
         finished_threshold = get_finished_threshold()
+        prefetch_progress(library_service)
         
         for item in items.get('results', []):
             media = item.get('media', {})
@@ -1103,7 +1176,7 @@ def list_library_items(library_id, is_podcast=False):
                 progress = library_service.get_media_progress(item_id)
                 if progress:
                     is_finished = progress.get('isFinished', False)
-                    progress_pct = progress.get('progress', 0) * 100
+                    progress_pct = progress_percent(progress)
             except:
                 pass
             
@@ -1115,13 +1188,15 @@ def list_library_items(library_id, is_podcast=False):
             local_cover = download_cover(cover_url, item_id)
             
             title = metadata.get('title', 'Unknown')
-            author = metadata.get('authorName', '')
+            author = author_of(metadata)
             duration = media.get('duration', 0)
+            if is_downloaded:  # Older book downloads were saved without an author
+                download_manager.fill_author(item_id, author)
             
             # Also save cover to download folder for offline use
-            if local_cover and get_setting_bool('enable_downloads'):
+            if local_cover and is_downloaded:
                 try:
-                    download_path = get_setting('download_path', '')
+                    download_path = download_manager.download_path
                     if download_path:
                         item_folder = os.path.join(download_path, item_id)
                         if not os.path.exists(item_folder):
@@ -1226,7 +1301,7 @@ def list_library_items(library_id, is_podcast=False):
                                            build_url(action='play_book_resume', item_id=item_id),
                                            list_item, isFolder=False)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
@@ -1238,6 +1313,9 @@ def list_episodes(item_id, sort_by='date'):
     
     library_service, url, token, offline = get_library_service()
     if not library_service:
+        if offline:  # Server unreachable: show the downloaded copy of this folder
+            list_offline_episodes(item_id)
+            return
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
@@ -1245,12 +1323,16 @@ def list_episodes(item_id, sort_by='date'):
         item = library_service.get_library_item_by_id(item_id, expanded=1)
         episodes = item.get('media', {}).get('episodes', [])
         feed_url = item.get('media', {}).get('metadata', {}).get('feedUrl', '')
-        
-        
+        try:  # Episodes downloaded by older versions have no author for offline playback
+            download_manager.fill_author(item_id, author_of(item.get('media', {}).get('metadata', {})))
+        except Exception:
+            pass
+
         show_markers = get_setting_bool('show_progress_markers', True)
         min_for_sort = get_setting_int('min_episodes_for_sort', 10)
         autoplay_next = get_setting_bool('autoplay_next_episode', False)
         finished_threshold = get_finished_threshold()
+        prefetch_progress(library_service)
         
         # Find New Episodes option
         if feed_url:
@@ -1261,7 +1343,7 @@ def list_episodes(item_id, sort_by='date'):
                                        list_item, isFolder=True)
         
         if not episodes:
-            xbmcplugin.endOfDirectory(ADDON_HANDLE)
+            xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
             return
         
         # Sort option
@@ -1312,8 +1394,9 @@ def list_episodes(item_id, sort_by='date'):
                     progress = library_service.get_media_progress(item_id, episode_id)
                     if progress:
                         server_finished = progress.get('isFinished', False)
-                        server_pct = progress.get('progress', 0) * 100
-                        if server_finished or server_pct >= finished_threshold * 100:
+                        server_pct = progress_percent(progress)
+                        if server_finished or reached_finish(progress.get('currentTime', 0),
+                                                             progress.get('duration', 0), finished_threshold):
                             is_finished = True
                         elif server_pct > progress_pct:
                             progress_pct = server_pct
@@ -1345,11 +1428,9 @@ def list_episodes(item_id, sort_by='date'):
             
             list_item = xbmcgui.ListItem(label=f'{prefix}{ep_info}{title}')
             playable = has_audio or is_downloaded
-            # With auto-play-next on, the click triggers play_queue - a
-            # non-resolving action that starts a Kodi playlist - so it must NOT
-            # be flagged IsPlayable (Kodi would otherwise wait for a resolve).
-            # Otherwise it's a normal single-play resolvable item.
-            list_item.setProperty('IsPlayable', 'true' if (playable and not autoplay_next) else 'false')
+            # Not IsPlayable: both actions start their own playlist, so Kodi doesn't
+            # queue this folder and play on into the (older) episodes below.
+            list_item.setProperty('IsPlayable', 'false')
             # Add episode description
             if description:
                 # Clean up HTML tags and truncate if too long
@@ -1389,13 +1470,13 @@ def list_episodes(item_id, sort_by='date'):
             if playable and autoplay_next:
                 url_params = build_url(action='play_queue', item_id=item_id, episode_id=episode_id)
             elif playable:
-                url_params = build_url(action='play_episode', item_id=item_id, episode_id=episode_id)
+                url_params = build_url(action='play_episode_single', item_id=item_id, episode_id=episode_id)
             else:
                 url_params = build_url(action='download_to_server', item_id=item_id, episode_id=episode_id)
 
             xbmcplugin.addDirectoryItem(ADDON_HANDLE, url_params, list_item, isFolder=False)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
@@ -1545,7 +1626,7 @@ def find_new_episodes(item_id):
                                        build_url(action='add_new_episode', item_id=item_id, episode_index=str(i)),
                                        list_item, isFolder=False)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Find episodes error: {str(e)}", xbmc.LOGERROR)
@@ -1819,14 +1900,21 @@ def download_episode_to_server(item_id, episode_id):
         return
     
     try:
-        import requests
-        response = requests.post(f"{url}/api/podcasts/{item_id}/download-episodes",
-                                headers=library_service.headers, json=[episode_id], timeout=30)
-        
-        if response.status_code == 200:
-            xbmcgui.Dialog().notification('Download Started', 'Server downloading...', xbmcgui.NOTIFICATION_INFO)
-        else:
-            xbmcgui.Dialog().notification('Failed', f'Error {response.status_code}', xbmcgui.NOTIFICATION_ERROR)
+        # The endpoint takes RSS episode objects (with an enclosure URL), not episode ids.
+        item = library_service.get_library_item_by_id(item_id, expanded=1)
+        episode = next((ep for ep in item.get('media', {}).get('episodes', [])
+                        if ep.get('id') == episode_id), None)
+        enclosure = (episode or {}).get('enclosure') or {}
+        if not enclosure.get('url'):
+            xbmcgui.Dialog().notification('Failed', 'Episode has no download URL', xbmcgui.NOTIFICATION_ERROR)
+            return
+        episode_data = {key: episode.get(key) for key in
+                        ('title', 'subtitle', 'description', 'pubDate', 'publishedAt', 'season',
+                         'episode', 'episodeType', 'guid', 'chapters')
+                        if episode.get(key) not in (None, '')}
+        episode_data['enclosure'] = enclosure
+        library_service.download_podcast_episodes_with_data(item_id, episode_data)
+        xbmcgui.Dialog().notification('Download Started', 'Server downloading...', xbmcgui.NOTIFICATION_INFO)
     except Exception as e:
         xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
@@ -1836,6 +1924,9 @@ def list_parts(item_id):
     
     library_service, url, token, offline = get_library_service()
     if not library_service:
+        if offline:  # Server unreachable: show the downloaded copy of this folder
+            list_offline_parts(item_id)
+            return
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
@@ -1893,7 +1984,7 @@ def list_parts(item_id):
                                            list_item, isFolder=False)
                 cumulative += dur
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
@@ -1904,15 +1995,18 @@ def search_podcasts():
     library_service, url, token, offline = get_library_service()
     if not library_service or offline:
         xbmcgui.Dialog().notification('Error', 'Requires network', xbmcgui.NOTIFICATION_ERROR)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
     keyboard = xbmc.Keyboard('', 'Search Podcasts')
     keyboard.doModal()
     if not keyboard.isConfirmed():
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
     query = keyboard.getText()
     if not query:
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
         return
     
     try:
@@ -1922,6 +2016,7 @@ def search_podcasts():
         
         if not results.get('results'):
             xbmcgui.Dialog().notification('No Results', 'No podcasts found', xbmcgui.NOTIFICATION_INFO)
+            xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
             return
         
         xbmcplugin.setContent(ADDON_HANDLE, 'albums')
@@ -1943,10 +2038,11 @@ def search_podcasts():
                                        build_url(action='add_podcast', feed_url=feed_url, name=name),
                                        list_item, isFolder=False)
         
-        xbmcplugin.endOfDirectory(ADDON_HANDLE)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
         xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
 def add_podcast_to_library(feed_url, name):
@@ -2047,7 +2143,7 @@ def list_downloads():
     
     for key, info in downloads.items():
         list_item = xbmcgui.ListItem(label=info['title'])
-        list_item.setProperty('IsPlayable', 'true')
+        list_item.setProperty('IsPlayable', 'false')  # Plays on its own, not the whole list
         
         # Try to use cached cover first for consistency with streaming version
         cover_url = info.get('cover_url') or info.get('cover_path')
@@ -2069,15 +2165,46 @@ def list_downloads():
             ('Delete', f'RunPlugin({build_url(action="delete_download", key=key)})')
         ])
         
-        xbmcplugin.addDirectoryItem(ADDON_HANDLE, build_url(action='play_offline', key=key), list_item, isFolder=False)
+        xbmcplugin.addDirectoryItem(ADDON_HANDLE, build_url(action='play_offline_single', key=key), list_item, isFolder=False)
     
-    xbmcplugin.endOfDirectory(ADDON_HANDLE)
+    xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
 
 # === PLAYBACK FUNCTIONS ===
 
+LONG_FILE_SECONDS = 3 * 3600
+
+
+def use_video_player_for_long_files(list_item, file_duration, podcast=False):
+    """Kodi's music player (PAPlayer) counts samples in 32-bit ints, so seeking or
+    playing past roughly 6-12 hours into one file fails. A video MIME type makes
+    Kodi use VideoPlayer, which handles long files; the format is still probed.
+
+    Podcast episodes always use VideoPlayer: an auto-play queue mixing the two
+    players broke when PAPlayer pre-queued a long (VideoPlayer) episode."""
+    long_file = bool(file_duration and file_duration > LONG_FILE_SECONDS)
+    if long_file or podcast:
+        list_item.setMimeType('video/mp4')
+        list_item.setContentLookup(False)
+        reason = f"{file_duration / 3600:.1f}h file" if long_file else "podcast episode"
+        xbmc.log(f"[PLAY] {reason}: playing with VideoPlayer", xbmc.LOGINFO)
+        return True
+    return False
+
+
+def set_start_position(list_item, seconds, total, video_player):
+    """Have Kodi start at `seconds` instead of playing from 0 and seeking later.
+    PAPlayer reads the audiobook_bookmark property; VideoPlayer a video resume point."""
+    if not seconds or seconds <= 0:
+        return
+    list_item.setProperty('audiobook_bookmark', str(int(seconds * 1000)))
+    if video_player:
+        list_item.getVideoInfoTag().setResumePoint(seconds, total or 0)
+
+
 def play_audio(play_url, title, duration, library_service, item_id, episode_id=None,
-               start_position=0, is_podcast=False, file_offset=0, artist=''):
+               start_position=0, is_podcast=False, file_offset=0, artist='', file_duration=None,
+               chapters=None, video_player=False):
     """
     Start audio playback with progress monitoring.
     
@@ -2109,7 +2236,17 @@ def play_audio(play_url, title, duration, library_service, item_id, episode_id=N
             pass
     
     list_item = xbmcgui.ListItem(path=play_url)
-    set_music_info(list_item, title=title, artist=artist, duration=duration)
+    # Single-file items: the file is the whole book/episode
+    this_file = file_duration if file_duration is not None else (duration if not file_offset else None)
+    # Kodi's elapsed time is within the playing file, so give it that file's length
+    # (a part of a multi-file book), not the whole book's.
+    chapter = chapter_title(chapters, file_offset + start_position)
+    set_music_info(list_item, title=chapter or title, artist=artist, duration=this_file or duration,
+                   album=title if chapter else '')
+    # One player per queue: a multi-file book with any long part plays every part in VideoPlayer.
+    long_file = use_video_player_for_long_files(list_item, this_file, podcast=is_podcast or video_player)
+    # Podcast episode lists carry a video tag (their description), so they play in VideoPlayer too.
+    set_start_position(list_item, start_position, this_file or duration, long_file or is_podcast)
 
     # Set cover art so Kodi's now-playing screen has something to render.
     if library_service and item_id:
@@ -2127,11 +2264,14 @@ def play_audio(play_url, title, duration, library_service, item_id, episode_id=N
     finished_threshold = get_finished_threshold()
     
     _active_monitor = PlaybackMonitor(
-        library_service, item_id, duration if duration > 0 else 1,
+        library_service, item_id, duration,
         episode_id=episode_id,
         sync_enabled=sync_enabled, sync_on_stop=sync_on_stop, 
         sync_interval=sync_interval, finished_threshold=finished_threshold,
-        file_offset=file_offset
+        file_offset=file_offset, expected_file=play_url,
+        chapters=chapters,
+        now_playing={'path': sys.argv[0] + sys.argv[2], 'book': title, 'artist': artist,
+                     'duration': this_file or duration}
     )
     _active_monitor.start_monitoring_async(start_position)
 
@@ -2154,7 +2294,8 @@ def play_book_from(item_id, position):
             raise ValueError('No audio files')
         metadata = media.get('metadata', {})
         title = metadata.get('title', 'Unknown')
-        author = metadata.get('authorName', '')
+        author = author_of(metadata)
+        chapters = media.get('chapters')
         cover = download_cover(f"{url}/api/items/{item_id}/cover?token={token}", item_id)
 
         starts, cumulative = [], 0.0
@@ -2163,18 +2304,22 @@ def play_book_from(item_id, position):
             cumulative += f.get('duration', 0) or 0
         first = max([i for i, s in enumerate(starts) if s <= position] or [0])
 
+        # Queue every part and start at the current one, so Kodi shows "Track 29 / 44"
+        # and previous-track can go back a part.
         pl = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
         pl.clear()
-        for i in range(first, len(files)):
+        for i in range(len(files)):
             overall = position if i == first else starts[i]
-            li = xbmcgui.ListItem(label=title)
-            set_music_info(li, title=title, artist=author, duration=files[i].get('duration', 0))
+            chapter = chapter_title(chapters, overall)
+            li = xbmcgui.ListItem(label=chapter or title)
+            set_music_info(li, title=chapter or title, artist=author, duration=files[i].get('duration', 0),
+                           tracknumber=i + 1, album=title if chapter else '')
             if cover:
                 li.setArt({'thumb': cover, 'poster': cover, 'fanart': cover, 'icon': cover})
             li.setProperty('IsPlayable', 'true')
             pl.add(build_url(action='play_at_position', item_id=item_id, file_ino=files[i].get('ino'),
                              seek_time=overall - starts[i], overall_time=overall), li)
-        xbmc.Player().play(pl)
+        xbmc.Player().play(pl, startpos=first)
     except Exception as e:
         xbmc.log(f"[PLAY] play_book_from error: {e}", xbmc.LOGERROR)
         xbmcgui.Dialog().notification('Error', 'Playback failed', xbmcgui.NOTIFICATION_ERROR)
@@ -2207,25 +2352,30 @@ def _play_offline_book_from(item_id, position):
         xbmcgui.Dialog().notification('Error', 'Not found', xbmcgui.NOTIFICATION_ERROR)
         return
 
-    positions = [position]
+    # Every part, starting at the one holding `position` (see play_book_from).
+    positions, first = [position], 0
     if info.get('is_multifile'):
-        cumulative = 0.0
+        starts, cumulative = [], 0.0
         for f in sorted(info.get('files', []), key=lambda x: x.get('index', 0)):
-            if cumulative > position:
-                positions.append(cumulative)
+            starts.append(cumulative)
             cumulative += f.get('duration', 0) or 0
+        first = max([i for i, st in enumerate(starts) if st <= position] or [0])
+        positions = [position if i == first else st for i, st in enumerate(starts)]
 
     cover = info.get('cover_path')
     pl = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     pl.clear()
-    for p in positions:
-        li = xbmcgui.ListItem(label=info.get('title', 'Unknown'))
-        set_music_info(li, title=info.get('title', 'Unknown'), artist=info.get('author', ''))
+    for n, p in enumerate(positions):
+        book = info.get('title', 'Unknown')
+        chapter = chapter_title(info.get('chapters'), p)
+        li = xbmcgui.ListItem(label=chapter or book)
+        set_music_info(li, title=chapter or book, artist=info.get('author', ''), tracknumber=n + 1,
+                       album=book if chapter else '')
         if cover and os.path.exists(cover):
             li.setArt({'thumb': cover, 'poster': cover, 'fanart': cover, 'icon': cover})
         li.setProperty('IsPlayable', 'true')
         pl.add(build_url(action='play_offline_at', item_id=item_id, seek_time=p), li)
-    xbmc.Player().play(pl)
+    xbmc.Player().play(pl, startpos=first)
 
 
 def play_at_position(item_id, file_ino, seek_time, overall_time=None):
@@ -2266,7 +2416,7 @@ def play_at_position(item_id, file_ino, seek_time, overall_time=None):
         
         metadata = media.get('metadata', {})
         title = metadata.get('title', 'Unknown')
-        author = metadata.get('authorName', '')
+        author = author_of(metadata)
 
         # Calculate file offset (difference between overall_time and seek_time)
         # This is where the file starts in the overall audiobook
@@ -2287,9 +2437,13 @@ def play_at_position(item_id, file_ino, seek_time, overall_time=None):
         xbmc.log(f"[PLAY] play_at_position: item={item_id}, duration={duration}, seek={seek_time}, "
                 f"overall={overall_time}, file_offset={file_offset}", xbmc.LOGINFO)
         
+        file_duration = next((f.get('duration') for f in media.get('audioFiles', [])
+                              if f.get('ino') == file_ino), None)
         play_url = f"{url}/api/items/{item_id}/file/{file_ino}?token={token}"
         play_audio(play_url, title, duration, library_service, item_id,
-                  start_position=seek_time, file_offset=file_offset, artist=author)
+                  start_position=seek_time, file_offset=file_offset, artist=author,
+                  file_duration=file_duration, chapters=media.get('chapters'),
+                  video_player=any((f.get('duration') or 0) > LONG_FILE_SECONDS for f in media.get('audioFiles', [])))
         
     except Exception as e:
         xbmc.log(f"[PLAY] Error: {str(e)}", xbmc.LOGERROR)
@@ -2321,7 +2475,7 @@ def play_item(item_id):
         
         metadata = media.get('metadata', {})
         title = metadata.get('title', 'Unknown')
-        author = metadata.get('authorName', '')
+        author = author_of(metadata)
 
         xbmc.log(f"[PLAY] play_item: item={item_id}, duration={duration}", xbmc.LOGINFO)
         
@@ -2337,7 +2491,7 @@ def play_item(item_id):
         
         play_url = library_service.get_file_url(item_id)
         play_audio(play_url, title, duration, library_service, item_id,
-                  start_position=start_position, artist=author)
+                  start_position=start_position, artist=author, chapters=media.get('chapters'))
         
     except Exception as e:
         xbmc.log(f"[PLAY] Error: {str(e)}", xbmc.LOGERROR)
@@ -2351,12 +2505,14 @@ def play_podcast_queue(item_id, start_episode_id):
     attaches its own progress monitor - so item identity and sync are handled
     per episode for free.
     """
+    # This runs from a non-playable list item, so there is no handle to resolve:
+    # every path, even a single episode, has to start playback through a playlist.
     library_service, url, token, offline = get_library_service()
 
     # Fully offline: build the queue from downloaded episodes only.
     if not library_service:
         if not _play_offline_podcast_queue(item_id, start_episode_id):
-            play_offline_item(item_id, start_episode_id, queued=True)
+            _play_episode_via_playlist(item_id, start_episode_id)
         return
 
     try:
@@ -2371,17 +2527,11 @@ def play_podcast_queue(item_id, start_episode_id):
         ids = [ep.get('id') for ep in playable]
 
         if start_episode_id not in ids:
-            # Selected episode has no server audio and no download - play single.
-            play_episode(item_id, start_episode_id, queued=True)
+            xbmcgui.Dialog().notification('Not Available', 'Not on server', xbmcgui.NOTIFICATION_WARNING)
             return
 
         start_idx = ids.index(start_episode_id)
-        queue = playable[start_idx:start_idx + 100]  # cap runaway feeds
-
-        if len(queue) <= 1:
-            # Nothing to advance into - just play the one episode.
-            play_episode(item_id, start_episode_id, queued=True)
-            return
+        queue = playable[start_idx:start_idx + 100]  # cap runaway feeds; may be just one
 
         metadata = item.get('media', {}).get('metadata', {})
         creator = metadata.get('author') or metadata.get('title', '')
@@ -2416,7 +2566,22 @@ def play_podcast_queue(item_id, start_episode_id):
     except Exception as e:
         xbmc.log(f"[QUEUE] Failed to build podcast queue: {e}", xbmc.LOGERROR)
         # Fall back to single play so the click still does something.
-        play_episode(item_id, start_episode_id, queued=True)
+        _play_episode_via_playlist(item_id, start_episode_id)
+
+
+def _play_single(url, label='Episode'):
+    """Play one item from a non-playable list item (handle -1) via a one-entry playlist.
+    Playing a playable list item makes Kodi queue the rest of the folder after it."""
+    li = xbmcgui.ListItem(label=label)
+    li.setProperty('IsPlayable', 'true')
+    pl = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
+    pl.clear()
+    pl.add(url, li)
+    xbmc.Player().play(pl)
+
+
+def _play_episode_via_playlist(item_id, episode_id):
+    _play_single(build_url(action='play_episode', item_id=item_id, episode_id=episode_id))
 
 
 def _play_offline_podcast_queue(item_id, start_episode_id):
@@ -2509,7 +2674,7 @@ def play_episode(item_id, episode_id, queued=False):
         play_url = library_service.get_file_url(item_id, episode_id=episode_id)
         play_audio(play_url, title, duration, library_service, item_id,
                   episode_id=episode_id, start_position=start_position, is_podcast=True,
-                  artist=creator)
+                  artist=creator, chapters=episode.get('chapters'))
 
     except Exception as e:
         xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
@@ -2526,7 +2691,7 @@ def play_offline_item(item_id, episode_id=None, seek_position=None, queued=False
         xbmcgui.Dialog().notification('Error', 'Not found', xbmcgui.NOTIFICATION_ERROR)
         return
     
-    duration = download_info.get('duration', 0)
+    duration = download_length(download_info)
     
     # Try to get library service for server sync (even for downloaded items)
     library_service = None
@@ -2578,12 +2743,23 @@ def play_offline_item(item_id, episode_id=None, seek_position=None, queued=False
     list_item = xbmcgui.ListItem(path=file_path)
     # For audiobooks 'author' is set; for podcast episodes fall back to the show title.
     artist = download_info.get('author') or download_info.get('podcast_title', '')
-    set_music_info(list_item, title=download_info['title'], artist=artist, duration=duration)
+    file_duration = duration
+    if download_info.get('is_multifile'):
+        file_duration = next((f.get('duration') for f in download_info.get('files', [])
+                              if f.get('path') == file_path), None)
+    chapters = download_info.get('chapters')
+    chapter = chapter_title(chapters, file_offset + start_pos)
+    set_music_info(list_item, title=chapter or download_info['title'], artist=artist,
+                   duration=file_duration or duration, album=download_info['title'] if chapter else '')
+    any_long_part = any((f.get('duration') or 0) > LONG_FILE_SECONDS for f in download_info.get('files', []))
+    long_file = use_video_player_for_long_files(list_item, file_duration,
+                                                podcast=episode_id is not None or any_long_part)
+    set_start_position(list_item, start_pos, file_duration or duration, long_file)
 
-    # Set cover art for the now-playing screen. Prefer the locally
-    # downloaded cover; fall back to server URL if we're back online.
-    art_source = download_info.get('cover_path')
-    if (not art_source or not os.path.exists(art_source)) and library_service and item_id:
+    # Cover art for the now-playing screen: the same local copy the
+    # downloads list shows, so it works offline.
+    art_source = offline_cover(item_id, episode_id, download_info)
+    if not art_source and library_service and item_id:
         art_source = f"{library_service.base_url}/api/items/{item_id}/cover?token={library_service.token}"
     if art_source:
         list_item.setArt({'thumb': art_source, 'poster': art_source,
@@ -2601,16 +2777,28 @@ def play_offline_item(item_id, episode_id=None, seek_position=None, queued=False
     
     _active_monitor = PlaybackMonitor(
         library_service,  # Pass library service for server sync
-        item_id, 
-        duration if duration > 0 else 1,
+        item_id,
+        duration,
         episode_id=episode_id,
         sync_enabled=True,  # Always enable sync
         sync_on_stop=True,
         sync_interval=get_sync_interval(is_podcast),
         finished_threshold=finished_threshold,
-        file_offset=file_offset  # Pass file offset for correct overall time calculation
+        file_offset=file_offset,  # Pass file offset for correct overall time calculation
+        expected_file=file_path,
+        chapters=chapters,
+        now_playing={'path': sys.argv[0] + sys.argv[2], 'book': download_info['title'],
+                     'artist': artist, 'duration': file_duration or duration}
     )
     _active_monitor.start_monitoring_async(start_pos)
+
+
+def download_length(info):
+    """Length of a download. Older downloads were saved with 0, so fall back to the
+    parts or the chapter list."""
+    return (info.get('duration')
+            or sum(f.get('duration') or 0 for f in info.get('files', []))
+            or max([c.get('end') or 0 for c in info.get('chapters') or []] or [0]))
 
 
 def play_offline_at(item_id, seek_time):
@@ -2635,8 +2823,9 @@ def download_item(item_id, library_id):
         
         item_data = {
             'title': metadata.get('title', 'Unknown'),
-            'duration': media.get('duration', 0),
-            'author': metadata.get('authorName', ''),
+            # The short item form has no media duration; add up the files instead.
+            'duration': media.get('duration') or sum(f.get('duration') or 0 for f in media.get('audioFiles', [])),
+            'author': author_of(metadata),
             'cover_url': f"{url}/api/items/{item_id}/cover?token={token}",
             'audio_files': media.get('audioFiles', []),
             'chapters': media.get('chapters', [])
@@ -2662,6 +2851,7 @@ def download_podcast(item_id):
     try:
         item = library_service.get_library_item_by_id(item_id, expanded=1)
         podcast_title = item.get('media', {}).get('metadata', {}).get('title', 'Unknown Podcast')
+        podcast_author = author_of(item.get('media', {}).get('metadata', {}))
         all_episodes = [ep for ep in item.get('media', {}).get('episodes', []) if ep.get('audioFile')]
 
         if not all_episodes:
@@ -2671,6 +2861,8 @@ def download_podcast(item_id):
         # Filter episodes based on download mode setting
         download_mode = get_setting_int('podcast_download_mode', 0)
         episodes = []
+        if download_mode != 0:
+            prefetch_progress(library_service)
         
         if download_mode == 0:  # All Episodes
             episodes = all_episodes
@@ -2722,22 +2914,21 @@ def download_podcast(item_id):
         if not xbmcgui.Dialog().yesno('Download Podcast', f'Download {len(episodes)} episodes?'):
             return
         
-        # Show start notification
-        xbmcgui.Dialog().notification('Download Started', f'Downloading {len(episodes)} episodes', xbmcgui.NOTIFICATION_INFO, 5000)
-        
+        progress = Progress('Downloading', podcast_title)
         success = 0
         for i, ep in enumerate(episodes):
-            # Show progress notification every 5 episodes or for the last one
-            if (i + 1) % 5 == 0 or i == len(episodes) - 1:
-                xbmcgui.Dialog().notification('Download Progress', f'Episode {i+1}/{len(episodes)}: {ep.get("title", "")[:30]}', xbmcgui.NOTIFICATION_INFO, 2000)
+            progress.update(i * 100 / len(episodes),
+                            f'Episode {i + 1} of {len(episodes)}: {ep.get("title", "")[:40]}')
             
             try:
                 ep_id = ep.get('id')
                 item_data = {
                     'title': ep.get('title', 'Unknown'),
                     'podcast_title': podcast_title,
+                    'author': podcast_author,
                     'duration': ep.get('duration', 0),
                     'publishedAt': ep.get('publishedAt', 0),
+                    'audio_file': ep.get('audioFile'),
                     'cover_url': f"{url}/api/items/{item_id}/cover?token={token}"
                 }
                 download_manager.download_item(item_id, item_data, library_service, episode_id=ep_id, show_progress=False)
@@ -2745,10 +2936,13 @@ def download_podcast(item_id):
             except Exception as e:
                 xbmc.log(f"Episode download error: {str(e)}", xbmc.LOGERROR)
         
+        progress.close()
         xbmcgui.Dialog().notification('Complete', f'{success} episodes downloaded', xbmcgui.NOTIFICATION_INFO)
         
     except Exception as e:
         xbmc.log(f"Download podcast error: {str(e)}", xbmc.LOGERROR)
+        if 'progress' in locals():
+            progress.close()
         xbmcgui.Dialog().notification('Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
@@ -2769,12 +2963,15 @@ def download_episode(item_id, episode_id):
             raise ValueError("Episode not found")
         
         podcast_title = item.get('media', {}).get('metadata', {}).get('title', 'Unknown Podcast')
-        
+        podcast_author = author_of(item.get('media', {}).get('metadata', {}))
+
         item_data = {
             'title': episode.get('title', 'Unknown'),
             'podcast_title': podcast_title,
+            'author': podcast_author,
             'duration': episode.get('duration', 0),
             'publishedAt': episode.get('publishedAt', 0),
+            'audio_file': episode.get('audioFile'),
             'cover_url': f"{url}/api/items/{item_id}/cover?token={token}"
         }
 
@@ -2902,20 +3099,18 @@ def router(paramstring):
         play_podcast_queue(params['item_id'], params['episode_id'])
     elif action == 'downloads':
         list_downloads()
+    elif action == 'play_episode_single':
+        _play_episode_via_playlist(params['item_id'], params['episode_id'])
+    elif action == 'play_offline_single':
+        _play_single(build_url(action='play_offline', key=params['key']), 'Download')
     elif action == 'play_offline':
         parts = params.get('key', '').split('_', 1)
         play_offline_item(parts[0], parts[1] if len(parts) > 1 else None)
     elif action == 'play_offline_at':
         play_offline_at(params['item_id'], float(params.get('seek_time', 0)))
     # Offline browsing actions
-    elif action == 'offline_books':
-        list_offline_books()
-    elif action == 'offline_podcasts':
-        list_offline_podcasts()
-    elif action == 'offline_episodes':
-        list_offline_episodes(params['item_id'])
-    elif action == 'offline_parts':
-        list_offline_parts(params['item_id'])
+    elif action in ('offline_books', 'offline_podcasts', 'offline_episodes', 'offline_parts'):
+        open_offline_folder(action, params.get('item_id'))
     # Progress management actions
     elif action == 'clear_progress':
         clear_progress(params['item_id'], params.get('episode_id'))

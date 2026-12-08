@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.audiobookshelf" name="Audiobookshelf" version="2026.7.24" provider-name="Breezyslasher">
+<addon id="plugin.audio.audiobookshelf" name="Audiobookshelf" version="2026.12.9" provider-name="Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.requests" version="2.31.0" />
@@ -20,7 +20,6 @@
 * Search and add new podcasts
 * Find new episodes (from RSS)
 * API Key or Username/Password authentication</description>
-		<language></language>
 		<platform>all</platform>
 		<license>GPL-3.0-or-later</license>
 		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
@@ -29,39 +28,34 @@
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
 		<news>
-2026.7.24 - Separate libraries
-- CHANGED: Each Audiobookshelf library is now listed separately instead
-  of merged into single Audiobooks/Podcasts folders. Enable "Group
-  libraries by type" in settings for the old grouped view.
+2026.12.9 - Review fixes
+- FIXED: Progress saved offline no longer overwrites newer progress
+  from other devices when Kodi reconnects.
+- FIXED: Closing Kodi no longer waits for a download to finish merging.
+- FIXED: Server tokens kept out of the log on download errors.
 
-2026.7.10 - API key login
-- NEW: Optional API Key setting; when set it is used directly as the
-  bearer token (no login/refresh) and overrides username/password.
+2026.12.8 - Sync, offline and download fixes
+- FIXED: Progress no longer jumps back; rewinds and un-finishes from
+  other devices are kept.
+- FIXED: Offline mode checks your server, not google.com.
+- FIXED: Autoplay plays the newest episode; multi-part downloads keep
+  every part (ffmpeg merges them when installed).
+- FIXED: Error pages no longer saved as audio; faster listings; lists
+  no longer show stale progress after going back.
+- FIXED: Resuming deep into files over 3 hours (Kodi player limit).
+- FIXED: Book and podcast author shows on the now-playing screen;
+  downloads show their cover offline.
+- FIXED: Chapter lists no longer show twice after stopping.
+- NEW: Now playing shows the current chapter as the title.
 
-2026.7.9 - Kodi repo compliance
-- Settings localized via strings.po; icon flattened (no transparency);
-  LICENSE renamed to LICENSE.txt; fanart added.
+2026.11.17 - HTTPS servers, resume order
+- FIXED: Server address accepts a full URL (https, reverse proxy).
+- FIXED: Resume/chapter playback continues with the next track instead of
+  restarting at track 1.
 
-2026.7.8 - Chronological offline queues
-- Downloads store the episode publish date so offline auto-play queues
-  order chronologically, matching the online queue.
-
-2026.7.7 - Auto-play: mixed streamed/downloaded
-- Auto-play queues mix streamed and downloaded episodes; also works
-  fully offline. No resume dialog between episodes.
-
-2026.7.6 - Auto-play next podcast episode
-- "Auto-play next episode" setting (default off) plays a native Kodi
-  playlist from the selected episode forward. Progress tracked per
-  episode.
-
-2026.7.5 - Progress sync fix
-- Progress upload no longer loops forever; empty/non-JSON 2xx responses
-  are treated as success.
-
-2026.5.28 - Now-playing cover art, author, JWT auth
-- Covers/author on the now-playing screen; JWT auth with auto refresh
-  (requires server v2.26.0+).
-		</news>
+2026.7.28 - Live session sync
+- NEW: Position is now pushed to the open server session during online
+  playback, so Audiobookshelf's "currently listening" and listening-time
+  stats stay live. Final position is recorded when the session closes.</news>
 	</extension>
 </addon>

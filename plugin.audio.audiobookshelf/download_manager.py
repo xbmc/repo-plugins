@@ -16,33 +16,31 @@ _metadata_lock = threading.Lock()
 def run_ffmpeg(cmd, log_path, timeout=None):
     """Run ffmpeg without blocking Kodi's shutdown. Returns (returncode, stderr tail),
     or (None, 'aborted') if Kodi is closing or it ran past `timeout` seconds; ffmpeg is
-    then stopped. Raises FileNotFoundError when ffmpeg isn't installed."""
+    then stopped. Raises FileNotFoundError when ffmpeg isn't installed. Its error log
+    is always deleted afterwards, however it ends."""
     monitor = xbmc.Monitor()
-    with open(log_path, 'w', encoding='utf-8', errors='replace') as err:
-        try:
+    try:
+        with open(log_path, 'w', encoding='utf-8', errors='replace') as err:
             proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=err)
-        except Exception:
-            err.close()
-            os.remove(log_path)
-            raise
-        waited = 0
-        try:
-            while proc.poll() is None:
-                if monitor.waitForAbort(1) is True or (timeout and waited >= timeout):
+            stopped = False
+            waited = 0
+            try:
+                while proc.poll() is None:
+                    if monitor.waitForAbort(1) is True or (timeout and waited >= timeout):
+                        stopped = True
+                        break
+                    waited += 1
+            finally:
+                if proc.poll() is None:
                     proc.kill()
                     proc.wait()
-                    return None, 'aborted'
-                waited += 1
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
-    try:
+        if stopped:
+            return None, 'aborted'
         with open(log_path, encoding='utf-8', errors='replace') as f:
-            tail = f.read()[-500:]
+            return proc.returncode, f.read()[-500:]
     finally:
-        os.remove(log_path)
-    return proc.returncode, tail
+        if os.path.exists(log_path):
+            os.remove(log_path)
 
 
 class Progress:

@@ -28,6 +28,9 @@
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
 		<news>
+2026.12.10 - Download cleanup
+- FIXED: No leftover ffmpeg log file when a merge is stopped early.
+
 2026.12.9 - Review fixes
 - FIXED: Progress saved offline no longer overwrites newer progress
   from other devices when Kodi reconnects.
@@ -51,11 +54,6 @@
 2026.11.17 - HTTPS servers, resume order
 - FIXED: Server address accepts a full URL (https, reverse proxy).
 - FIXED: Resume/chapter playback continues with the next track instead of
-  restarting at track 1.
-
-2026.7.28 - Live session sync
-- NEW: Position is now pushed to the open server session during online
-  playback, so Audiobookshelf's "currently listening" and listening-time
-  stats stay live. Final position is recorded when the session closes.</news>
+  restarting at track 1.</news>
 	</extension>
 </addon>

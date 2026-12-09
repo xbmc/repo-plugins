@@ -60,9 +60,12 @@ class AbstractRssAddon:
         else:
             self.route(path)
 
-    def decode_param(self, encoded_param: str) -> str:
+    def decode_param(self, value: str) -> str:
 
-        return base64.urlsafe_b64decode(encoded_param).decode("utf-8")
+        try:
+            return base64.urlsafe_b64decode(value).decode("utf-8")
+        except:
+            return value
 
     def check_disclaimer(self) -> bool:
 
@@ -131,7 +134,7 @@ class AbstractRssAddon:
 
                     elif path == ["rss", "channel", "item", "pubDate"] and elem.text:
                         _f = re.findall(
-                            "(\d{1,2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2})", elem.text)
+                            r"(\d{1,2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2})", elem.text)
 
                         if _f:
                             _m = _MONTHS.index(_f[0][1]) + 1

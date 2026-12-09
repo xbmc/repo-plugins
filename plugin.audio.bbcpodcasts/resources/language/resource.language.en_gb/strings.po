@@ -49,6 +49,14 @@ msgctxt "#32010"
 msgid "The author of this addon is not responsible for the contents which are streamed to this device. Especially the user of this addon is in responsibility to convince that copyrights and right of use are not violated. All contents are taken and streamed from https://www.bbc.co.uk/podcasts. Do you agree?"
 msgstr ""
 
+msgctxt "#32011"
+msgid "Display uncertain entries"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Show entries marked with ˟ when no downloadable media was found."
+msgstr ""
+
 msgctxt "#32101"
 msgid "Most recent episode"
 msgstr ""

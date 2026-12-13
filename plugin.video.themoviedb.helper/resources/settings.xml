@@ -1,0 +1,1145 @@
+<?xml version="1.0" ?>
+<settings version="1">
+    <section id="plugin.video.themoviedb.helper">
+        <category id="general" label="128" help="">
+            <group id="1" label="32708">
+                <setting id="language" type="integer" label="32005" help="32419">
+                    <level>0</level>
+                    <default>18</default>
+                    <constraints>
+                        <options>
+                            <option label="30000">0</option>
+                            <option label="30001">1</option>
+                            <option label="30002">2</option>
+                            <option label="30003">3</option>
+                            <option label="30004">4</option>
+                            <option label="30005">5</option>
+                            <option label="30006">6</option>
+                            <option label="30007">7</option>
+                            <option label="30008">8</option>
+                            <option label="30009">9</option>
+                            <option label="30010">10</option>
+                            <option label="30011">11</option>
+                            <option label="30012">12</option>
+                            <option label="30013">13</option>
+                            <option label="30014">14</option>
+                            <option label="30015">15</option>
+                            <option label="30016">16</option>
+                            <option label="30017">17</option>
+                            <option label="30018">18</option>
+                            <option label="30019">19</option>
+                            <option label="30020">20</option>
+                            <option label="30021">21</option>
+                            <option label="30022">22</option>
+                            <option label="30023">23</option>
+                            <option label="30024">24</option>
+                            <option label="30025">25</option>
+                            <option label="30026">26</option>
+                            <option label="30027">27</option>
+                            <option label="30028">28</option>
+                            <option label="30029">29</option>
+                            <option label="30030">30</option>
+                            <option label="30031">31</option>
+                            <option label="30032">32</option>
+                            <option label="30033">33</option>
+                            <option label="30034">34</option>
+                            <option label="30035">35</option>
+                            <option label="30036">36</option>
+                            <option label="30037">37</option>
+                            <option label="30038">38</option>
+                            <option label="30039">39</option>
+                            <option label="30040">40</option>
+                            <option label="30041">41</option>
+                            <option label="30042">42</option>
+                            <option label="30043">43</option>
+                            <option label="30044">44</option>
+                            <option label="30045">45</option>
+                            <option label="30046">46</option>
+                            <option label="30047">47</option>
+                            <option label="30048">48</option>
+                            <option label="30049">49</option>
+                            <option label="30050">50</option>
+                            <option label="30051">51</option>
+                            <option label="30052">52</option>
+                            <option label="30053">53</option>
+                            <option label="30054">54</option>
+                            <option label="30055">55</option>
+                            <option label="30056">56</option>
+                            <option label="30057">57</option>
+                            <option label="30058">58</option>
+                            <option label="30059">59</option>
+                            <option label="30060">60</option>
+                            <option label="30061">61</option>
+                            <option label="30062">62</option>
+                            <option label="30063">63</option>
+                            <option label="30064">64</option>
+                            <option label="30065">65</option>
+                            <option label="30066">66</option>
+                            <option label="30067">67</option>
+                            <option label="30068">68</option>
+                        </options>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32005</heading>
+                    </control>
+                </setting>
+                <setting id="mpaa_prefix" type="string" label="32004" help="32418">
+                    <level>0</level>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32004</heading>
+                    </control>
+                </setting>
+                <setting id="ignore_regionreleasefilter" type="boolean" label="32449" help="32609">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="force_english_plot_fallback" type="boolean" label="32349" help="32350">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32709">
+                <setting id="startup_notifications" type="boolean" label="32468" help="32610">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="sync_notifications" type="boolean" label="32534" help="32611">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="connection_notifications" type="boolean" label="32471" help="32612">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="3" label="32710">
+                <setting id="contextmenu_play_random" type="boolean" label="32767" help="32768">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_related_lists" type="boolean" label="32235" help="32613">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_sync_options" type="boolean" label="32549" help="32614">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_refresh_details" type="boolean" label="32233" help="32616">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_modify_artwork" type="boolean" label="32118" help="32617">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_add_to_library" type="boolean" label="32618" help="32619">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="contextmenu_make_node" type="boolean" label="32496" help="32620">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
+        <category id="lists" label="32092" help="">
+            <group id="1" label="32711">
+                <setting id="widgets_nextpage" type="boolean" label="32081" help="32621">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="widgets_stale_hours" type="integer" label="32761" help="32762">
+                    <level>0</level>
+                    <default>24</default>
+                    <constraints>
+                        <options>
+                            <option label="32763">0</option>
+                            <option label="32764">24</option>
+                            <option label="32765">48</option>
+                            <option label="32766">72</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="flatten_seasons" type="boolean" label="32085" help="32622">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32712">
+                <setting id="seasons_specials" type="boolean" label="32020" help="32623">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="seasons_anticipated" type="boolean" label="32018" help="32624">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="seasons_groups" type="boolean" label="32542" help="32625">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="seasons_upnext" type="boolean" label="32015" help="32626">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="3" label="32203">
+                <setting id="calendar_flatten" type="boolean" label="32404" help="32627">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="nextaired_linklibrary" type="boolean" label="32156" help="32628">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="calendar_art" type="integer" label="32371" help="32629">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <options>
+                            <option label="32369">0</option>
+                            <option label="32372">1</option>
+                            <option label="32370">2</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+            </group>
+            <group id="4" label="32713">
+                <setting id="trakt_nextepisodesort" type="string" label="32093" help="32049">
+                    <level>0</level>
+                    <default>airdate</default>
+                    <constraints>
+                        <options>
+                            <option label="airdate">airdate</option>
+                            <option label="recentlywatched">recentlywatched</option>
+                            <option label="todays">todays</option>
+                            <option label="lastweek">lastweek</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="nextepisodes_usecalendar" type="boolean" label="32413" help="32630">
+                    <level>0</level>
+                    <default>false</default>
+                    <visible>false</visible>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="5" label="32714">
+                <setting id="nextmovies_updates" type="boolean" label="32603" help="32604">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="nextmovies_daily_budget" type="integer" label="32605" help="32606">
+                    <level>2</level>
+                    <default>25</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <maximum>400</maximum>
+                        <step>1</step>
+                    </constraints>
+                    <control type="spinner" format="integer"/>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition setting="nextmovies_updates" operator="is">True</condition>
+                        </dependency>
+                    </dependencies>
+                </setting>
+            </group>
+            <group id="6" label="32715">
+                <setting id="trakt_becausewatchedseed" type="integer" label="32482" help="32481">
+                    <level>0</level>
+                    <default>5</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>20</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+            </group>
+            <group id="7" label="32716">
+                <setting id="pagemulti_tmdb" type="integer" label="32500" help="32631">
+                    <level>0</level>
+                    <default>1</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>3</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+                <setting id="pagemulti_trakt" type="integer" label="32082" help="32632">
+                    <level>0</level>
+                    <default>1</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>3</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+                <setting id="pagemulti_sync" type="integer" label="32083" help="32633">
+                    <level>0</level>
+                    <default>1</default>
+                    <constraints>
+                        <minimum>1</minimum>
+                        <step>1</step>
+                        <maximum>3</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+            </group>
+        </category>
+        <category id="artwork" label="32080" help="">
+            <group id="1" label="32520">
+                <setting id="artwork_quality" type="integer" label="32420" help="32635">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <options>
+                            <option label="32452">0</option>
+                            <option label="32009">1</option>
+                            <option label="32398">2</option>
+                            <option label="32008">3</option>
+                            <option label="32397">4</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="artwork_quality_poster" type="integer" label="32751" help="32754" parent="artwork_quality">
+                    <level>0</level>
+                    <default>-1</default>
+                    <constraints>
+                        <options>
+                            <option label="571">-1</option>
+                            <option label="32452">0</option>
+                            <option label="32009">1</option>
+                            <option label="32398">2</option>
+                            <option label="32008">3</option>
+                            <option label="32397">4</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="artwork_quality_fanart" type="integer" label="32752" help="32755" parent="artwork_quality">
+                    <level>0</level>
+                    <default>-1</default>
+                    <constraints>
+                        <options>
+                            <option label="571">-1</option>
+                            <option label="32452">0</option>
+                            <option label="32009">1</option>
+                            <option label="32398">2</option>
+                            <option label="32008">3</option>
+                            <option label="32397">4</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="regional_prefer" type="boolean" label="32450" help="32479" parent="artwork_quality">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="2" label="32717">
+                <setting id="fanarttv_lookup" type="boolean" label="32021" help="32636">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="fanarttv_prefer" type="boolean" label="32039" help="32637" parent="fanarttv_lookup">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" operator="is" setting="fanarttv_lookup">true</dependency>
+                    </dependencies>
+                </setting>
+                <setting id="language_lookup" type="boolean" label="32050" help="32638" parent="fanarttv_lookup">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" operator="is" setting="fanarttv_lookup">true</dependency>
+                    </dependencies>
+                </setting>
+            </group>
+            <group id="3" label="32718">
+                <setting id="genre_icon_location" type="path" label="32505" help="32639">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <sources>
+                            <source>files</source>
+                        </sources>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32505</heading>
+                    </control>
+                </setting>
+                <setting id="trakt_genre_icon_location" type="path" label="32507" help="32640">
+                    <level>0</level>
+                    <default/>
+                    <visible>false</visible>
+                    <constraints>
+                        <sources>
+                            <source>files</source>
+                        </sources>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32507</heading>
+                    </control>
+                </setting>
+                <setting id="provider_icon_location" type="path" label="32506" help="32641">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <sources>
+                            <source>files</source>
+                        </sources>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32506</heading>
+                    </control>
+                </setting>
+            </group>
+            <group id="4" label="32719">
+                <setting id="genre_fanart" type="boolean" label="32388" help="32642">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="provider_fanart" type="boolean" label="32389" help="32643">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
+        <category id="players" label="32014" help="">
+            <group id="1" label="32720">
+                <setting id="default_player_movies" type="string" label="32024" help="32644">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper, set_defaultplayer=movie)</data>
+                    </control>
+                </setting>
+                <setting id="default_player_episodes" type="string" label="32025" help="32645">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper, set_defaultplayer=tv)</data>
+                    </control>
+                </setting>
+                <setting id="default_player_provider" type="boolean" label="32466" help="32646">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="default_player_kodi" type="integer" label="32400" help="32647">
+                    <level>0</level>
+                    <default>1</default>
+                    <constraints>
+                        <options>
+                            <option label="13170">0</option>
+                            <option label="36588">1</option>
+                            <option label="413">2</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+            </group>
+            <group id="2" label="32721">
+                <setting id="player_episode_groups" type="string" label="32593" help="32597">
+                    <level>0</level>
+                    <default>default</default>
+                    <constraints>
+                        <options>
+                            <option label="32594">default</option>
+                            <option label="32595">select</option>
+                            <option label="32596">group</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="combined_players" type="boolean" label="32415" help="32648">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="bundled_players" type="boolean" label="32037" help="32649">
+                    <level>0</level>
+                    <default>True</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="players_url" type="string" label="32016" help="32650">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper, update_players)</data>
+                    </control>
+                </setting>
+                <setting id="customise_players" type="action" label="32329" help="32651">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, customise_players)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+            <group id="3" label="32722">
+                <setting id="tmdb_user_rate_after_watching" type="boolean" label="32139" help="32652">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                    <dependencies>
+                        <dependency type="visible" operator="!is" setting="tmdb_user_token"></dependency>
+                    </dependencies>
+                </setting>
+            </group>
+        </category>
+        <category id="library" label="14022" help="">
+            <group id="1" label="32723">
+                <setting id="movies_library" type="path" label="32653" help="32654">
+                    <level>0</level>
+                    <default>special://profile/addon_data/plugin.video.themoviedb.helper/movies/</default>
+                    <constraints>
+                        <sources>
+                            <source>video</source>
+                        </sources>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32653</heading>
+                    </control>
+                </setting>
+                <setting id="tvshows_library" type="path" label="32075" help="32655">
+                    <level>0</level>
+                    <default>special://profile/addon_data/plugin.video.themoviedb.helper/tvshows/</default>
+                    <constraints>
+                        <sources>
+                            <source>video</source>
+                        </sources>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32075</heading>
+                    </control>
+                </setting>
+            </group>
+            <group id="2" label="32724">
+                <setting id="auto_update" type="boolean" label="32076" help="32656">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="library_autoupdate" type="boolean" label="32086" help="32657">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="library_autoupdate_hour" type="integer" label="32130" help="32658" parent="library_autoupdate">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <options>
+                            <option label="&#173;12 AM">0</option>
+                            <option label="&#173;1 AM">1</option>
+                            <option label="&#173;2 AM">2</option>
+                            <option label="&#173;3 AM">3</option>
+                            <option label="&#173;4 AM">4</option>
+                            <option label="&#173;5 AM">5</option>
+                            <option label="&#173;6 AM">6</option>
+                            <option label="&#173;7 AM">7</option>
+                            <option label="&#173;8 AM">8</option>
+                            <option label="&#173;9 AM">9</option>
+                            <option label="&#173;10 AM">10</option>
+                            <option label="&#173;11 AM">11</option>
+                            <option label="&#173;12 PM">12</option>
+                            <option label="&#173;1 PM">13</option>
+                            <option label="&#173;2 PM">14</option>
+                            <option label="&#173;3 PM">15</option>
+                            <option label="&#173;4 PM">16</option>
+                            <option label="&#173;5 PM">17</option>
+                            <option label="&#173;6 PM">18</option>
+                            <option label="&#173;7 PM">19</option>
+                            <option label="&#173;8 PM">20</option>
+                            <option label="&#173;9 PM">21</option>
+                            <option label="&#173;10 PM">22</option>
+                            <option label="&#173;11 PM">23</option>
+                        </options>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition operator="is" setting="library_autoupdate">True</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="monitor_userlist" type="string" label="32131" help="32659" parent="library_autoupdate">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition operator="is" setting="library_autoupdate">True</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper,monitor_userlist)</data>
+                    </control>
+                </setting>
+                <setting id="monitor_userslug" type="string" help="32660">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition on="property" name="InfoBool">false</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="edit" format="string">
+                        <heading/>
+                    </control>
+                </setting>
+                <setting id="last_autoupdate" type="string" label="32154" help="32661" parent="monitor_userslug">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable">
+                            <condition operator="is" setting="library_autoupdate">True</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper,library_autoupdate,busy_dialog,force=select)</data>
+                    </control>
+                </setting>
+            </group>
+            <group id="3" label="32725">
+                <setting id="use_kodi_local_db" type="integer" label="32038" help="32662">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <options>
+                            <option label="13106">0</option>
+                            <option label="32006">1</option>
+                            <option label="32003">2</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="recache_kodidb" type="action" label="32467" help="32663">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, recache_kodidb)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+            <group id="4" label="32608">
+                <setting id="ignore_folderchecking" type="boolean" label="32077" help="32664">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="alternative_nfo" type="boolean" label="32390" help="32665">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
+        <category id="services" label="32017" help="">
+            <group id="1" label="32470">
+                <setting id="trakt_settings" type="action" label="32749" help="32750">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,open_sync_provider_settings,addon_id=script.module.tmdbhelper.sync.trakt)</data>
+                    </control>
+                </setting>
+                <setting id="trakt_cacheownlists" type="boolean" label="32463" help="32634">
+                    <level>0</level>
+                    <default>true</default>
+                    <visible>false</visible>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="trakt_token" type="string" label="32011" help="32702">
+                    <level>0</level>
+                    <default/>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition on="property" name="InfoBool">False</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="edit" format="string">
+                        <heading>32011</heading>
+                    </control>
+                </setting>
+            </group>
+            <group id="2" label="32726">
+                <setting id="mdblist_settings" type="action" label="32668" help="32669">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,open_sync_provider_settings,addon_id=script.module.tmdbhelper.sync.mdblist)</data>
+                    </control>
+                </setting>
+            </group>
+            <group id="3" label="32727">
+                <setting id="omdb_apikey" type="string" label="32001" help="32671">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32001</heading>
+                    </control>
+                </setting>
+                <setting id="omdb_apikey_access" type="boolean" label="32483" help="32703" parent="omdb_apikey">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <visible>false</visible>
+                    <enable>false</enable>
+                </setting>
+                <setting id="ratingposterdb_apikey" type="string" label="32127" help="32672">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32127</heading>
+                    </control>
+                </setting>
+                <setting id="gemini_settings" type="action" label="32736" help="32737">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,open_sync_provider_settings,addon_id=script.module.tmdbhelper.sync.gemini)</data>
+                    </control>
+                </setting>
+                <setting id="tvdb_settings" type="action" label="32738" help="32739">
+                    <level>0</level>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,open_sync_provider_settings,addon_id=script.module.tmdbhelper.sync.tvdb)</data>
+                    </control>
+                </setting>
+                <setting id="fanarttv_clientkey" type="string" label="32019" help="32674">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>32019</heading>
+                    </control>
+                </setting>
+                <setting id="fanarttv_clientkey_access" type="boolean" label="32483" help="32704" parent="fanarttv_clientkey">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <visible>false</visible>
+                    <enable>false</enable>
+                </setting>
+            </group>
+            <group id="4" label="32028">
+                <setting id="ratings_providers" type="action" label="32411" help="32582">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper,configure_ratings_providers,return_settings=true)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+                <setting id="ratings_provider_order" type="action" label="32591" help="32592">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper,configure_ratings_provider_order,return_settings=true)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+                <setting id="ratings_provider_configuration" type="string" label="32675" help="32676">
+                    <level>0</level>
+                    <default></default>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <control type="edit" format="string"/>
+                    <visible>false</visible>
+                    <enable>false</enable>
+                </setting>
+            </group>
+            <group id="5" label="32756">
+                <setting id="authenticate_tmdb" type="action" label="32010" help="32757">
+                    <level>0</level>
+                    <dependencies>
+                        <dependency type="visible" operator="is" setting="tmdb_user_token"></dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,authenticate_tmdb,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="revoke_tmdb" type="action" label="32169" help="32758">
+                    <level>0</level>
+                    <dependencies>
+                        <dependency type="visible" operator="!is" setting="tmdb_user_token"></dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,revoke_tmdb,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="tmdb_user_token" type="string" label="32011" help="32701">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="visible">
+                            <condition on="property" name="InfoBool">False</condition>
+                        </dependency>
+                    </dependencies>
+                    <control type="edit" format="string">
+                        <heading>32011</heading>
+                    </control>
+                </setting>
+                <setting id="tmdb_user_token_access" type="boolean" label="32483" help="32706" parent="">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                    <visible>false</visible>
+                    <enable>false</enable>
+                </setting>
+            </group>
+        </category>
+        <category id="accounts" label="32403" help="">
+            <group id="1" label="32411">
+                <setting id="sync_provider_watched" type="string" label="32408" help="32548">
+                    <level>0</level>
+                    <default></default>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,select_sync_provider,capability=watched,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="sync_provider_watchlist" type="string" label="32193" help="32677">
+                    <level>0</level>
+                    <default></default>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,select_sync_provider,capability=watchlist,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="sync_provider_collection" type="string" label="32192" help="32678">
+                    <level>0</level>
+                    <default></default>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,select_sync_provider,capability=collection,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="sync_provider_scrobbling" type="string" label="32138" help="32599">
+                    <level>0</level>
+                    <default></default>
+                    <constraints><allowempty>true</allowempty></constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(plugin.video.themoviedb.helper,select_sync_provider,capability=scrobbling,return_settings=true)</data>
+                    </control>
+                </setting>
+                <setting id="install_sync_provider" type="action" label="32557" help="32680">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper,install_sync_provider,return_settings=true)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+            </group>
+            <group id="2" label="32729">
+                <setting id="trakt_watchedindicators" type="boolean" label="32013" help="32681">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle" />
+                </setting>
+            </group>
+            <group id="3" label="32730">
+                <setting id="invalidate_sync" type="string" label="32022" help="32682">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper, invalidate_sync)</data>
+                    </control>
+                </setting>
+            </group>
+        </category>
+        <category id="advanced" label="32608" help="">
+            <group id="1" label="32731">
+                <setting id="provider_allowlist" type="string" label="32437" help="32683">
+                    <level>0</level>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <data>RunScript(plugin.video.themoviedb.helper,provider_allowlist)</data>
+                    </control>
+                </setting>
+                <setting id="use_online_artwork" type="boolean" label="32377" help="32684">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="use_online_ratings" type="boolean" label="32386" help="32685">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="service_container_content_fallback" type="boolean" label="32497" help="32498">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="service_prefers_online_clearlogo" type="boolean" label="32129" help="32686">
+                    <level>0</level>
+                    <default>false</default>
+                    <dependencies>
+                        <dependency type="visible" operator="is" setting="use_online_artwork">true</dependency>
+                    </dependencies>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="service_extrafanart_slots" type="list[string]" label="32771" help="32772">
+                    <level>0</level>
+                    <default>fanart1|fanart2|fanart3|fanart4|fanart5|fanart6|fanart7|fanart8|fanart9</default>
+                    <constraints>
+                        <options>
+                            <option>fanart1</option>
+                            <option>fanart2</option>
+                            <option>fanart3</option>
+                            <option>fanart4</option>
+                            <option>fanart5</option>
+                            <option>fanart6</option>
+                            <option>fanart7</option>
+                            <option>fanart8</option>
+                            <option>fanart9</option>
+                        </options>
+                        <delimiter>|</delimiter>
+                        <minimumitems>0</minimumitems>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32771</heading>
+                        <multiselect>true</multiselect>
+                    </control>
+                </setting>
+            </group>
+            <group id="2" label="32732">
+                <setting id="dummy_duration" type="string" label="32352" help="32687">
+                    <level>0</level>
+                    <default>1.0</default>
+                    <constraints>
+                        <options>
+                            <option>0.1</option>
+                            <option>0.25</option>
+                            <option>0.5</option>
+                            <option>1.0</option>
+                            <option>2.0</option>
+                            <option>3.0</option>
+                            <option>4.0</option>
+                            <option>5.0</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="dummy_delay" type="string" label="32363" help="32688">
+                    <level>0</level>
+                    <default>1.0</default>
+                    <constraints>
+                        <options>
+                            <option>0.1</option>
+                            <option>0.25</option>
+                            <option>0.5</option>
+                            <option>1.0</option>
+                            <option>1.5</option>
+                            <option>2.0</option>
+                            <option>2.5</option>
+                            <option>3.0</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="only_resolve_strm" type="boolean" label="32373" help="32689">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="force_recache_kodidb" type="boolean" label="32508" help="32690">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="3" label="32733">
+                <setting id="use_alternate_api_url" type="boolean" label="32509" help="32691">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="max_threads" type="integer" label="32410" help="32692">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <step>10</step>
+                        <maximum>50</maximum>
+                    </constraints>
+                    <control type="slider" format="integer">
+                        <popup>false</popup>
+                    </control>
+                </setting>
+            </group>
+            <group id="4" label="32734">
+                <setting id="cache_location" type="path" label="32409" help="32693">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <sources>
+                            <source>files</source>
+                        </sources>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>32409</heading>
+                    </control>
+                </setting>
+                <setting id="image_cache_size" type="integer" label="32564" help="32565">
+                    <level>0</level>
+                    <default>128</default>
+                    <constraints>
+                        <options>
+                            <option label="32575">32</option>
+                            <option label="32576">64</option>
+                            <option label="32577">128</option>
+                            <option label="32578">256</option>
+                            <option label="32579">512</option>
+                            <option label="32566">0</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="clean_image_cache" type="action" label="32567" help="32574">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, clean_image_cache)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
+                <setting id="delete_itemtype" type="action" label="32052" help="32053">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, delete_itemtype)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="delete_listdata" type="action" label="32396" help="32695">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, delete_listdata)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+            <group id="5" label="32735">
+                <setting id="debug_logging" type="boolean" label="32066" help="32696">
+                    <level>0</level>
+                    <default>False</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="timer_reports" type="integer" label="32395" help="32697">
+                    <level>0</level>
+                    <default>0</default>
+                    <constraints>
+                        <options>
+                            <option label="32585">0</option>
+                            <option label="32759">1</option>
+                            <option label="32760">2</option>
+                        </options>
+                    </constraints>
+                    <control type="spinner" format="string"/>
+                </setting>
+                <setting id="log_request_tmdb" type="action" label="32348" help="32698">
+                    <level>0</level>
+                    <data>RunScript(plugin.video.themoviedb.helper, log_request=tmdb)</data>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="button" format="action"/>
+                </setting>
+            </group>
+        </category>
+    </section>
+</settings>

@@ -6,17 +6,18 @@ import xbmcplugin
 
 from resources.lib import kodiutil
 from resources.lib.data import guidedata
+from resources.lib.util import localtime
 
 _s = kodiutil.string
 _log = kodiutil.log
 
 
 def row_title(prog):
-    """Return a channel row's first line: "07:30 Title | S1E10: Episode title", the parts it has."""
+    """Return a channel row's first line: "07:30 Title | S1E10: Episode title", the parts it has; the time and title bold."""
     title = prog["description"]
     if prog.get("start_time"):
-        title = "%s %s" % (kodiutil.local_time(prog["start_time"], date=False), title)
-    return with_episode(title, prog)
+        title = "%s %s" % (localtime.local_time(prog["start_time"], date=False), title)
+    return with_episode("[B]%s[/B]" % title, prog)
 
 
 def with_episode(text, prog):
@@ -24,6 +25,17 @@ def with_episode(text, prog):
     numbers, name = guidedata.season_episode(prog), prog.get("episode_name") or ""
     episode = ": ".join(filter(None, ["S%dE%d" % numbers if numbers else "", name if name != prog.get("description") else ""]))
     return "%s%s" % (text, greyed(" | %s" % episode)) if episode else text
+
+
+def channel_name(name):
+    """Return a channel's name as a list shows it: bold, apart from what is said beside or below it."""
+    return "[B]%s[/B]" % name
+
+
+def channel_states(deactivated=False, favourite=False, subscribed=True):
+    """Return what holds of a channel, said beside its name: "Deactivated | Favourite | Not available", the parts that hold."""
+    states = [(deactivated, _s(30236)), (favourite, _s(30237)), (not subscribed, not_available())]
+    return " | ".join(text for on, text in states if on)
 
 
 def not_available():
@@ -42,16 +54,13 @@ def with_note(label, note):
 
 
 def panel_logo(url):
-    """Return a channel logo the size of Estuary's side panel (561x421), not the listed 308x231.
-
-    The size is in the address; every channel had the larger one (checked 2026-10-30).
-    """
+    """Return the large size of a channel logo, which fits Estuary's side panel (561x421)."""
     return url.replace("/logomedium.png", "/logolarge.png") if url else url
 
 
 def menu_item(label, icon=None):
     """Return a menu row with this icon (one of Kodi's own, e.g. "DefaultFavourites.png")."""
-    li = xbmcgui.ListItem(label)
+    li = xbmcgui.ListItem(label, offscreen=True)
     if icon:
         li.setArt({"icon": icon, "thumb": icon})
     return li
@@ -108,16 +117,19 @@ def set_programme_extras(tag, prog):
         tag.setTags(tags)
 
 
-def set_right_label(tag, text):
-    """Put text on the right of a row (see show_right_labels)."""
-    tag.setProductionCode(text)
+def hide_right_labels(handle):
+    """Show the rows' own labels and nothing on their right in this list.
+
+    Without a sort method of its own, Kodi shows a plugin row's length there.
+    """
+    xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE, labelMask="%L", label2Mask=" ")
 
 
-def show_right_labels(handle):
-    """Show the rows' right-hand labels (see set_right_label) in this list.
+def right_labels_from_production_code(handle):
+    """Show the rows' own labels and on their right their production code in this list.
 
-    Kodi takes a plugin item's second label only from a sort method's mask, so it is
-    carried in the otherwise unused production code (%P).
+    Kodi fills a plugin row's right label from the sort method's mask only (its own label2 is
+    overwritten): a list with something to say there puts it in the production code ("%P").
     """
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE, labelMask="%L", label2Mask="%P")
 

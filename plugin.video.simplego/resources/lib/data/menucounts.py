@@ -12,8 +12,9 @@ from resources.lib.data import channellist
 def counts(client):
     """Return what the main menu counts: each a count, or None if unknown; and "timed".
 
-    The keys: subscribed, favourites, deactivated, series, other. Each part timed
-    ("subscribed 3 ms"), for the debug log: which of them is worth its time.
+    The keys: channels (those Live channels lists), subscribed (of those), favourites and
+    deactivated (of the subscribed ones: how much of the subscription is liked, and how much not),
+    series, other. Each part timed ("subscribed 3 ms"), for the debug log: which of them is worth its time.
     """
     timed = []
 
@@ -26,15 +27,18 @@ def counts(client):
         finally:
             timed.append("%s %d ms" % (name, (time.time() - begun) * 1000))
 
-    subscribed = timing("subscribed", client.subscribed_ids)
-    favourites = timing("favourites", lambda: client.channel_list(scope="favourite"))
+    # From the kept lists however old, so the menu waits for no fetch (one that renews a list renews these too).
+    listed = timing("channels", lambda: {c["id"] for c in channellist.shown(client, "all", fetch=False)})
+    subscribed = timing("subscribed", lambda: {c["id"] for c in client.channel_list(scope="subscribed", fetch=False)})
+    favourites = timing("favourites", lambda: {c["id"] for c in client.channel_list(scope="favourite", fetch=False)})
     off = timing("deactivated", channellist.deactivated)
     kinds = timing("watchlist", lambda: [item.get("show_type") == "Series" for item in client.watchlist()])
+    mine = None if listed is None or subscribed is None else listed & subscribed
     return {
-        "subscribed": None if subscribed is None else len(subscribed),
-        "favourites": None if favourites is None else len(favourites),
-        # Only those still subscribed: a channel deactivated and since dropped from the subscription is not one.
-        "deactivated": None if subscribed is None else len({str(i) for i in subscribed} & (off or set())),
+        "channels": None if listed is None else len(listed),
+        "subscribed": None if mine is None else len(mine),
+        "favourites": None if mine is None or favourites is None else len(mine & favourites),
+        "deactivated": None if mine is None else sum(channellist.is_deactivated(i, off or set()) for i in mine),
         # The favourite programmes by type: series, and the rest ("Program": films, but not only).
         "series": None if kinds is None else sum(kinds),
         "other": None if kinds is None else len(kinds) - sum(kinds),

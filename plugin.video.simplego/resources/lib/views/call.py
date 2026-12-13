@@ -4,16 +4,14 @@ import time
 from urllib.parse import parse_qsl
 from urllib.parse import urlencode
 
-import xbmcgui
 import xbmcplugin
 
 from resources.lib import clientfactory
 from resources.lib import kodiutil
+from resources.lib import resolveditem
 from resources.lib.data import guidedata
 from resources.lib.util import laps
-
-# The actions that list a folder: one failing ends its listing, as failed (see end).
-LISTINGS = ("root", "channels", "mychannels", "watchlist", "seasons", "continue")
+from resources.lib.views import routes
 
 
 class Call:
@@ -70,8 +68,8 @@ class Call:
         if self.handle < 0:
             return
         if self.action == "play":
-            xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem())
-        elif self.action in LISTINGS:
+            resolveditem.resolve_nothing(self.handle)
+        elif routes.is_listing(self.action):
             xbmcplugin.endOfDirectory(self.handle, succeeded=ok)
 
     def decline_play(self):
@@ -80,4 +78,4 @@ class Call:
         Kodi would wait for a stream otherwise, and say playback failed after its 20 s.
         """
         if self.handle >= 0:
-            xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem())
+            resolveditem.resolve_nothing(self.handle)

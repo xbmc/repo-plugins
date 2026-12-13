@@ -23,12 +23,12 @@ msgid "The login has expired or was used elsewhere. Log in again from the main m
 msgstr "A bejelentkezés lejárt, vagy máshol már felhasználták. Jelentkezz be újra a főmenüből."
 
 msgctxt "#30011"
-msgid "Playback is blocked outside Hungary. Turn off VPN / proxy on this device."
-msgstr "A lejátszás Magyarországon kívülről (VPN, adatközponti IP) le van tiltva. Kapcsold ki a VPN-t / proxyt ezen az eszközön."
+msgid "Playback is refused from this internet address. Try without VPN / proxy, or another exit."
+msgstr "A szolgáltató erről az internetcímről nem engedi a lejátszást. Próbáld VPN / proxy nélkül, vagy másik kilépőponttal."
 
 msgctxt "#30012"
-msgid "The licence server does not trust this device's Widevine module (3099). On Windows/macOS Kodi this service cannot play; use Kodi on Android TV / Google TV."
-msgstr "A licencszerver nem fogadja el ennek az eszköznek a Widevine modulját (3099). Windowsos/macOS-es Kodin ez a szolgáltatás nem játszható le; Android TV-s / Google TV-s Kodival működik."
+msgid "The licence server does not accept this device's Widevine module: only Kodi on Android plays this service (Android TV, phones, tablets)."
+msgstr "A licencszerver nem fogadja el ennek az eszköznek a Widevine modulját: ezt a szolgáltatást csak androidos Kodi játssza le (Android TV, telefon, tablet)."
 
 msgctxt "#30013"
 msgid "The licence server refused playback (code %s)."
@@ -42,29 +42,21 @@ msgctxt "#30023"
 msgid "Log out? This device is also removed from the account's devices, freeing its slot."
 msgstr "Kijelentkezel? Ez az eszköz a fiók eszközei közül is törlődik, így felszabadul a helye."
 
-msgctxt "#30030"
-msgid "Show in the TV menu"
-msgstr "Megjelenítés a TV menüben"
-
 msgctxt "#30031"
-msgid "IPTV Simple Client could not be installed."
-msgstr "Az IPTV Simple Client nem telepíthető."
+msgid "IPTV Simple Client is not installed or not enabled."
+msgstr "Az IPTV Simple Client nincs telepítve vagy nincs engedélyezve."
 
 msgctxt "#30032"
 msgid "Downloading channel list and guide..."
 msgstr "Csatornalista és műsorújság letöltése..."
-
-msgctxt "#30033"
-msgid "The “Simple GO” source shows in the TV menu after Kodi restarts (%d channels, %d programmes exported)."
-msgstr "A „Simple GO” forrás a Kodi újraindítása után jelenik meg a TV menüben (%d csatorna, %d műsor exportálva)."
 
 msgctxt "#30027"
 msgid "Log in from a phone (QR code)"
 msgstr "Bejelentkezés telefonról (QR-kód)"
 
 msgctxt "#30028"
-msgid "Scan the QR code with your phone's camera (the phone on the same Wi-Fi as the TV). On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
-msgstr "Olvasd be a QR-kódot a telefonod kamerájával (a telefon a TV-vel azonos Wi-Fi-n legyen). A megnyíló oldalon lépj be a Telekom TV GO e-mail-címeddel és jelszavaddal, majd a belépés után megjelenő oldal címét másold ki a címsorból, illeszd be, és küldd el. Az ablak magától bezárul. Vissza = mégsem."
+msgid "Scan the QR code with your phone's camera (the phone on the same Wi-Fi as Kodi). On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgstr "Olvasd be a QR-kódot a telefonod kamerájával (a telefon a Kodival azonos Wi-Fi-n legyen). A megnyíló oldalon lépj be a Telekom TV GO e-mail-címeddel és jelszavaddal, majd a belépés után megjelenő oldal címét másold ki a címsorból, illeszd be, és küldd el. Az ablak magától bezárul. Vissza = mégsem."
 
 msgctxt "#30034"
 msgid "My devices"
@@ -191,8 +183,8 @@ msgid "This programme is not available in the archive."
 msgstr "Archív tartalom nem elérhető."
 
 msgctxt "#30144"
-msgid "%d channels, %d programmes exported. IPTV Simple takes them at its next read of the \"Simple GO\" source (hourly unless set otherwise there), or when Kodi restarts."
-msgstr "%d csatorna, %d műsor exportálva. Az IPTV Simple a „Simple GO” forrás következő beolvasásakor veszi át (alapból óránként, ha ott nem állítottad másképp), vagy a Kodi újraindításakor."
+msgid "%d channels, %d programmes exported. IPTV Simple Client takes them at its next refresh of the \"Simple GO\" configuration."
+msgstr "%d csatorna, %d műsor exportálva. Az IPTV Simple Client a „Simple GO” beállítás következő frissítésekor veszi át."
 
 msgctxt "#30148"
 msgid "Parental lock"
@@ -387,20 +379,12 @@ msgid "Show in the TV menu – switch off…"
 msgstr "Megjelenítés a TV menüben – kikapcsolás…"
 
 msgctxt "#30208"
-msgid "The channels and the guide appear in Kodi's TV menu. For this IPTV Simple is installed, a Simple GO source is added to its settings (switching off removes it), and the guide is downloaded. Continue?"
-msgstr "A csatornák és a műsorújság megjelennek a Kodi TV menüjében. Ehhez telepíti az IPTV Simple-t, a beállításaiba felvesz egy Simple GO forrást (kikapcsoláskor törli), és letölti a műsorújságot. Folytatod?"
+msgid "Add the channels and the guide to Kodi's TV? In IPTV Simple Client's configurations that open, enable \"Simple GO\"."
+msgstr "Hozzáadod a csatornákat és a műsorújságot a Kodi TV-hez? A megnyíló IPTV Simple Client beállításokban engedélyezd a „Simple GO”-t."
 
 msgctxt "#30209"
-msgid "The Simple GO source leaves Kodi's TV menu, with its playlist and guide files. IPTV Simple itself and your other sources stay. Continue?"
-msgstr "A Simple GO forrás kikerül a Kodi TV menüjéből, a lejátszási listájával és műsorújság-fájljaival együtt. Maga az IPTV Simple és a többi forrásod megmarad. Folytatod?"
-
-msgctxt "#30210"
-msgid "The “Simple GO” source leaves the TV menu after Kodi restarts."
-msgstr "A „Simple GO” forrás a Kodi újraindítása után kerül ki a TV menüből."
-
-msgctxt "#30211"
-msgid "Taking the Simple GO source out of the TV menu…"
-msgstr "A Simple GO forrás kivétele a TV menüből…"
+msgid "Remove the channels and the guide from Kodi's TV? In IPTV Simple Client's configurations that open, remove \"Simple GO\"."
+msgstr "Eltávolítod a csatornákat és a műsorújságot a Kodi TV-ből? A megnyíló IPTV Simple Client beállításokban töröld a „Simple GO”-t."
 
 msgctxt "#30212"
 msgid "Building: %d of %d blocks"
@@ -427,8 +411,8 @@ msgid "Category colours"
 msgstr "Kategóriaszínek"
 
 msgctxt "#30218"
-msgid "The guide's category colours in the channel list and in Kodi's TV guide."
-msgstr "A műsorújság kategóriaszínei a csatornalistában és a Kodi TV műsorújságában."
+msgid "Show the guide's category colours in the channel list and in Kodi's TV guide. Kodi's TV guide shows the change at IPTV Simple Client's next refresh."
+msgstr "A műsorújság kategóriaszíneinek megjelenítése a csatornalistában és a Kodi TV műsorújságában. A Kodi TV műsorújsága az IPTV Simple Client következő frissítésekor mutatja a változást."
 
 msgctxt "#30219"
 msgid "The cast on the information page, in the lists and in the TV menu's guide."
@@ -453,8 +437,8 @@ msgid "Off"
 msgstr "Ki"
 
 msgctxt "#30227"
-msgid "The channels and the guide in Kodi's TV menu, as a separate IPTV Simple source."
-msgstr "A csatornák és a műsorújság a Kodi TV menüjében, külön IPTV Simple forrásként."
+msgid "Add the channels and the guide to Kodi's TV as an IPTV Simple Client configuration, or remove them."
+msgstr "A csatornák és a műsorújság hozzáadása a Kodi TV-hez IPTV Simple Client beállításként, vagy eltávolításuk."
 
 msgctxt "#30228"
 msgid "Not on yet"
@@ -497,8 +481,8 @@ msgid "Favourite"
 msgstr "Kedvenc"
 
 msgctxt "#30239"
-msgid "%d subscribed channels"
-msgstr "%d előfizetett csatorna"
+msgid "Subscribed"
+msgstr "Előfizetett"
 
 msgctxt "#30241"
 msgid "Channel not in your subscription. Available in: %s (%s Ft/month)"
@@ -507,10 +491,6 @@ msgstr "Nem előfizetett csatorna. Elérhető ebben: %s (%s Ft/hó)"
 msgctxt "#30242"
 msgid "Other"
 msgstr "Egyéb"
-
-msgctxt "#30243"
-msgid "Kodi's TV menu shows the change after Kodi restarts."
-msgstr "A Kodi TV menüje a Kodi újraindítása után mutatja a változást."
 
 msgctxt "#30244"
 msgid "Simple GO – login"
@@ -537,20 +517,20 @@ msgid "Come back to this page, paste the address and send it:"
 msgstr "Gyere vissza erre a lapra, illeszd be a címet, és küldd el:"
 
 msgctxt "#30250"
-msgid "Send to the TV"
-msgstr "Küldés a TV-nek"
+msgid "Send to Kodi"
+msgstr "Küldés a Kodinak"
 
 msgctxt "#30251"
-msgid "Done! The TV is logging in."
-msgstr "Kész! A TV bejelentkezik."
+msgid "Done! Kodi is logging in."
+msgstr "Kész! A Kodi bejelentkezik."
 
 msgctxt "#30252"
 msgid "You can close this page and the Telekom page."
 msgstr "Ezt a lapot és a Telekom lapot bezárhatod."
 
 msgctxt "#30253"
-msgid "Wrong or expired code. Start the login again on the TV."
-msgstr "Hibás vagy lejárt kód. Indítsd újra a bejelentkezést a TV-n."
+msgid "Wrong or expired code. Start the login again in Kodi."
+msgstr "Hibás vagy lejárt kód. Indítsd újra a bejelentkezést a Kodiban."
 
 msgctxt "#30254"
 msgid "Wrong code."
@@ -563,14 +543,6 @@ msgstr "Ez az oldal szövege. A böngésző címsorában lévő webcímet másol
 msgctxt "#30256"
 msgid "This holds no login data. Copy the web address of the page shown after logging in, from the address bar."
 msgstr "Ebben nincs bejelentkezési adat. A belépés után megjelenő oldal webcímét másold ki a címsorból."
-
-msgctxt "#30257"
-msgid "Quit now? Then start Kodi again."
-msgstr "Kilépsz most? Utána indítsd el újra a Kodit."
-
-msgctxt "#30258"
-msgid "Restart now?"
-msgstr "Újraindítod most?"
 
 msgctxt "#30259"
 msgid "This programme can no longer be watched back: its catch-up time is over."
@@ -595,3 +567,35 @@ msgstr "Eltávolítás a listáról"
 msgctxt "#30264"
 msgid "Remove it from Continue watching?"
 msgstr "Eltávolítsuk a Lejátszás folytatása listáról?"
+
+msgctxt "#30265"
+msgid "Picture quality"
+msgstr "Képminőség"
+
+msgctxt "#30266"
+msgid "Full HD (1080p)"
+msgstr "Full HD (1080p)"
+
+msgctxt "#30267"
+msgid "Where the service offers it. Off: 720p."
+msgstr "Ahol a szolgáltatás kínálja. Kikapcsolva: 720p."
+
+msgctxt "#30268"
+msgid "Tap the address to log in on this device, or scan the QR code with another phone on the same Wi-Fi. On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgstr "Koppints a címre a belépéshez ezen az eszközön, vagy olvasd be a QR-kódot egy másik, azonos Wi-Fi-n lévő telefonnal. A megnyíló oldalon lépj be a Telekom TV GO e-mail-címeddel és jelszavaddal, majd a belépés után megjelenő oldal címét másold ki a címsorból, illeszd be, és küldd el. Az ablak magától bezárul. Vissza = mégsem."
+
+msgctxt "#30269"
+msgid "Expired"
+msgstr "Lejárt"
+
+msgctxt "#30270"
+msgid "%d days left"
+msgstr "még %d nap"
+
+msgctxt "#30271"
+msgid "%d hours left"
+msgstr "még %d óra"
+
+msgctxt "#30272"
+msgid "Telekom TV GO no longer accepts the add-on's requests, likely after a change to its web player. Update the add-on, or wait for its update."
+msgstr "A Telekom TV GO nem fogadja el a kiegészítő kéréseit, valószínűleg megváltozott a webes lejátszója. Frissítsd a kiegészítőt, vagy várd meg a frissítését."

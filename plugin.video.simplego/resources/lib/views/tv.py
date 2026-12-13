@@ -1,6 +1,5 @@
 """Kodi TV: the settings' buttons that put the channels and the guide into Kodi's TV menu or take them out."""
 
-import xbmc
 import xbmcgui
 
 from resources.lib import kodiutil
@@ -10,7 +9,7 @@ _log = kodiutil.log
 
 
 class TvViews:
-    """Kodi TV's actions (see plugin.ROUTES).
+    """Kodi TV's actions (see views.routes).
 
     :param call: the plugin call (see views.call.Call)
     """
@@ -20,16 +19,27 @@ class TvViews:
 
     def do_tv_toggle(self):
         """Switch the TV menu on or off (the settings' row, its state on the right; see kodipvr.show_state)."""
-        return self.do_tv_off() if kodiutil.addon().getSettingBool("pvr_enabled") else self.do_tv_on()
+        from resources.lib.tv import kodipvr
+
+        return self.do_tv_off() if kodipvr.enabled() else self.do_tv_on()
 
     def do_tv_on(self):
-        """Show the channels and the guide in Kodi's TV menu (the settings' button), once confirmed."""
+        """Show the channels and the guide in Kodi's TV menu (the settings' button).
+
+        Kodi's own question to install or enable IPTV Simple comes first, then ours for what Kodi has
+        no dialog for (our source in IPTV Simple's settings, the guide's download). Last, IPTV Simple's
+        own add-on configurations open, where the user enables the source and Kodi starts it.
+        """
         from resources.lib.tv import exportprogress
         from resources.lib.tv import iptvfiles
         from resources.lib.tv import kodipvr
 
         dialog = xbmcgui.Dialog()
-        # Installing another add-on and writing into its settings needs the user's clear yes:
+        kodipvr.ensure_iptv_simple()
+        if not kodipvr.is_iptv_simple_on():
+            dialog.ok(kodiutil.name(), _s(30031))
+            return
+        # Writing into another add-on's settings needs the user's clear yes:
         # https://kodi.wiki/view/Add-on_rules#Requirements_for_all_python_addons
         if not dialog.yesno(_s(30206), _s(30208)):
             return
@@ -37,23 +47,26 @@ class TvViews:
         # so it does not put the switch back; opened again at the end, so it
         # lists the TV guide category.
         kodiutil.close_settings()
+        was_running = kodipvr.is_our_source_running()
         progress = xbmcgui.DialogProgress()
-        progress.create(_s(30030), _s(30032))
+        progress.create(_s(30224), _s(30032))
         try:
-            done = kodipvr.switch_on(self._call.client, exportprogress.ProgressDialog(progress))
+            counts = kodipvr.add_our_source(self._call.client, exportprogress.ProgressDialog(progress))
         except iptvfiles.Cancelled:
-            done = False
+            counts = None
         finally:
             progress.close()
-        if done is None:
-            dialog.ok(kodiutil.name(), _s(30031))
-        elif done:
-            n_channels, n_progs, changed = done
-            _log("TV menu switched on (%d channels, %d programmes)" % (n_channels, n_progs))
-            if changed and ask_restart(_s(30033) % (n_channels, n_progs)):
-                return
-            if not changed:
-                dialog.ok(kodiutil.name(), _s(30144) % (n_channels, n_progs))
+        if counts:
+            if not was_running:
+                kodipvr.open_iptv_simple_settings()
+            if kodipvr.is_our_source_running():
+                kodipvr.show_state(True)
+                _log("TV menu switched on (%d channels, %d programmes)" % counts)
+                if was_running:
+                    # Nothing was started, so IPTV Simple reads the new files at its next refresh.
+                    dialog.ok(kodiutil.name(), _s(30144) % counts)
+            else:
+                kodipvr.remove_our_source()
         kodiutil.open_settings()
 
     def do_tv_refresh(self):
@@ -76,34 +89,19 @@ class TvViews:
             progress.close(result)  # its notification says what was exported
 
     def do_tv_off(self):
-        """Take the channels and the guide out of Kodi's TV menu (the settings' button), once confirmed."""
+        """Take the channels and the guide out of Kodi's TV menu (the settings' button).
+
+        After our question, IPTV Simple's own add-on configurations open, where the user removes our
+        source (or disables it) and Kodi stops it. A disabled IPTV Simple runs nothing to stop.
+        """
         from resources.lib.tv import kodipvr
 
         if not xbmcgui.Dialog().yesno(_s(30207), _s(30209)):
             return
         kodiutil.close_settings()
-        progress = xbmcgui.DialogProgress()
-        progress.create(_s(30207), _s(30211))
-        try:
-            removed = kodipvr.switch_off(progress.update)
-        finally:
-            progress.close()
-        _log("TV menu switched off")
-        if removed and ask_restart(_s(30210)):
-            return
+        if kodipvr.is_iptv_simple_on():
+            kodipvr.open_iptv_simple_settings()
+        if not kodipvr.is_our_source_running():
+            kodipvr.remove_our_source()
+            _log("TV menu switched off")
         kodiutil.open_settings()
-
-
-def ask_restart(text):
-    """Ask to restart Kodi for IPTV Simple to read our instance (see kodipvr.switch_on); whether it goes now.
-
-    In Kodi's words where it has them ("Restart required", "Restart", "Quit"). Kodi restarts itself
-    only on Windows and Linux: on Android it quits, to be started again by hand, and says so.
-    """
-    android = kodiutil.android()
-    question = _s(30257 if android else 30258)
-    yes = kodiutil.kodi_string(13009 if android else 13313)
-    if not xbmcgui.Dialog().yesno(kodiutil.kodi_string(24074), "%s %s" % (text, question), yeslabel=yes):
-        return False
-    xbmc.executebuiltin("Quit" if android else "RestartApp")
-    return True

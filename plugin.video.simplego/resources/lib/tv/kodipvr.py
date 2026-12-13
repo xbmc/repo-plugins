@@ -4,12 +4,10 @@ iptvfiles.py writes the files.
 """
 
 import os
-import threading
 import time
 from urllib.parse import urlencode
 
 import xbmc
-import xbmcgui
 import xbmcvfs
 
 from resources.lib import kodiutil
@@ -18,6 +16,8 @@ from resources.lib.data import channellist
 from resources.lib.data import onair
 from resources.lib.tv import iptvfiles
 from resources.lib.tv import iptvsimple
+from resources.lib.util import homelock
+from resources.lib.util import localtime
 
 PVR_DIR = "special://profile/addon_data/%s/%s/" % (kodiutil.ADDON_ID, iptvfiles.OUT_DIR)
 PVR_M3U = PVR_DIR + iptvfiles.PLAYLIST
@@ -89,46 +89,41 @@ def wants_export(fingerprint, last):
     return fingerprint != last and repr(fingerprint) != kodiutil.home().getProperty(EXPORTED_PROPERTY)
 
 
-def export(client, restart=True, progress=None):
+def export(client, progress=None, pause=None):
     """Rewrite the IPTV Simple playlist and guide.
 
-    IPTV Simple re-reads files at the same paths on its own schedule. When our instance's
-    settings changed, Kodi must restart for it to read them: the add-on never disables or
-    enables another add-on (IPTV Simple crashed, taking Kodi down, when disabled while starting).
+    IPTV Simple re-reads files at the same paths on its own schedule (the source's refresh setting);
+    our instance's settings file is never rewritten (see iptvsimple).
 
     One export at a time across Kodi's add-on processes; a second one waits.
 
     :param progress: see iptvfiles.export, plus the stages "wait" and "channels"
+    :param pause: see iptvfiles.export
     """
     report = progress or (lambda stage, done=0, total=0: None)
     home = kodiutil.home()
     monitor = xbmc.Monitor()
-    # Ours if it still reads this after a moment: two exports that find the
-    # mark free at the same time both set it, and only the last one stays.
-    mark = "%f %d-%d" % (time.time(), os.getpid(), threading.get_ident())
+    lock = homelock.HomeLock(home, EXPORT_PROPERTY, EXPORT_STALE)
     waited = time.time()
-    while not monitor.abortRequested():
-        busy = home.getProperty(EXPORT_PROPERTY)
-        if not busy or time.time() - float(busy.split()[0]) > EXPORT_STALE or time.time() - waited > EXPORT_WAIT:
-            home.setProperty(EXPORT_PROPERTY, mark)
-            if monitor.waitForAbort(0.2) or home.getProperty(EXPORT_PROPERTY) == mark:
-                break
+    while not monitor.abortRequested() and not lock.try_take():
+        if time.time() - waited > EXPORT_WAIT:
+            lock.take()
+            break
         report("wait")
         monitor.waitForAbort(0.5)
     # Marked done from its start, so the settings change that started it does not start another.
     before = home.getProperty(EXPORTED_PROPERTY)
     home.setProperty(EXPORTED_PROPERTY, repr(settings_fingerprint()))
     try:
-        return _export(client, restart, report)
+        return _export(client, report, pause)
     except BaseException:
         home.setProperty(EXPORTED_PROPERTY, before)
         raise
     finally:
-        if home.getProperty(EXPORT_PROPERTY) == mark:
-            home.clearProperty(EXPORT_PROPERTY)
+        lock.release()
 
 
-def _export(client, restart, report):
+def _export(client, report, pause):
     addon = kodiutil.addon()
     s = kodiutil.string
     base = "plugin://%s/" % kodiutil.ADDON_ID
@@ -138,16 +133,20 @@ def _export(client, restart, report):
     if not channellist.archive_enabled(client):
         channels = [dict(c, catchup=False) for c in channels]
     stats = {"channels": time.monotonic() - started}
+    past_days, days_ahead = guide_days()
     result = iptvfiles.export(
         client,
         channels,
         kodiutil.PROFILE,
         lambda **kw: base + "?" + urlencode(kw),
-        **dict(zip(("past_days", "days_ahead"), guide_days())),
+        past_days=past_days,
+        days_ahead=days_ahead,
         block_dir=onair.BLOCKS,
         info_types=sorted(kodiutil.cast_kinds()),
         progress=report,
         stats=stats,
+        pause=pause,
+        colours=addon.getSettingBool("colours"),
     )
     kodiutil.log(
         "Kodi TV export: %d channels, %d programmes in %.1fs (channels %.1fs; guide %.1fs, %d blocks fetched, %d kept;"
@@ -161,16 +160,11 @@ def _export(client, restart, report):
         )
     )
     now = time.time()
-    last = s(30126) % (("%s %s" % (kodiutil.local_date(now), kodiutil.local_clock(now)),) + tuple(result))
+    last = s(30126) % (("%s %s" % (localtime.local_date(now), localtime.local_clock(now)),) + tuple(result))
     # The public guide (no login, or a refused one) lacks channels of the subscription.
     addon.setSetting("pvr_last", last if client.authed else "%s · %s" % (last, s(30127)))
     # For the service's schedule: a Kodi start does not export again before it is due.
     addon.setSetting("pvr_last_at", str(int(time.time())))
-    changed = has_iptv_simple() and update_instance(iptv_profile())
-    if changed:
-        kodiutil.log("IPTV Simple instance updated")
-    if restart and changed:
-        xbmcgui.Dialog().notification(kodiutil.name(), s(30243), sound=False)
     return result
 
 
@@ -179,82 +173,81 @@ def iptv_profile():
     return xbmcvfs.translatePath("special://profile/addon_data/%s/" % iptvsimple.IPTV_SIMPLE)
 
 
-def has_iptv_simple():
-    """Return whether IPTV Simple is installed."""
-    return xbmc.getCondVisibility("System.HasAddon(%s)" % iptvsimple.IPTV_SIMPLE)
+def find_our_instance():
+    """Return our IPTV Simple instance's settings file; None if there is none."""
+    return iptvsimple.find_instance(iptv_profile(), PVR_M3U)
 
 
-def install_iptv_simple():
-    """Install IPTV Simple (Kodi asks first); whether it is there afterwards."""
-    if has_iptv_simple():
-        return True
-    # InstallAddon returns before the download finishes.
-    xbmc.executebuiltin("InstallAddon(%s)" % iptvsimple.IPTV_SIMPLE, True)
-    monitor = xbmc.Monitor()
-    for _ in range(120):
-        if has_iptv_simple() or monitor.waitForAbort(0.5):
-            break
-    return has_iptv_simple()
+def is_iptv_simple_on():
+    """Return whether IPTV Simple is installed and enabled."""
+    return xbmc.getCondVisibility("System.AddonIsEnabled(%s)" % iptvsimple.IPTV_SIMPLE)
 
 
-def update_instance(profile, create=False):
-    """Run iptvsimple.update_instance for our files and return its answer."""
-    colours = kodiutil.addon().getSettingBool("colours")
-    return iptvsimple.update_instance(profile, PVR_M3U, PVR_EPG, create=create, colours=colours)
+def is_our_source_running():
+    """Return whether IPTV Simple runs our instance: IPTV Simple is on, and our instance is enabled in it."""
+    return is_iptv_simple_on() and iptvsimple.is_enabled(find_our_instance())
 
 
-def switch_on(client, progress):
-    """Show the channels and the guide in Kodi's TV menu: IPTV Simple, our instance, a first export.
+def ensure_iptv_simple():
+    """Install IPTV Simple, or enable it, each after Kodi's own question, unless it is on already.
+
+    IPTV Simple is the add-on's optional dependency (see addon.xml), installed when the TV menu needs
+    it. InstallAddon does nothing for an installed but disabled add-on (CAddonInstaller::InstallModal),
+    so EnableAddon is used for that. Both return once Kodi is done (wait=True, measured 2026-11-30).
+    https://github.com/xbmc/xbmc/blob/Omega/xbmc/addons/AddonInstaller.cpp
+    """
+    if is_iptv_simple_on():
+        return
+    installed = xbmc.getCondVisibility("System.HasAddon(%s)" % iptvsimple.IPTV_SIMPLE)
+    xbmc.executebuiltin("%s(%s)" % ("EnableAddon" if installed else "InstallAddon", iptvsimple.IPTV_SIMPLE), True)
+
+
+def open_iptv_simple_settings():
+    """Open IPTV Simple's add-on configurations, Kodi's own dialog, and return once it is closed.
+
+    The user enables or removes our source there, and Kodi starts or stops it at once. Addon.OpenSettings
+    takes only the add-on's id, so our source's own settings or its removal cannot be opened directly.
+    https://github.com/xbmc/xbmc/blob/Omega/xbmc/interfaces/builtins/AddonBuiltins.cpp
+    """
+    xbmc.executebuiltin("Addon.OpenSettings(%s)" % iptvsimple.IPTV_SIMPLE, True)
+
+
+def add_our_source(client, progress):
+    """Export the channels and the guide, and add our IPTV Simple instance, disabled, if there is none.
+
+    An existing instance is left as it is (see iptvsimple).
 
     :param progress: a Progress for the export
-    :return: (channel count, programme count, whether Kodi must restart to show them); None if
-        IPTV Simple could not be installed
-    :raises iptvfiles.Cancelled: the export was stopped; nothing is switched on
+    :return: (channel count, programme count)
+    :raises iptvfiles.Cancelled: the export was stopped; the TV menu stays off and nothing is added
     """
-    if not install_iptv_simple():
-        return None
     addon = kodiutil.addon()
-    # Instance first, so the export finds it unchanged and says nothing of its own.
-    changed = update_instance(kodiutil.ensure_dir(iptv_profile()), create=True)
     # On before the export, so the export is the one for these settings (see wants_export).
     addon.setSettingBool("pvr_enabled", True)
     try:
-        n_channels, n_progs = export(client, restart=False, progress=progress)
+        counts = export(client, progress=progress)
     except BaseException:
         addon.setSettingBool("pvr_enabled", False)
         raise
-    show_state(True)
-    return n_channels, n_progs, changed
+    if find_our_instance() is None:
+        iptvsimple.create_instance(kodiutil.ensure_dir(iptv_profile()), PVR_M3U, PVR_EPG)
+    return counts
 
 
-def switch_off(progress=None):
-    """Take the channels and the guide out of Kodi's TV menu: our instance and its files go.
+def remove_our_source():
+    """Switch the TV menu off and delete our instance and our exported files.
 
-    The guide blocks and cast stay: the plugin's lists use them too.
-
-    :param progress: progress(percent) as its files go
-    :return: whether our IPTV Simple instance was there (then Kodi must restart for it to go)
+    Called only when IPTV Simple does not run our instance (see is_our_source_running). The guide
+    blocks and the cast stay, because the plugin's lists use them too.
     """
-    report = progress or (lambda percent: None)
     addon = kodiutil.addon()
     addon.setSettingBool("pvr_enabled", False)
     show_state(False)
     addon.setSetting("pvr_last", "")
-    instance = iptvsimple.instance_file(iptv_profile(), PVR_M3U)
-    removed = os.path.exists(instance)
-    if removed:
+    instance = find_our_instance()
+    if instance:
         os.remove(instance)
-        report(10)
-    report(90)
-    for name in (
-        iptvfiles.PLAYLIST,
-        iptvfiles.GUIDE,
-        iptvfiles.GENRE_MAP,
-        iptvfiles.GENRE_MAP_PLAIN,
-        iptvfiles.STATE,
-        iptvfiles.KEYS,
-    ):
+    for name in iptvfiles.OUTPUT_FILES + (iptvfiles.STATE, iptvfiles.KEYS):
         path = os.path.join(xbmcvfs.translatePath(PVR_DIR), name)
         if os.path.exists(path):
             os.remove(path)
-    return removed

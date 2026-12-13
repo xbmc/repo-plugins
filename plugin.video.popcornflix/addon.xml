@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.popcornflix" name="Popcornflix" version="2026.12.3" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.0.0"/>
+		<import addon="script.module.skipbuttons" version="1.0.2"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Free movies and TV shows from Popcornflix (unofficial)</summary>
+		<description lang="en_GB">Browse and play Popcornflix's free catalogue of movies and TV shows: Home, Movies and TV shows, with their rows, shows by season, search and My List. Skip intro and a Next episode countdown from Popcornflix's own intro and credits times, and subtitles where Popcornflix has them. Streams are plain HLS played through InputStream Adaptive; no DRM module is needed.
+
+No account or sign-up -- the service has none. Popcornflix now runs on Future Today's platform (the same one as Fawesome); this add-on uses its undocumented website API and may need updating when the site changes.
+
+Known gaps: the service is ad-supported and its web player requests ads separately from the video (client-side VMAP). This add-on plays the programme stream only and does not insert those ads. It is US-centric; the catalogue may differ or be unavailable elsewhere.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with or endorsed by Future Today Inc. Popcornflix is a trademark of Future Today Inc.</disclaimer>
+		<language>en</language>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>
+2026.12.3 - Popular, More like this, trailers
+- Popular in the main menu: the most watched titles.
+- More like this in a title's context menu (the website's "You may also
+  like" row).
+- Play trailer in the context menu, and as Kodi's trailer, where a title
+  has one.
+- The website's overlays in the label: COMING with the date, LEAVING SOON,
+  NEW. A title that is coming soon says when, instead of failing.
+- Portrait posters, genre, mood tags and cast.
+- A title with only a Widevine stream plays the way the website plays it.
+- Subtitles with accents show correctly (they were decoded as Latin-1).
+- Subtitles in several languages download together, so titles start
+  sooner.
+- Needs Skip Buttons 1.0.2 (the paused countdown fix).
+
+2026.11.29 - Working again
+- Rebuilt for the new popcornflix.com. The site moved off the unreel.me API
+  that version 7.0.0 (from the Kodi repository) used -- every one of its calls
+  now answers 404 -- onto Future Today's platform, the same one as Fawesome.
+- Home, Movies and TV shows with their rows, shows by season, search, My List,
+  subtitles (English, plus French and others where available), Skip intro and
+  a Next episode countdown.
+- Plays clear HLS through InputStream Adaptive; no t1mlib dependency.
+- Restart Kodi once after installing so the background service starts.
+		</news>
+	</extension>
+</addon>

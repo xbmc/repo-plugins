@@ -1,6 +1,15 @@
+import re
+import time
 import requests
 import xbmc
 import json
+
+TIMEOUT = (5, 30)  # connect, read
+
+
+def redact(url):
+	"""Hide the token in a URL before logging it."""
+	return re.sub(r'token=[^&]+', 'token=***', url)
 
 class AudioBookShelfLibraryService:
 	"""Library service for Audiobookshelf API - Kodi 21 compatible"""
@@ -13,11 +22,32 @@ class AudioBookShelfLibraryService:
 			"Content-Type": "application/json",
 			"Authorization": f"Bearer {token}"
 		}
+		self._progress_cache = None  # {(item_id, episode_id): progress} once prefetched
+
+	def prefetch_progress(self):
+		"""Load all progress with one /api/me request; get_media_progress then uses it."""
+		response = requests.get(f"{self.base_url}/api/me", headers=self.headers, timeout=TIMEOUT)
+		response.raise_for_status()
+		cache = {}
+		for p in response.json().get('mediaProgress', []) or []:
+			cache[(p.get('libraryItemId'), p.get('episodeId') or None)] = p
+		self._progress_cache = cache
+		return cache
+
+	@staticmethod
+	def _json_or_ok(response):
+		"""Parse a 2xx body as JSON, or return success for empty/"OK" bodies."""
+		if not response.content:
+			return {"success": True}
+		try:
+			return response.json()
+		except ValueError:
+			return {"success": True}
 
 	def get_all_libraries(self):
 		"""Get all available libraries from the server"""
 		url = f"{self.base_url}/api/libraries"
-		response = requests.get(url, headers=self.headers)
+		response = requests.get(url, headers=self.headers, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()
 
@@ -28,7 +58,7 @@ class AudioBookShelfLibraryService:
 		if include_filterdata:
 			params["include"] = "filterdata"
 		
-		response = requests.get(url, headers=self.headers, params=params)
+		response = requests.get(url, headers=self.headers, params=params, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()
 
@@ -55,7 +85,7 @@ class AudioBookShelfLibraryService:
 		if include is not None:
 			params["include"] = include
 			
-		response = requests.get(url, headers=self.headers, params=params)
+		response = requests.get(url, headers=self.headers, params=params, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()
 
@@ -71,7 +101,7 @@ class AudioBookShelfLibraryService:
 		if episode is not None:
 			params["episode"] = episode
 		
-		response = requests.get(url, headers=self.headers, params=params)
+		response = requests.get(url, headers=self.headers, params=params, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()
 
@@ -96,7 +126,7 @@ class AudioBookShelfLibraryService:
 		if supported_mime_types:
 			payload["supportedMimeTypes"] = supported_mime_types
 
-		response = requests.post(url, headers=self.headers, json=payload)
+		response = requests.post(url, headers=self.headers, json=payload, timeout=TIMEOUT)
 		response.raise_for_status()
 		return response.json()
 
@@ -127,7 +157,7 @@ class AudioBookShelfLibraryService:
 						
 						if ino:
 							direct_url = f"{self.base_url}/api/items/{iid}/file/{ino}?token={self.token}"
-							xbmc.log(f"Using direct episode file URL: {direct_url}", xbmc.LOGINFO)
+							xbmc.log(f"Using direct episode file URL: {redact(direct_url)}", xbmc.LOGINFO)
 							return direct_url
 					
 					# Episode exists but no audio file - not downloaded on server
@@ -147,7 +177,7 @@ class AudioBookShelfLibraryService:
 				
 				if ino:
 					direct_url = f"{self.base_url}/api/items/{iid}/file/{ino}?token={self.token}"
-					xbmc.log(f"Using direct file URL: {direct_url}", xbmc.LOGINFO)
+					xbmc.log(f"Using direct file URL: {redact(direct_url)}", xbmc.LOGINFO)
 					return direct_url
 			
 			# Check for tracks (single file audiobooks like m4b)
@@ -157,7 +187,7 @@ class AudioBookShelfLibraryService:
 				content_url = tracks[0].get('contentUrl')
 				if content_url:
 					direct_url = f"{self.base_url}{content_url}?token={self.token}"
-					xbmc.log(f"Using track content URL: {direct_url}", xbmc.LOGINFO)
+					xbmc.log(f"Using track content URL: {redact(direct_url)}", xbmc.LOGINFO)
 					return direct_url
 			
 			# Fallback to play session API
@@ -173,7 +203,7 @@ class AudioBookShelfLibraryService:
 				if "audioTracks" in response and len(response["audioTracks"]) > 0:
 					relative_content_url = response["audioTracks"][0]["contentUrl"]
 					full_content_url = f"{self.base_url}{relative_content_url}?token={self.token}"
-					xbmc.log(f"Using audioTrack URL: {full_content_url}", xbmc.LOGINFO)
+					xbmc.log(f"Using audioTrack URL: {redact(full_content_url)}", xbmc.LOGINFO)
 					return full_content_url
 			except Exception as play_err:
 				xbmc.log(f"Play session API error: {str(play_err)}", xbmc.LOGDEBUG)
@@ -185,18 +215,20 @@ class AudioBookShelfLibraryService:
 			raise
 
 	def get_media_progress(self, library_item_id, episode_id=None):
-		"""Get playback progress for a library item"""
+		"""Progress for an item: a dict, {} when the server has none, None on error."""
+		if self._progress_cache is not None:
+			return self._progress_cache.get((library_item_id, episode_id or None), {})
 		endpoint = f"/api/me/progress/{library_item_id}"
 		if episode_id:
 			endpoint += f"/{episode_id}"
 
 		try:
-			response = requests.get(self.base_url + endpoint, headers=self.headers)
+			response = requests.get(self.base_url + endpoint, headers=self.headers, timeout=TIMEOUT)
 			
 			# 404 means no progress saved yet (not an error)
 			if response.status_code == 404:
 				xbmc.log(f"No progress found for item (new item)", xbmc.LOGINFO)
-				return None
+				return {}
 			
 			response.raise_for_status()
 			if not response.content:
@@ -212,101 +244,121 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Error getting media progress: {str(e)}", xbmc.LOGDEBUG)
 			return None
 
-	def update_media_progress(self, library_item_id, current_time, duration, is_finished=False, episode_id=None):
-		"""Update playback progress on the server"""
+	def update_media_progress(self, library_item_id, current_time, duration, is_finished=False, episode_id=None,
+							  mark_unfinished=False):
+		"""Update playback progress on the server.
+
+		The server only stores the progress percentage when the update has no
+		isFinished field (MediaProgress.applyProgressUpdate), so isFinished is sent
+		only to finish, and un-finishing (mark_unfinished) is a separate request.
+		"""
 		endpoint = f"/api/me/progress/{library_item_id}"
 		if episode_id:
 			endpoint += f"/{episode_id}"
 
-		data = {
-			"currentTime": current_time,
-			"duration": duration,
-			"isFinished": is_finished,
-			"progress": (current_time / duration) if duration > 0 else 0
-		}
-		
-		xbmc.log(f"[SYNC] Sending to {endpoint}: currentTime={current_time:.1f}, duration={duration:.1f}, progress={data['progress']*100:.1f}%, isFinished={is_finished}", xbmc.LOGINFO)
-		
+		data = {"currentTime": current_time}
+		# Only send duration/progress when known; a placeholder like 1s would
+		# make the server show the item as complete.
+		if duration and duration > 1:
+			data["duration"] = duration
+			data["progress"] = min(current_time / duration, 1.0)
+		elif not current_time:
+			data["progress"] = 0  # A reset is 0% even when the length is unknown
+		if is_finished:
+			data["isFinished"] = True
+
+		result = self._patch_progress(endpoint, data)
+		if result is not None:
+			self._remember_progress(library_item_id, episode_id, dict(data, isFinished=bool(is_finished)))
+			if mark_unfinished and not is_finished:
+				if self._patch_progress(endpoint, {"isFinished": False}) is None:
+					return None
+		return result
+
+	def _patch_progress(self, endpoint, data):
+		"""PATCH a progress update; the parsed reply, {"success": True}, or None on failure."""
+		xbmc.log(f"[SYNC] Sending to {endpoint}: {data}", xbmc.LOGINFO)
 		try:
-			response = requests.patch(self.base_url + endpoint, headers=self.headers, json=data)
+			response = requests.patch(self.base_url + endpoint, headers=self.headers, json=data, timeout=TIMEOUT)
 			xbmc.log(f"[SYNC] Response status: {response.status_code}", xbmc.LOGINFO)
 			response.raise_for_status()
-
-			# A 2xx means the progress was saved. Audiobookshelf returns an
-			# empty body here, and the Kodi-bundled requests raises its own
-			# JSONDecodeError (a ValueError subclass, NOT the stdlib
-			# json.JSONDecodeError) when parsing an empty body - so we must
-			# catch ValueError, and short-circuit when there is no content.
-			# Returning None on an empty-but-successful reply made SYNC_MGR
-			# think the upload failed and retry it forever.
-			if not response.content:
-				xbmc.log(f"[SYNC] Success (empty response)", xbmc.LOGINFO)
-				return {"success": True}
-			try:
-				result = response.json()
-				xbmc.log(f"[SYNC] Success: Progress saved to server", xbmc.LOGINFO)
-				return result
-			except ValueError:
-				xbmc.log(f"[SYNC] Success (non-JSON response)", xbmc.LOGINFO)
-				return {"success": True}
-				
+			# Success is usually an empty or non-JSON body.
+			return self._json_or_ok(response)
 		except requests.exceptions.HTTPError as e:
 			xbmc.log(f"[SYNC] HTTP Error: {e.response.status_code} - {e.response.text[:100]}", xbmc.LOGERROR)
 			return None
 		except Exception as e:
 			xbmc.log(f"[SYNC] Error updating media progress: {str(e)}", xbmc.LOGERROR)
 			return None
-	
+
+	def _remember_progress(self, library_item_id, episode_id, data):
+		"""Keep the prefetched progress in step with what we just uploaded."""
+		if self._progress_cache is None:
+			return
+		key = (library_item_id, episode_id or None)
+		entry = dict(self._progress_cache.get(key) or {}, libraryItemId=library_item_id, episodeId=episode_id)
+		entry.update(data)
+		entry["lastUpdate"] = int(time.time() * 1000)
+		self._progress_cache[key] = entry
+
 	def start_playback_session(self, library_item_id, episode_id=None):
-		"""Start a playback session on the server"""
-		endpoint = f"/api/session/local"
-		
-		data = {
-			"libraryItemId": library_item_id,
-			"mediaPlayer": "Kodi",
-			"deviceInfo": {
-				"deviceId": "kodi-audiobookshelf-client",
-				"clientName": "Kodi Audiobookshelf Client"
-			}
-		}
-		
-		if episode_id:
-			data["episodeId"] = episode_id
-		
+		"""Start a playback session via POST /api/items/{id}/play."""
 		try:
-			response = requests.post(self.base_url + endpoint, headers=self.headers, json=data)
-			response.raise_for_status()
-			session = response.json()
+			session = self.play_library_item_by_id(
+				library_item_id,
+				episode_id=episode_id,
+				device_info={
+					"deviceId": "kodi-audiobookshelf-client",
+					"clientName": "Kodi Audiobookshelf Client"
+				},
+				force_direct_play=True,
+				media_player="Kodi"
+			)
 			xbmc.log(f"Started playback session: {session.get('id')}", xbmc.LOGINFO)
 			return session
 		except Exception as e:
 			xbmc.log(f"Error starting playback session: {str(e)}", xbmc.LOGERROR)
 			return None
-	
+
 	def sync_playback_session(self, session_id, current_time, duration, time_listened=0):
-		"""Sync playback session with server"""
-		endpoint = f"/api/session/local/{session_id}/sync"
-		
+		"""Sync playback session with server."""
+		endpoint = f"/api/session/{session_id}/sync"
+
 		data = {
 			"currentTime": current_time,
-			"duration": duration,
 			"timeListened": time_listened
 		}
-		
+		if duration and duration > 1:
+			data["duration"] = duration
+
 		try:
-			response = requests.post(self.base_url + endpoint, headers=self.headers, json=data)
+			response = requests.post(self.base_url + endpoint, headers=self.headers, json=data, timeout=TIMEOUT)
 			response.raise_for_status()
-			return response.json()
+			# The server answers with 200 and no JSON body on success.
+			if not response.content:
+				return {"success": True}
+			try:
+				return response.json()
+			except ValueError:
+				return {"success": True}
 		except Exception as e:
 			xbmc.log(f"Error syncing playback session: {str(e)}", xbmc.LOGDEBUG)
 			return None
-	
-	def close_playback_session(self, session_id):
-		"""Close a playback session on the server"""
-		endpoint = f"/api/session/local/{session_id}/close"
-		
+
+	def close_playback_session(self, session_id, current_time=None, duration=None, time_listened=0):
+		"""Close a playback session, recording the final position if given."""
+		endpoint = f"/api/session/{session_id}/close"
+
+		payload = None
+		if current_time is not None and duration and duration > 1:
+			payload = {
+				"currentTime": current_time,
+				"duration": duration,
+				"timeListened": time_listened
+			}
+
 		try:
-			response = requests.post(self.base_url + endpoint, headers=self.headers)
+			response = requests.post(self.base_url + endpoint, headers=self.headers, json=payload, timeout=TIMEOUT)
 			response.raise_for_status()
 			xbmc.log(f"Closed playback session: {session_id}", xbmc.LOGINFO)
 			return True
@@ -372,16 +424,16 @@ class AudioBookShelfLibraryService:
 			raise
 	
 	def download_podcast_episodes(self, podcast_id, episode_ids):
-		"""Download specific podcast episodes on the server"""
+		"""Download specific podcast episodes on the server (admin only)."""
 		try:
 			url = f"{self.base_url}/api/podcasts/{podcast_id}/download-episodes"
 			payload = episode_ids if isinstance(episode_ids, list) else [episode_ids]
-			
+
 			response = requests.post(url, headers=self.headers, json=payload, timeout=30)
 			response.raise_for_status()
-			result = response.json()
 			xbmc.log(f"Queued download for {len(payload)} episodes", xbmc.LOGINFO)
-			return result
+			# Success body is "OK", not JSON.
+			return self._json_or_ok(response)
 		except Exception as e:
 			xbmc.log(f"Error downloading podcast episodes: {str(e)}", xbmc.LOGERROR)
 			raise
@@ -413,29 +465,19 @@ class AudioBookShelfLibraryService:
 			raise
 	
 	def download_podcast_episodes_with_data(self, podcast_id, episode_data):
-		"""Download specific podcast episodes with full episode data"""
+		"""Download specific podcast episodes with full episode data (admin only)."""
 		try:
 			url = f"{self.base_url}/api/podcasts/{podcast_id}/download-episodes"
 			payload = [episode_data] if isinstance(episode_data, dict) else episode_data
-			
+
 			response = requests.post(url, headers=self.headers, json=payload, timeout=30)
 			response.raise_for_status()
-			
-			# Check if response has content
-			if response.text.strip():
-				result = response.json()
-				xbmc.log(f"Downloaded podcast episode with data: {episode_data.get('title', 'Unknown')}", xbmc.LOGINFO)
-				return result
-			else:
-				xbmc.log(f"Empty response from download API for: {episode_data.get('title', 'Unknown')}", xbmc.LOGWARNING)
-				return {"success": False, "message": "Empty response"}
+			title = episode_data.get('title', 'Unknown') if isinstance(episode_data, dict) else 'episodes'
+			xbmc.log(f"Queued download for: {title}", xbmc.LOGINFO)
+			# Success body is "OK", not JSON.
+			return self._json_or_ok(response)
 		except Exception as e:
-			# Suppress JSON parsing errors if functionality is working
-			error_msg = str(e)
-			if "Expecting value" in error_msg and "line 1 column 1" in error_msg:
-				xbmc.log(f"Suppressed JSON parsing error (functionality working): {error_msg}", xbmc.LOGDEBUG)
-			else:
-				xbmc.log(f"Error downloading podcast episodes with data: {error_msg}", xbmc.LOGERROR)
+			xbmc.log(f"Error downloading podcast episodes with data: {str(e)}", xbmc.LOGERROR)
 			raise
 	
 	def create_podcast_episode(self, podcast_id, episode_data):

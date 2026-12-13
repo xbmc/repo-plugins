@@ -1,7 +1,31 @@
 import xbmc
 import xbmcaddon
+import xbmcgui
 import time
 import threading
+
+ACTIVE_MONITOR_PROPERTY = 'audiobookshelf.active_monitor'
+_kodi_monitor = None
+
+
+def kodi_closing(seconds):
+    """Wait up to `seconds`; True if Kodi asked add-ons to stop (unlike xbmc.sleep,
+    this wakes as soon as it does)."""
+    global _kodi_monitor
+    if _kodi_monitor is None:
+        _kodi_monitor = xbmc.Monitor()
+    return _kodi_monitor.waitForAbort(seconds) is True
+
+
+def chapter_title(chapters, position):
+    """Label for the chapter playing at `position` (seconds into the book), or None."""
+    for i, ch in enumerate(sorted(chapters or [], key=lambda c: c.get('start', 0))):
+        if ch.get('start', 0) <= position < (ch.get('end') or float('inf')):
+            title = str(ch.get('title') or '').strip()
+            if not title:
+                return f'Chapter {i + 1}'
+            return f'Chapter {title}' if title.isdigit() else title
+    return None
 
 # Import from sync_manager for all progress operations
 from sync_manager import (
@@ -10,7 +34,8 @@ from sync_manager import (
     save_local_progress, 
     get_best_resume_position,
     sync_all_to_server,
-    mark_synced
+    mark_synced,
+    reached_finish
 )
 
 
@@ -19,7 +44,8 @@ class PlaybackMonitor:
     
     def __init__(self, library_service, item_id, duration, episode_id=None,
                  sync_enabled=True, sync_on_stop=True, sync_interval=15,
-                 finished_threshold=0.95, file_offset=0):
+                 finished_threshold=0.95, file_offset=0, expected_file=None,
+                 chapters=None, now_playing=None):
         """
         Initialize playback monitor.
         
@@ -34,11 +60,15 @@ class PlaybackMonitor:
             finished_threshold: Progress percentage to mark as finished
             file_offset: For multi-file audiobooks, where this file starts in the 
                         overall timeline. Added to player position for sync.
+            expected_file: Path or URL this monitor is for, so it doesn't attach
+                        to the previous playlist item while Kodi switches over.
+            chapters: The book's chapters, to show the current one as the title.
+            now_playing: {'path', 'book', 'artist', 'duration'} of the playing item.
         """
         self.library_service = library_service
         self.item_id = item_id
         self.episode_id = episode_id
-        self.duration = max(duration, 1)
+        self.duration = duration if duration and duration > 1 else 0  # 0 = unknown
         self.player = xbmc.Player()
         self.session_id = None
         self.is_monitoring = False
@@ -52,12 +82,17 @@ class PlaybackMonitor:
         self.last_position = 0
         self.last_synced_position = 0
         self.is_finished = False
-        # The media file this monitor is bound to. In an auto-play-next
-        # playlist Kodi advances to the next episode in the SAME player; if we
-        # kept reading getTime() we'd save the next track's position onto this
-        # episode. We record the file and stop cleanly when it changes.
+        # File this monitor tracks; stop when the playlist moves on.
         self.playing_file = None
-        
+        self.expected_file = expected_file
+        self.chapters = chapters or []
+        self.now_playing = now_playing or {}
+        self._shown_chapter = None
+        try:
+            self.previous_file = self.player.getPlayingFile() if self.player.isPlaying() else None
+        except Exception:
+            self.previous_file = None
+
         # Initialize sync manager with library service
         self.sync_mgr = get_sync_manager()
         self.sync_mgr.set_library_service(library_service)
@@ -70,6 +105,11 @@ class PlaybackMonitor:
         """Start monitoring in background"""
         self.start_position = start_position
         self.is_monitoring = True
+        self.superseded = False
+        # Only the newest monitor runs; older ones (previous item, or the same book
+        # started again) stop instead of saving the new playback's position.
+        self.token = f"{time.time()}-{id(self)}"
+        xbmcgui.Window(10000).setProperty(ACTIVE_MONITOR_PROPERTY, self.token)
         
         self.monitor_thread = threading.Thread(target=self._monitor_worker, daemon=True)
         self.monitor_thread.start()
@@ -79,17 +119,12 @@ class PlaybackMonitor:
     def _monitor_worker(self):
         """Background monitoring worker"""
         try:
-            # Wait for player to start
-            wait_count = 0
-            while not self.player.isPlaying() and wait_count < 60:
-                xbmc.sleep(500)
-                wait_count += 1
-            
-            if not self.player.isPlaying():
-                xbmc.log("[MONITOR] Player never started", xbmc.LOGWARNING)
+            if not self._wait_for_our_file():
+                xbmc.log("[MONITOR] Our file never started playing", xbmc.LOGWARNING)
                 return
-            
-            xbmc.sleep(1500)
+
+            if kodi_closing(0.5):
+                return
             
             # Try to get duration from player if we don't have a valid one
             if self.duration <= 1:
@@ -101,14 +136,15 @@ class PlaybackMonitor:
                 except:
                     pass
             
-            # Seek to position if needed
-            if self.start_position > 0:
-                try:
-                    xbmc.sleep(500)
-                    self.player.seekTime(self.start_position)
-                    xbmc.log(f"[MONITOR] Seeked to {self.start_position:.1f}s", xbmc.LOGINFO)
-                except Exception as e:
-                    xbmc.log(f"[MONITOR] Seek error: {str(e)}", xbmc.LOGERROR)
+            # Seek to the start position. If Kodi ignores the seek, the player is at
+            # the wrong place, so nothing it reports may be saved over real progress.
+            self.position_trusted = True
+            if self.start_position > 0 and not self._seek_to_start():
+                self.position_trusted = False
+                xbmc.log(f"[MONITOR] Could not seek to {self.start_position:.1f}s; "
+                         f"not saving progress for this playback", xbmc.LOGWARNING)
+                xbmcgui.Dialog().notification('Audiobookshelf', 'Could not jump to the saved position; '
+                                              'progress will not be saved', xbmcgui.NOTIFICATION_WARNING, 6000)
             
             # Start session if we have library service
             if self.library_service and self.sync_enabled:
@@ -126,9 +162,14 @@ class PlaybackMonitor:
             except Exception:
                 self.playing_file = None
 
+            self._shown_chapter = chapter_title(self.chapters, self.start_position + self.file_offset)
+            xbmc.log(f"[MONITOR] {len(self.chapters)} chapters; starting in: {self._shown_chapter}", xbmc.LOGINFO)
             last_sync_time = time.time()
             self.last_position = self.start_position
             self.last_synced_position = self.start_position
+            # For time_listened since the last session sync.
+            self._session_clock = time.time()
+            self._session_position = self.start_position + self.file_offset
 
             # Main monitoring loop
             while self.is_monitoring:
@@ -137,20 +178,30 @@ class PlaybackMonitor:
                         xbmc.log("[MONITOR] Audio playback stopped", xbmc.LOGINFO)
                         break
 
-                    # Auto-play-next: the playlist advanced to a different item.
-                    # Stop now so we keep THIS episode's last good position
-                    # instead of overwriting it with the next episode's time.
+                    # Playlist advanced: stop before saving the next item's time here.
+                    # Checked before the takeover below so a finished episode still gets
+                    # its final save (and is marked finished) when the queue moves on.
                     if self.playing_file:
                         try:
                             current_file = self.player.getPlayingFile()
                         except Exception:
                             current_file = self.playing_file
-                        if current_file and current_file != self.playing_file:
+                        # A chapter title update makes Kodi report our plugin path as the
+                        # playing file (Python can't set the update's dynamic path).
+                        if current_file and current_file not in (self.playing_file,
+                                                                 self.now_playing.get('path')):
                             xbmc.log("[MONITOR] Playing file changed (playlist advanced); stopping monitor", xbmc.LOGINFO)
                             break
 
+                    # Same file started again elsewhere: the new monitor owns it now.
+                    if xbmcgui.Window(10000).getProperty(ACTIVE_MONITOR_PROPERTY) != self.token:
+                        xbmc.log("[MONITOR] A newer playback took over; stopping", xbmc.LOGINFO)
+                        self.superseded = True
+                        break
+
                     current_time = self.player.getTime()
                     self.last_position = current_time
+                    self._update_chapter(current_time + self.file_offset)
                     
                     # Update duration from player if still not set properly
                     if self.duration <= 1:
@@ -164,37 +215,200 @@ class PlaybackMonitor:
                     
                     # Periodic sync
                     elapsed = time.time() - last_sync_time
-                    if self.sync_enabled and elapsed >= self.sync_interval:
+                    if self.sync_enabled and self.position_trusted and elapsed >= self.sync_interval:
                         # Only sync if position changed significantly (more than 5 seconds)
                         if abs(current_time - self.last_synced_position) > 5:
                             xbmc.log(f"[MONITOR] Periodic sync at {current_time:.1f}s", xbmc.LOGINFO)
                             self._save_progress(current_time, is_final=False)
+                            self._sync_session(current_time)
                             self.last_synced_position = current_time
                         last_sync_time = time.time()
                     
                 except Exception as e:
                     xbmc.log(f"[MONITOR] Loop error: {str(e)}", xbmc.LOGERROR)
                 
-                xbmc.sleep(2000)
-            
+                if kodi_closing(0.5):  # Short, so the stop position is saved before lists refresh
+                    break
+
+            if self.superseded:
+                # The newer monitor owns this playback, and the server already closed
+                # this session when the new one started on this device.
+                xbmc.log("[MONITOR] Stopped", xbmc.LOGINFO)
+                return
+
             # Final sync when playback stops
-            if self.sync_on_stop and self.last_position > 0:
+            if self.sync_on_stop and self.position_trusted and self.last_position > 0:
                 xbmc.log(f"[MONITOR] Final sync at {self.last_position:.1f}s", xbmc.LOGINFO)
                 self._save_progress(self.last_position, is_final=True)
             
-            # Close session
-            if self.session_id and self.library_service:
+            # Close session. The server saves a position sent here as progress,
+            # so only send it when "Sync when playback stops" is on. If the next item
+            # has started, the server already closed ours when it opened a new one.
+            next_started = xbmcgui.Window(10000).getProperty(ACTIVE_MONITOR_PROPERTY) != self.token
+            if self.session_id and self.library_service and not next_started:
                 try:
-                    self.library_service.close_playback_session(self.session_id)
+                    if self.sync_on_stop and self.position_trusted:
+                        self.library_service.close_playback_session(
+                            self.session_id,
+                            current_time=self.last_position + self.file_offset,
+                            duration=self.duration,
+                            time_listened=self._listened_since_last_sync(self.last_position)
+                        )
+                    else:
+                        self.library_service.close_playback_session(self.session_id)
                     xbmc.log(f"[MONITOR] Closed session: {self.session_id}", xbmc.LOGINFO)
                 except:
                     pass
             
+            self._refresh_listing()
             xbmc.log("[MONITOR] Stopped", xbmc.LOGINFO)
             
         except Exception as e:
             xbmc.log(f"[MONITOR] Worker error: {str(e)}", xbmc.LOGERROR)
     
+    def _seek_to_start(self, attempts=3):
+        """Seek to start_position and confirm the player got there, retrying if not."""
+        target = self.start_position
+        # Kodi is normally told the start position up front; then no seek is needed.
+        # The first time it reports shows whether it did, so wait for that (opening a
+        # long local file can take several seconds) but no longer.
+        for _ in range(40):
+            try:
+                now = self.player.getTime()
+            except Exception:
+                now = 0
+            if abs(now - target) < 30:
+                xbmc.log(f"[MONITOR] Started at {target:.1f}s (no seek needed)", xbmc.LOGINFO)
+                return True
+            if now > 0:
+                break
+            if kodi_closing(0.25):
+                return False
+        for attempt in range(1, attempts + 1):
+            for _ in range(10):  # Wait (up to 5s) until the stream reports its length
+                try:
+                    if self.player.getTotalTime() > 0:
+                        break
+                except Exception:
+                    pass
+                if kodi_closing(0.5):
+                    return False
+            try:
+                self.player.seekTime(target)
+            except Exception as e:
+                xbmc.log(f"[MONITOR] Seek error: {e}", xbmc.LOGWARNING)
+            for _ in range(10):  # Up to 5s for the seek to land
+                if kodi_closing(0.5):
+                    return False
+                try:
+                    if abs(self.player.getTime() - target) < 30:
+                        xbmc.log(f"[MONITOR] Seeked to {target:.1f}s (attempt {attempt})", xbmc.LOGINFO)
+                        return True
+                except Exception:
+                    pass
+            try:
+                now = self.player.getTime()
+            except Exception:
+                now = -1
+            xbmc.log(f"[MONITOR] Seek to {target:.1f}s didn't land (player at {now:.1f}s), "
+                     f"attempt {attempt}/{attempts}", xbmc.LOGWARNING)
+        return False
+
+    def _update_chapter(self, overall_time):
+        """Show the current chapter as the now-playing title when it changes."""
+        label = chapter_title(self.chapters, overall_time)
+        if not label or label == self._shown_chapter or not self.now_playing.get('path'):
+            return
+        self._shown_chapter = label
+        try:
+            # Kodi matches the update to the playing item by its plugin path. It also
+            # copies that path onto the playing item as its file, which the loop allows for.
+            li = xbmcgui.ListItem(label=label, path=self.now_playing['path'])
+            tag = li.getMusicInfoTag()
+            tag.setTitle(label)
+            tag.setAlbum(self.now_playing.get('book', ''))
+            if self.now_playing.get('artist'):
+                tag.setArtist(self.now_playing['artist'])
+            if self.now_playing.get('duration'):
+                tag.setDuration(int(self.now_playing['duration']))
+            self.player.updateInfoTag(li)
+            xbmc.log(f"[MONITOR] Now playing: {label}", xbmc.LOGINFO)
+        except Exception as e:
+            xbmc.log(f"[MONITOR] Chapter title update failed ({label}): {e}", xbmc.LOGWARNING)
+
+    def _refresh_listing(self):
+        """Kodi refreshes the folder as playback stops, before the final position is
+        saved, so refresh it again if one of our folders is showing. Two reloads at
+        once can leave the list doubled, so let Kodi's start and finish first."""
+        def ours_showing():
+            # A condition rather than getInfoLabel: reading the folder path from this
+            # thread while Kodi reloads the folder could crash Kodi.
+            return not self.player.isPlaying() and xbmc.getCondVisibility(
+                'String.StartsWith(Container.FolderPath,plugin://plugin.audio.audiobookshelf)')
+        try:
+            if not ours_showing():
+                return
+            for _ in range(20):  # Up to 2s for Kodi's own reload to start
+                if xbmc.getCondVisibility('Container.IsUpdating'):
+                    break
+                if kodi_closing(0.1):
+                    return
+            for _ in range(100):  # ...and up to 10s for it to finish
+                if not xbmc.getCondVisibility('Container.IsUpdating'):
+                    break
+                if kodi_closing(0.1):
+                    return
+            if ours_showing():
+                xbmc.executebuiltin('Container.Refresh')
+        except Exception:
+            pass
+
+    def _current_file(self):
+        try:
+            return (self.player.getPlayingFile() or '').split('|')[0] if self.player.isPlaying() else None
+        except Exception:
+            return None
+
+    def _wait_for_our_file(self, timeout=30):
+        """Wait until the player is on this monitor's file, not the item before it."""
+        expected = (self.expected_file or '').split('|')[0]
+        for _ in range(timeout * 2):
+            current = self._current_file()
+            if current and (current == expected or (not expected and current != self.previous_file)):
+                return True
+            if kodi_closing(0.5):
+                return False
+        # Path didn't match exactly (e.g. Kodi rewrote the URL): accept a new file.
+        current = self._current_file()
+        return bool(current) and current != self.previous_file
+
+    def _listened_since_last_sync(self, current_time):
+        """Seconds listened since the last sync: min(position delta, wall-clock time)."""
+        overall_time = current_time + self.file_offset
+        wall_elapsed = time.time() - getattr(self, '_session_clock', time.time())
+        position_delta = overall_time - getattr(self, '_session_position', overall_time)
+        return max(0, min(position_delta, wall_elapsed))
+
+    def _sync_session(self, current_time):
+        """Push the current position to the open server-side playback session."""
+        if not self.session_id or not self.library_service:
+            return
+        try:
+            overall_time = current_time + self.file_offset
+            listened = self._listened_since_last_sync(current_time)
+            result = self.library_service.sync_playback_session(
+                self.session_id, overall_time, self.duration, time_listened=listened)
+            if result is None:
+                # Keep the counters so the next sync includes this stretch.
+                xbmc.log("[MONITOR] Session sync failed; will retry with the next sync", xbmc.LOGDEBUG)
+                return
+            self._session_clock = time.time()
+            self._session_position = overall_time
+            xbmc.log(f"[MONITOR] Session synced at {overall_time:.1f}s "
+                     f"(+{listened:.0f}s listened)", xbmc.LOGDEBUG)
+        except Exception as e:
+            xbmc.log(f"[MONITOR] Session sync error: {str(e)}", xbmc.LOGDEBUG)
+
     def _save_progress(self, current_time, is_final=False):
         """Save progress using sync_manager"""
         try:
@@ -203,14 +417,13 @@ class PlaybackMonitor:
             # file_offset is where this file starts in the overall audiobook
             overall_time = current_time + self.file_offset
             
-            # Calculate progress percentage using overall time
             progress_pct = overall_time / self.duration if self.duration > 0 else 0
-            
-            # Determine if finished - only on final sync and if past threshold
-            finished = False
-            if is_final and progress_pct >= self.finished_threshold:
-                finished = True
-                xbmc.log(f"[MONITOR] Marking as finished: {progress_pct*100:.1f}% >= {self.finished_threshold*100:.1f}%", xbmc.LOGINFO)
+
+            # Only the final save can mark finished, and only with a known duration
+            finished = is_final and reached_finish(overall_time, self.duration, self.finished_threshold)
+            if finished:
+                xbmc.log(f"[MONITOR] Marking as finished at {overall_time:.1f}s of {self.duration:.1f}s "
+                         f"(threshold {self.finished_threshold})", xbmc.LOGINFO)
             
             if finished:
                 self.is_finished = True

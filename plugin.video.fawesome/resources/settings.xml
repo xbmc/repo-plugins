@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32000">
+        <setting id="use_isa" type="bool" label="32001" default="true" />
+        <setting id="subtitles" type="bool" label="32002" default="true" />
+        <setting id="autoplay_next" type="bool" label="32003" default="true" />
+    </category>
+    <category label="32140">
+        <setting id="iptv.enabled" type="bool" label="32141" default="true" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.video.fawesome/iptv/channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.video.fawesome/iptv/epg" visible="false" />
+    </category>
+    <category label="32010">
+        <setting id="debug_log" type="bool" label="32011" default="false" />
+        <setting id="reset_device" type="action" label="32012" action="RunPlugin(plugin://plugin.video.fawesome/?action=reset_device)" />
+        <setting id="device_id" type="text" label="32013" option="hidden" default="" visible="false" />
+    </category>
+</settings>

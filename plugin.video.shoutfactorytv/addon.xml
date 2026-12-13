@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.shoutfactorytv" name="Shout! TV" version="2026.12.3" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.0.0"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Shout! TV (formerly Shout! Factory TV): cult films, classic TV and live channels (unofficial)</summary>
+		<description lang="en_GB">Browse and play Shout! TV's catalogue -- films and TV shows by row and genre, shows by season, and its live channels, also in Kodi's TV guide through IPTV Manager. Streams are clear HLS through InputStream Adaptive, with subtitles; no DRM module is needed.
+
+Shout! TV's free, ad-supported tier needs a free account: enter its email and password in the add-on settings (sign up at watch.shout-tv.com). A paid account works too.
+
+This add-on uses Shout! TV's undocumented web API and may need updating when the service changes.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with or endorsed by Shout! Studios or Endeavor Streaming.</disclaimer>
+		<language>en</language>
+		<platform>all</platform>
+		<license>GPL-2.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>
+2026.12.3 - Fixes
+- Progress is reported only for the title that is playing: starting one
+  title while another still played could post the first one's position as
+  the second one's.
+- One resume question: when Kodi asks "Resume from", its answer is used
+  and the add-on does not ask again.
+- IPTV Manager refreshes no longer fail noisily when no account is set or
+  the service is down.
+- Signing out forgets which account owns the lists, so another account's
+  lists can be deleted after switching.
+
+2026.11.30 - Working again
+- Rebuilt for Shout! TV. Version 4.0.1 (from the Kodi repository) crashed
+  on start on Kodi 20+ (it used a Python function removed in 3.9), and the
+  site pages and Zype stream it scraped are gone: shoutfactorytv.com now
+  redirects to watch.shout-tv.com, on Endeavor's DICE platform.
+- Home rows, film and TV genres, shows by season, live channels (also in
+  Kodi's TV guide through IPTV Manager), subtitles.
+- Search: everything, films and episodes, shows, or live channels.
+- Resume from your Shout! TV position, a History folder, and progress sync:
+  what you watch in Kodi updates your position on the website and apps.
+- My List: your Shout! TV lists, Add to / Remove from My List in context
+  menus, and New / Rename / Delete list.
+- Next episode plays automatically (setting, on by default).
+- Titles your account cannot play (paid tier) are hidden by default.
+- Needs a free Shout! TV account (settings); a wrong email or password
+  says so.
+		</news>
+	</extension>
+</addon>

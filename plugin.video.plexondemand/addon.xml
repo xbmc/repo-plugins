@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.plexondemand" name="Plex On Demand" version="2026.12.8" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="21.0.0"/>
+		<import addon="script.module.inputstreamhelper" version="0.5.10" optional="true"/>
+		<import addon="script.module.skipbuttons" version="1.0.2"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Plex's free, ad-supported Movies &amp; Shows and Live TV (unofficial)</summary>
+		<description lang="en_GB">Browse and play the free on-demand movies and TV shows Plex streams from its own cloud. No Plex Media Server and no account needed; signing in with plex.tv/link is optional and only syncs watch progress to your Plex account.
+
+Live TV: Plex's free live channels (about 700 in the US) by genre, with what's on now and next, and in Kodi's TV guide through IPTV Manager (optional).
+
+Clear titles play as HLS; Widevine-protected titles play as DASH through InputStream Adaptive (SD on most L3 devices).
+
+The catalogue is region-limited (mainly the US). Plex refuses some titles from VPN or datacenter addresses. This add-on does not play Plex's ads. Rentals and purchases made on Plex's own apps or site play here once you sign in; renting is not possible from Kodi.
+
+Unofficial; not affiliated with or endorsed by Plex, Inc.</description>
+		<disclaimer lang="en_GB">Unofficial client. Plex is a trademark of Plex, Inc. Content availability is decided by Plex and its licensors.</disclaimer>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>v2026.12.8
+- Release notes shortened; ready for Kodi's official repository
+
+v2026.11.24
+- A title whose playback never started is no longer reported to Plex (or counted down) when the next, unrelated video plays
+- Pausing at the credits pauses the Next episode countdown (Skip Buttons 1.0.2)
+- Paused playback is reported to Plex as paused
+- No connection: an error message instead of a broken menu
+- A revoked Plex sign-in falls back to anonymous with a notice instead of failing every call
+- Android on Kodi 21: Widevine titles ask for the secure decoder the way InputStream Adaptive 21 expects
+- Live TV: a channel without an id no longer breaks IPTV Manager
+
+v2026.11.20.12
+- Live TV channels are never marked as watched (no resume prompt either)
+- What's on later: a channel's context menu lists the next 24 hours
+
+v2026.11.20.11
+- Live TV: Plex's free live channels (Featured, All channels and genres) with what's on now and next
+- IPTV Manager support: Live TV channels and a day of guide in Kodi's TV section (Settings &gt; Live TV)
+
+v2026.11.20.10
+- Categories show their artwork with the name on it, like Plex's website
+
+v2026.11.20.9
+- Rentals store rows hide the few free titles Plex mixes in (rent/buy titles only)
+
+v2026.11.20.8
+- My Rentals &amp; Purchases is on the home menu (only when signed in and you have some), independent of the Rentals store setting
+</news>
+	</extension>
+</addon>

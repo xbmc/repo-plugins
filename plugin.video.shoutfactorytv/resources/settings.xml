@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32000">
+        <setting id="email" type="text" label="32001" default="" />
+        <setting id="password" type="text" label="32002" option="hidden" default="" />
+        <setting id="logout" type="action" label="32003" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=logout)" />
+    </category>
+    <category label="32010">
+        <setting id="use_isa" type="bool" label="32011" default="true" />
+        <setting id="autoplay_next" type="bool" label="32013" default="true" />
+        <setting id="sync_progress" type="bool" label="32016" default="true" />
+        <setting id="show_premium" type="bool" label="32014" default="false" />
+        <setting id="debug_log" type="bool" label="32012" default="false" />
+    </category>
+    <category label="32020">
+        <setting id="iptv.enabled" type="bool" label="32021" default="true" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.video.shoutfactorytv/iptv/channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.video.shoutfactorytv/iptv/epg" visible="false" />
+    </category>
+</settings>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.frndlytv" name="Friendly TV" version="2026.12.8" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.0"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.3.0"/>
+		<import addon="script.module.inputstreamhelper" version="0.5.10" optional="true"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Friendly TV live channels, guide and on-demand for Kodi</summary>
+		<description lang="en_GB">Watch the live channel lineup, the programme guide and the on-demand catalogue from your own Friendly TV subscription, playing back through InputStream Adaptive with Widevine DRM.
+
+Friendly TV runs on Revlet, and this addon speaks the same private endpoints as the web player at watch.frndlytv.com. Sign in with the email address and password you already use.
+
+Features:
+* Live TV: every channel in your lineup, each showing what is on right now
+* Guide: a day of schedule per channel
+* Search across the channel lineup and the next twelve hours of guide
+* Record an episode or a whole series, and stop or delete a recording
+* The service's own Home, Movies, TV and My Stuff pages
+* Widevine playback through InputStream Adaptive, with no licence proxy -- Friendly TV's licence server speaks raw Widevine, so Kodi talks to it directly
+* Concurrent-stream slots are released when playback stops, so the account does not lock itself out
+* Optional IPTV Manager integration, putting the lineup and guide in Kodi's own TV section
+
+Your subscription, your account, your lineup. Nothing is proxied through a third party.</description>
+		<disclaimer lang="en_GB">Not affiliated with or endorsed by Friendly Technologies or Frndly TV. This addon uses private, undocumented endpoints; use it with your own subscription.</disclaimer>
+		<language></language>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>2026.12.8
+- Solid icon (no transparent corners); fanart as JPEG
+- Release notes shortened; ready for Kodi's official repository
+
+2026.11.29
+- Long plays stay alive: the service sends the stream's keepalive on the
+  interval the stream asks for.
+- Autoplay the next episode when an on-demand title really ends (not when
+  you stop it, never for live). Setting: "Play the next episode
+  automatically".
+- The stream slot is released before the next episode starts.
+
+2026.9.1 - First release
+- Live TV with what is on now, a day of guide per channel, and "What's on
+  at..." by half hour.
+- Search across the channel line-up and the next twelve hours of guide.
+- Record an episode, a series or a film (Coming Soon included), and stop or
+  delete a recording.
+- The service's Home, Movies, TV and My Stuff pages.
+- Widevine playback through InputStream Adaptive; stream slots are released
+  when playback stops.
+- Optional IPTV Manager integration for Kodi's TV section.
+        </news>
+	</extension>
+</addon>

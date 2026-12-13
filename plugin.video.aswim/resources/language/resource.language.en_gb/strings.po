@@ -1,0 +1,82 @@
+# Kodi Media Center language file
+# Addon Name: Adult Swim
+# Addon id: plugin.video.aswim
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.aswim\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Play through InputStream Adaptive"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Shows"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Live streams"
+msgstr ""
+
+msgctxt "#32110"
+msgid "No free episodes of this show right now (sign in with your TV provider for the rest)"
+msgstr ""
+
+msgctxt "#32111"
+msgid "Adult Swim is not responding -- see the Kodi log"
+msgstr ""
+
+msgctxt "#32120"
+msgid "Sign in with your TV provider"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Signed in: %s (select to sign out)"
+msgstr ""
+
+msgctxt "#32122"
+msgid "Unlocks the full episode catalogue. You sign in on your phone or computer; no password is typed into Kodi."
+msgstr ""
+
+msgctxt "#32123"
+msgid "Choose your TV provider"
+msgstr ""
+
+msgctxt "#32124"
+msgid "Scan with your phone and sign in with %s"
+msgstr ""
+
+msgctxt "#32125"
+msgid "Signed in with %s"
+msgstr ""
+
+msgctxt "#32126"
+msgid "Sign out of your TV provider?"
+msgstr ""
+
+msgctxt "#32127"
+msgid "This episode needs a TV provider sign-in: choose 'Sign in with your TV provider' on the main menu."
+msgstr ""
+
+msgctxt "#32128"
+msgid "No camera? Type this link into a browser (it is also in the Kodi log):"
+msgstr ""
+
+msgctxt "#32129"
+msgid "Waiting for the sign-in... %d:%02d left (Back to cancel)"
+msgstr ""
+
+msgctxt "#32130"
+msgid "Your %s account does not include Adult Swim, so this episode cannot play. Sign out and sign in with a TV provider account that has Adult Swim."
+msgstr ""

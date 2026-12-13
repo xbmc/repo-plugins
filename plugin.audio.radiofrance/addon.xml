@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.radiofrance" name="RadioFrance — Lives and Podcasts" version="1.1.3" provider-name="bateast">
+<addon id="plugin.audio.radiofrance" name="RadioFrance — Lives and Podcasts" version="1.3.0" provider-name="bateast">
     <requires>
         <import addon="script.module.requests" version="2.25.1" />
         <import addon="xbmc.python" version="3.0.0" />
@@ -7,6 +7,7 @@
     <extension point="xbmc.python.pluginsource" library="default.py">
         <provides>audio</provides>
     </extension>
+    <extension point="xbmc.service" library="service.py"/>
     <extension point="xbmc.addon.metadata">
         <summary lang="en">https://www.radiofrance.fr</summary>
         <license>GPL-3.0-or-later</license>
@@ -15,28 +16,14 @@
         <source>https://github.com/bateast/plugin.audio.radiofrance</source>
         <platform>all</platform>
         <news>
-            v1.1.4 (2024-11)
-            - minor fix on slider element
-            v1.1.3 (2024-10)
-            - robustify against radiofrance pages
-            v1.1.2 (2024-10)
-            - refactor
-            - speed-up by caching http responses
-            v1.1.1 (2024-09)
-            - robustify against json parsing errors
-            v1.1.0 (2024-08)
-            - Speedup by using multithreading pool
-            - [backend] rework to move gui element creation to Class based structure
-            v1.0.0 (2024-08)
-            - Open to live station and RadioFrance landing page
-            - Add translation
-            - *Rename to RadioFrance*
-            - add formal icon and fanart
-            v0.1.0 (2024-04-23)
-            - First workable version
-            v0.2.0 (2024-04-24)
-            - Major cleanup for to handle more properly RadioFrance svelte logic
-            - Add Search function
+            v1.3.0 (2026-12)
+            - Kodi PVR: M3U + XMLTV programme guide for IPTV Simple (live radios, past and current programmes playable from their start from the guide)
+            v1.2.1 (2026-11)
+            - faster lists and start-up
+            - live radio rewind like the player
+            v1.2.0 (2026-11)
+            - adapt to the new RadioFrance data model
+            - video reports (franceinfo) are listed
         </news>
         <assets>
             <icon>resources/icon.png</icon>

@@ -1,0 +1,97 @@
+<?xml version="1.0" ?>
+<settings version="1">
+	<section id="plugin.audio.radiofrance">
+		<category id="pvr" label="30200" help="">
+			<group id="1" label="30201">
+				<setting id="iptv_enabled" type="boolean" label="30202" help="30209">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="iptv_days_back" type="integer" label="30203" help="">
+					<level>0</level>
+					<default>3</default>
+					<constraints>
+						<minimum>1</minimum>
+						<step>1</step>
+						<maximum>14</maximum>
+					</constraints>
+					<dependencies>
+						<dependency type="enable">
+							<condition operator="is" setting="iptv_enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="slider" format="integer">
+						<popup>false</popup>
+					</control>
+				</setting>
+				<setting id="iptv_days_forward" type="integer" label="30204" help="">
+					<level>0</level>
+					<default>2</default>
+					<constraints>
+						<minimum>0</minimum>
+						<step>1</step>
+						<maximum>7</maximum>
+					</constraints>
+					<dependencies>
+						<dependency type="enable">
+							<condition operator="is" setting="iptv_enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="slider" format="integer">
+						<popup>false</popup>
+					</control>
+				</setting>
+				<setting id="iptv_interval_hours" type="integer" label="30205" help="">
+					<level>0</level>
+					<default>6</default>
+					<constraints>
+						<minimum>1</minimum>
+						<step>1</step>
+						<maximum>24</maximum>
+					</constraints>
+					<dependencies>
+						<dependency type="enable">
+							<condition operator="is" setting="iptv_enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="slider" format="integer">
+						<popup>false</popup>
+					</control>
+				</setting>
+				<setting id="iptv_timeshift_minutes" type="integer" label="30210" help="30211">
+					<level>0</level>
+					<default>55</default>
+					<constraints>
+						<minimum>10</minimum>
+						<step>5</step>
+						<maximum>1440</maximum>
+					</constraints>
+					<dependencies>
+						<dependency type="enable">
+							<condition operator="is" setting="iptv_enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="slider" format="integer">
+						<popup>false</popup>
+					</control>
+				</setting>
+				<setting id="iptv_update_now" type="action" label="30208" help="">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.audio.radiofrance/?mode=iptv_update)</data>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<dependencies>
+						<dependency type="enable">
+							<condition operator="is" setting="iptv_enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="button" format="action">
+						<close>false</close>
+					</control>
+				</setting>
+			</group>
+		</category>
+	</section>
+</settings>

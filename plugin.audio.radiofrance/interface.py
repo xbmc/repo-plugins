@@ -12,11 +12,10 @@ class Element:
     def set_mode(self, mode):
         self.mode = mode
 
-    def is_folder(self):
-        return self.is_folder
-
     def construct(self):
-        li = xbmcgui.ListItem(self.title)
+        # offscreen: the item is only handed to addDirectoryItems(), so Kodi must not take its GUI lock
+        # on every call (each could wait for the UI thread; 20 episodes took ~0.9 s to build)
+        li = xbmcgui.ListItem(self.title, offscreen=True)
         li.setIsFolder(self.is_folder)
         li.setArt(self.art)
         self.args['mode'] = self.mode
@@ -93,7 +92,13 @@ class Playable(Element):
         self.release = item.release
         self.args['url'] = item.path
         self.path = item.path
-        self.mode = "brand" if item.model == Model["BRAND"] else "stream"
+        self.lazy = item.lazy
+        if item.model == Model["BRAND"]:
+            self.mode = "brand"      # live station (stream may still need resolving)
+        elif item.lazy:
+            self.mode = "episode"    # episode page: audio url is resolved when played
+        else:
+            self.mode = "stream"
 
     def construct(self):
         (url, li, _) = super().construct()
@@ -102,11 +107,21 @@ class Playable(Element):
         tag = li.getMusicInfoTag(offscreen=True)
         tag.setMediaType("audio")
         tag.setTitle(self.title)
-        tag.setURL(self.path)
+        if not self.lazy:
+            # Kodi plays the tag's URL instead of calling the plugin back: only a real media file may be set
+            # here, never a lookup url (the plugin resolves those when played, see default.py)
+            tag.setURL(self.path)
         tag.setGenres([self.genre])
         tag.setArtist(self.artists)
         tag.setDuration(self.duration)
-        tag.setReleaseDate(self.release)
+        if self.release:
+            tag.setReleaseDate(self.release)
+
+        if self.mode == "brand" and self.path:
+            # the site's rewind, from the context menu of a station: "Rewind 5 min / 15 min / 1 h"
+            li.addContextMenuItems([
+                (localize(label), "RunPlugin(" + build_url({"mode": "timeshift", "url": self.path, "offset": seconds}) + ")")
+                for label, seconds in REWIND_CHOICES])
 
         return url, li, False
 

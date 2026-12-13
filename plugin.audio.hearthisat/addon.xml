@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.audio.hearthisat" name="hearthis.at" version="1.0.0" provider-name="hearthis.at">
+    <requires>
+        <import addon="xbmc.python" version="3.0.0"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="addon.py">
+        <provides>audio</provides>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">DJ mixes, live sets and new music from hearthis.at</summary>
+        <summary lang="de_DE">DJ-Mixe, Livesets und neue Musik von hearthis.at</summary>
+        <description lang="en_GB">hearthis.at is a platform for DJs, producers and radio shows. Browse popular and new sounds, genres and live streams, search for sounds, artists and sets, open artist profiles and sets, and find sounds similar to the one you like. No account needed.</description>
+        <description lang="de_DE">hearthis.at ist eine Plattform für DJs, Produzenten und Radiosendungen. Beliebte und neue Sounds, Genres und Livestreams durchstöbern, nach Sounds, Künstlern und Sets suchen, Profile und Sets öffnen und ähnliche Sounds finden. Ohne Konto.</description>
+        <platform>all</platform>
+        <license>GPL-2.0-or-later</license>
+        <website>https://hearthis.at/</website>
+        <email>contact@hearthis.at</email>
+        <source>https://github.com/HearthisAt/plugin.audio.hearthisat</source>
+        <news>v1.0.0 (2026-11-29)
+- First release: popular, new, live now, genres, search, artist profiles, sets and similar sounds</news>
+        <assets>
+            <icon>resources/icon.png</icon>
+            <fanart>resources/fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

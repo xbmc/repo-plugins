@@ -1,0 +1,179 @@
+# Kodi Media Center language file
+# Addon Name: hearthis.at
+# Addon id: plugin.audio.hearthisat
+# Addon Provider: hearthis.at
+msgid ""
+msgstr ""
+"Project-Id-Version: XBMC Addons\n"
+"Report-Msgid-Bugs-To: translations@kodi.tv\n"
+"POT-Creation-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: hearthis.at <contact@hearthis.at>\n"
+"Language-Team: English\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Main menu
+
+msgctxt "#30001"
+msgid "Popular"
+msgstr ""
+
+msgctxt "#30002"
+msgid "New"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Live now"
+msgstr ""
+
+msgctxt "#30004"
+msgid "Genres"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Search"
+msgstr ""
+
+# Search
+
+msgctxt "#30010"
+msgid "Search sounds"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Search artists"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Search sets"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Search hearthis.at"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Sounds: %s"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Artists: %s"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Sets: %s"
+msgstr ""
+
+# Lists and context menu
+
+msgctxt "#30020"
+msgid "Next page"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Sounds"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Sets"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Similar sounds"
+msgstr ""
+
+msgctxt "#30024"
+msgid "Show artist"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Remove from search history"
+msgstr ""
+
+# Notifications
+
+msgctxt "#30030"
+msgid "hearthis.at cannot be reached. Please try again later."
+msgstr ""
+
+msgctxt "#30031"
+msgid "Too many requests. Please wait a moment and try again."
+msgstr ""
+
+msgctxt "#30032"
+msgid "This sound cannot be played."
+msgstr ""
+
+msgctxt "#30033"
+msgid "No results"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Search history cleared"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Cache cleared"
+msgstr ""
+
+msgctxt "#30036"
+msgid "LIVE"
+msgstr ""
+
+msgctxt "#30037"
+msgid "This page no longer exists."
+msgstr ""
+
+# Settings
+
+msgctxt "#30100"
+msgid "General"
+msgstr ""
+
+msgctxt "#30101"
+msgid "Lists"
+msgstr ""
+
+msgctxt "#30102"
+msgid "Items per page"
+msgstr ""
+
+msgctxt "#30103"
+msgid "Hide sounds made with AI"
+msgstr ""
+
+msgctxt "#30104"
+msgid "Search"
+msgstr ""
+
+msgctxt "#30105"
+msgid "Recent searches to remember"
+msgstr ""
+
+msgctxt "#30106"
+msgid "Clear search history"
+msgstr ""
+
+msgctxt "#30107"
+msgid "Maintenance"
+msgstr ""
+
+msgctxt "#30108"
+msgid "Clear cache"
+msgstr ""
+
+msgctxt "#30110"
+msgid "How many sounds, artists or sets a list shows at once."
+msgstr ""
+
+msgctxt "#30111"
+msgid "Leaves out sounds that were made partly or fully with AI."
+msgstr ""
+
+msgctxt "#30112"
+msgid "Lists are kept for a few minutes. Clearing loads them fresh from hearthis.at."
+msgstr ""

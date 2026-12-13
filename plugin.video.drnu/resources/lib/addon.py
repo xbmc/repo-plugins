@@ -45,6 +45,10 @@ from resources.lib.kodiutils import (
 )
 from resources.lib.subtitles import resolve_subtitle_action
 
+# written once the pre-7.3 purge has fully succeeded; its absence is what makes
+# a deferred purge retry on the next start
+PURGE_7_3_MARKER = 'purged_pre_7_3'
+
 
 def migrate_pre_7_1():
     """Enforce the 7.1 recache defaults and drop the deprecated cronxbmc job.
@@ -62,6 +66,32 @@ def migrate_pre_7_1():
     for old_key in ('recache.cronjob', 'recache.cronexpression'):
         if get_setting(old_key):
             set_setting(old_key, '')
+
+
+def migrate_pre_7_3(cache_path):
+    """Drop the token file and request cache written by the old API.
+
+    Before 7.3 the addon talked to the old DR host; its cached responses and
+    token.p are meaningless to drtv-platform and made the first start after
+    the upgrade fail with API errors until they were deleted by hand. The
+    files are removed before the Api object exists, so it starts clean.
+
+    Returns True only when nothing is left behind. The service shares this
+    profile directory and opens the cache database at startup, so on Windows
+    a delete can fail with PermissionError while the service holds it; the
+    caller retries on the next start in that case.
+    """
+    clean = True
+    for path in [*cache_path.glob('requests.cache*'), cache_path / 'token.p']:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as ex:
+            # locked by the service, or not ours to delete: log and leave it.
+            # straight to xbmc.log like the service does, so the deferral is
+            # visible without the addon's debug toggle being on
+            clean = False
+            xbmc.log(f'drnu: could not remove the pre-7.3 file {path.name}: {ex}', xbmc.LOGWARNING)
+    return clean
 
 
 def _wait_for_playback(player, monitor):
@@ -94,6 +124,8 @@ class DrDkTvAddon:
         self.search_path = self.cache_path / 'search6.pickle'
         self.fanart_image = str(resources_path() / 'media' / 'fanart.jpg')
 
+        self._purge_pre_7_3_state()
+
         self._startup_error = None
         try:
             self.api = tvapi.Api(self.cache_path, tr, get_setting, log)
@@ -109,6 +141,18 @@ class DrDkTvAddon:
         self.menuItems.append((tr(30205), runScript))
 
         self._version_change_fixes()
+
+    def _purge_pre_7_3_state(self) -> None:
+        # Tracked by its own marker, not by the settings version. The purge can
+        # be deferred when the service holds the cache database, and retrying it
+        # must not re-run the version-gated migrations in _version_change_fixes:
+        # a user upgrading from before 7.1 would otherwise have their recache
+        # settings reset again on every start until the purge got through.
+        marker = self.cache_path / PURGE_7_3_MARKER
+        if marker.exists():
+            return
+        if migrate_pre_7_3(self.cache_path):
+            marker.touch()
 
     def _version_change_fixes(self):
         first_run, settings_version, settings_V, addon_V = self._version_check()
@@ -193,8 +237,8 @@ class DrDkTvAddon:
             iptv_channel = {
                 'name': api_channel['title'],
                 'stream': self.api.get_channel_url(api_channel, bool_setting('enable.livetv_subtitles')),
-                'logo': api_channel['item']['images']['logo'],
-                'id': 'drnu.' + api_channel['item']['id'],
+                'logo': api_channel['images']['logo'],
+                'id': 'drnu.' + api_channel['id'],
                 'preset': tvapi.CHANNEL_PRESET[api_channel['title']]
             }
             iptv_channels.append(iptv_channel)
@@ -235,15 +279,14 @@ class DrDkTvAddon:
         items = []
         for channel in self.api.getLiveTV():
             item = xbmcgui.ListItem(channel['title'], offscreen=True)
-            item.setArt({'thumb': channel['item']['images']['logo'],
-                         'icon': channel['item']['images']['logo'],
-                         'fanart': channel['item']['images']['logo']})
+            item.setArt({'thumb': channel['images']['logo'],
+                         'icon': channel['images']['logo'],
+                         'fanart': channel['images']['logo']})
             item.addContextMenuItems(self.menuItems, False)
             url = self.api.get_channel_url(channel, bool_setting('enable.livetv_subtitles'))
-            item.setInfo('video', {
-                'title': channel['title'],
-                'plot': channel['schedule_str'],
-            })
+            video_info = item.getVideoInfoTag()
+            video_info.setTitle(channel['title'])
+            video_info.setPlot(channel['schedule_str'])
             item.setProperty('IsPlayable', 'true')
             items.append((url, item, False))
 
@@ -271,8 +314,8 @@ class DrDkTvAddon:
                     'tv']:
                 if search_results[key]['size'] > 0:
                     url = self._plugin_url + f"?searchresult={key}"
-                    directoryItems.append((url, xbmcgui.ListItem(
-                        f'{key.capitalize()} ({search_results[key]["size"]} found)', offscreen=True), True,))
+                    label = f'{key.capitalize()} ({search_results[key]["size"]} {tr(30913)})'
+                    directoryItems.append((url, xbmcgui.ListItem(label, offscreen=True), True,))
 
             if directoryItems:
                 with self.search_path.open('wb') as fh:
@@ -302,48 +345,56 @@ class DrDkTvAddon:
 
     def list_entries(self, path, caching=True, seasons=False):
         use_cache = tvapi.cache_path(path) and caching
-        entries = self.api.get_programcard(path, use_cache=use_cache)['entries']
-        if len(entries) == 0:
-            # hack for get_programcard('/liste/306104') giving empty entries, but recommendations yields?!?
-            id = int(path.split('/')[-1])
-            self.listEpisodes(self.api.get_recommendations(id, use_cache=use_cache)['items'])
-        elif len(entries) > 1:
-            self.listEpisodes(entries)
-        else:
-            item = entries[0]
-            if item['type'] == 'ItemEntry':
-                if item['item']['type'] == 'season':
-                    if seasons or item['item']['show']['availableSeasonCount'] == 1:
-                        # we have shown the root of this series (or only one season anyhow)
-                        self.listEpisodes(self.api.unfold_list(item['item']['episodes'], use_cache=use_cache), seasons=False)
-                    elif self.api.kids_item(item['item']) and bool_setting('disable.kids.seasons'):
-                        # let's not have seasons on children items
-                        collect_episodes = []
-                        for season_item in item['item']['show']['seasons']['items']:
-                            if season_item['id'] == item['item']['episodes']['items'][0]['seasonId']:
-                                collect_episodes += self.api.unfold_list(item['item']['episodes'], use_cache=use_cache)
-                            else:
-                                newitem = self.api.get_programcard(season_item['path'], use_cache=use_cache)['entries'][0]
-                                collect_episodes += self.api.unfold_list(newitem['item']['episodes'], use_cache=use_cache)
-                        self.listEpisodes(collect_episodes, seasons=False)
+        card = self.api.get_programcard(path, use_cache=use_cache)
+        # a list page carries the whole list at top level ('/liste/...'); a
+        # detail page (show, season, program, channel) carries the item there.
+        # An A-Å page is neither: it is a set of per-letter ListEntry folders
+        if 'list' in card:
+            self.listEpisodes(self.api.unfold_list(card['list'], use_cache=use_cache))
+            return
+        if 'item' not in card:
+            self.listEpisodes(card['entries'])
+            return
+        item = card['item']
+        if item['type'] == 'season':
+            if seasons or item['show']['availableSeasonCount'] == 1:
+                # we have shown the root of this series (or only one season anyhow)
+                self.listEpisodes(self.api.unfold_list(item['episodes'], use_cache=use_cache), seasons=False)
+            elif self.api.kids_item(item) and bool_setting('disable.kids.seasons'):
+                # let's not have seasons on children items
+                collect_episodes = []
+                for season_item in item['show']['seasons']['items']:
+                    if season_item['id'] == item['episodes']['items'][0]['seasonId']:
+                        collect_episodes += self.api.unfold_list(item['episodes'], use_cache=use_cache)
                     else:
-                        # list only the season items of this series
-                        self.listEpisodes(item['item']['show']['seasons']['items'], seasons=True)
-                else:
-                    raise tvapi.ApiException(f"{item['item']['type']} unknown")
-            elif item['type'] == 'ListEntry':
-                items = self.api.unfold_list(item['list'], use_cache=use_cache)
-                self.listEpisodes(items)
+                        newitem = self.api.get_programcard(season_item['path'], use_cache=use_cache)['item']
+                        collect_episodes += self.api.unfold_list(newitem['episodes'], use_cache=use_cache)
+                self.listEpisodes(collect_episodes, seasons=False)
             else:
-                raise tvapi.ApiException(f"{item['type']} unknown")
+                # list only the season items of this series
+                self.listEpisodes(item['show']['seasons']['items'], seasons=True)
+        elif item['type'] == 'channel':
+            # a channel page lists its current programmes
+            self.listEpisodes(self.api.get_front_items(item['path']))
+        else:
+            raise tvapi.ApiException(f"{item['type']} unknown")
 
     def playVideo(self, id, kids_channel, path):
-        if path.startswith('/kanal'):
-            # live stream
-            video = self.api.get_livestream(path, with_subtitles=bool_setting('enable.livetv_subtitles'))
-            video['srt_subtitles'] = {}
-        else:
-            video = self.api.get_stream(id)
+        try:
+            if path.startswith('/kanal'):
+                # live stream
+                video = self.api.get_livestream(path, with_subtitles=bool_setting('enable.livetv_subtitles'))
+                video['srt_subtitles'] = {}
+            else:
+                video = self.api.get_stream(id, path)
+        except tvapi.LoginRequired as ex:
+            # drtv-platform has no anonymous token route, so an unconfigured
+            # addon cannot resolve a stream. Report the missing login and
+            # resolve the item as failed, or Kodi keeps waiting and logs
+            # "skipping unplayable item"
+            xbmcplugin.setResolvedUrl(self._plugin_handle, False, xbmcgui.ListItem(offscreen=True))
+            self.displayLoginRequired(str(ex))
+            return
 
         if video is None:
             # no StandardVideo stream available for this item
@@ -426,7 +477,7 @@ class DrDkTvAddon:
                 self.refresh_ui('?area=drtv')
 
     def displayError(self, message='n/a'):
-        heading = 'API error'
+        heading = tr(30914)
         xbmcgui.Dialog().ok(heading, '\n'.join([tr(30900), tr(30901), message]))
 
     def displayStartupError(self, ex):
@@ -438,14 +489,27 @@ class DrDkTvAddon:
         error dialog applies. Either way the user gets a dialog instead of the
         raw traceback Kodi used to show (issue 132).
         """
-        log(['startup exception', str(ex)], level=1)
+        log(['startup exception', str(ex)], level=xbmc.LOGERROR)
         if get_setting('drtv_username'):
             xbmcgui.Dialog().ok(tr(30306), '\n\n'.join([tr(30307), str(ex)]))
         else:
             self.displayError(str(ex))
 
+    def displayLoginRequired(self, message=''):
+        """Offer to open the settings when an operation needs a DR login.
+
+        drtv-platform has no anonymous token route, so playback and the
+        account lists cannot work unconfigured. Show the login hint with a
+        shortcut into the settings instead of the generic API-error dialog,
+        which left the user with no idea that a login was the missing piece.
+        """
+        log(['login required', message], level=xbmc.LOGWARNING)
+        if xbmcgui.Dialog().yesno(tr(30912), message or tr(30909),
+                                  yeslabel=tr(30910), nolabel=tr(30911)):
+            get_addon().openSettings()
+
     def displayIOError(self, message='n/a'):
-        heading = 'I/O error'
+        heading = tr(30915)
         xbmcgui.Dialog().ok(heading, '\n'.join([tr(30902), tr(30903), message]))
 
     def route(self, query):
@@ -479,18 +543,26 @@ class DrDkTvAddon:
             area = PARAMS.get('area', areas[int(get_setting('area'))])
             self.showArea(area)
 
+        except tvapi.LoginRequired as ex:
+            # playback and the account lists need a login the addon does not
+            # have; offer the settings shortcut rather than the generic
+            # API-error dialog. Must precede the ApiException clause, which it
+            # subclasses
+            log(['login required', query], level=xbmc.LOGWARNING)
+            self.displayLoginRequired(str(ex))
+
         except tvapi.ApiException as ex:
-            log(['API exception', query], level=1)
+            log(['API exception', query, str(ex)[:500]], level=xbmc.LOGERROR)
             self.displayError(str(ex))
 
         except OSError as ex:
-            log(['IO exception', query], level=1)
+            log(['IO exception', query], level=xbmc.LOGERROR)
             self.displayIOError(str(ex))
 
         except Exception as ex:
-            log(['Exception', query], level=1)
+            log(['Exception', query], level=xbmc.LOGERROR)
             stack = traceback.format_exc()
-            heading = 'drnu addon crash'
+            heading = tr(30916)
             xbmcgui.Dialog().ok(heading, '\n'.join([tr(30906), tr(30907), str(stack)]))
             raise ex
 
@@ -525,8 +597,8 @@ class DrDkTvAddon:
                 self.api.caching = False
             items = self.api.get_list(params['listVideos'], params['list_param'])
             if not items['items']:
-                # the list and its recommendations were both empty; show an
-                # empty directory instead of crashing on items[0]
+                # an empty list: show an empty directory instead of crashing
+                # on items[0]
                 if caching is False:
                     self.api.caching = True
                 self.listEpisodes([])
@@ -561,7 +633,7 @@ class DrDkTvAddon:
 
     def _route_recache(self, params):
         progress = xbmcgui.DialogProgress()
-        progress.create('video.drnu')
+        progress.create(get_addon_info('name'), tr(30524))
         progress.update(0)
         self.api.recache_items(clear_expired=True, progress=progress)
         progress.update(100)

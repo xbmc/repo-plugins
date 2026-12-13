@@ -47,6 +47,19 @@ class ArdAktuellAddon(AbstractRssAddon):
             "date_format": "%d.%m.%Y"
         },
         {
+            "name": "11KM: Der tagesschau-Podcast",
+            "icon": "https://images.tagesschau.de/image/ac161711-17a7-40c8-a3cb-60c0c83d82f3/AAABn5TMiwg/AAABnSSvdEs/16x7/11km-neutrales-teaserbild-100.jpg",
+            "audio_url": "https://www.tagesschau.de/multimedia/podcast/11km/11km-feed-100~podcast.xml",
+            "date_format": "%d.%m.%Y"
+        },
+        {
+            "name": "tagesschau in Einfacher Sprache",
+            "icon": "https://images.tagesschau.de/image/97ddd910-107c-4ecc-87e8-89df5e0bc7ba/AAABmQ5lU2M/AAABnSSvdEs/1x1-1400/podcast-tagesschau-einfache-sprache-100.jpg",
+            "video_url": "https://www.tagesschau.de/tagesschau_in_einfacher_sprache/podcast-tse-video-100~podcast.xml",
+            "audio_url": "https://www.tagesschau.de/tagesschau_in_einfacher_sprache/podcast-tse-audio-100~podcast.xml",
+            "date_format": "%d.%m.%Y"
+        },
+        {
             "name": "ARD Tagesschau vor 20 Jahren",
             "icon": "https://images.tagesschau.de/image/2a6f7e91-d939-4fde-98b8-9d7fb54be721/AAABiB8Zoe4/AAABg8tMMaM/1x1-1400/tagesschau-logo-105.jpg",
             "video_url": "https://www.tagesschau.de/multimedia/sendung/tagesschau_vor_20_jahren/podcast-tsv20-video-100~podcast.xml",
@@ -54,15 +67,9 @@ class ArdAktuellAddon(AbstractRssAddon):
             "date_format": ""
         },
         {
-            "name": "ARD Mal angenommen...",
+            "name": "Quarks – Mal angenommen",
             "icon": "https://images.tagesschau.de/image/d5f4c036-3eca-4b59-9a11-1acd53814639/AAABiB7_Ajo/AAABg8tMMaM/1x1-1400/podcast-mal-angenommen-102.jpg",
             "audio_url": "https://www.tagesschau.de/multimedia/podcast/malangenommen/mal-angenommen-feed-101~podcast.xml",
-            "date_format": "%d.%m.%Y"
-        },
-        {
-            "name": "Ideenimport",
-            "icon": "https://images.tagesschau.de/image/ab2459a5-283e-41be-ad3f-5e323ffb7c5a/AAABiGJ5xhQ/AAABg8tMMaM/1x1-1400/podcast-ideenimport-104.jpg",
-            "audio_url": "https://www.tagesschau.de/multimedia/podcast/ideenimport/ideenimport-feed-105~podcast.xml",
             "date_format": "%d.%m.%Y"
         }
     ]

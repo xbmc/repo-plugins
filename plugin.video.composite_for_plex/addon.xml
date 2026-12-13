@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.composite_for_plex" name="Composite" version="2.0.2" provider-name="anxdpanic">
+<addon id="plugin.video.composite_for_plex" name="Composite" version="2.0.3" provider-name="anxdpanic">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
         <import addon="script.module.requests" version="2.12.4"/>
@@ -41,7 +41,6 @@
             <fanart>resources/media/fanart.png</fanart>
         </assets>
         <news>
-[fix] leftover kodi-six imports
 [lang] update translations from Weblate
         </news>
         <platform>all</platform>
@@ -49,6 +48,8 @@
         <source>https://github.com/anxdpanic/plugin.video.composite_for_plex</source>
         <forum>https://composite.panicked.xyz/forum</forum>
         <reuselanguageinvoker>true</reuselanguageinvoker>
+        <description lang="bs_BA">Pregledajte i reproducirajte video, muzičke i foto medijske datoteke kojima upravlja Plex Media Server.[CR][CR]Fork PleXBMC-a od Hippojaya</description>
+        <description lang="cs_CZ">Procházejte a přehrávejte mediální soubory s videi, hudbou a fotografiemi spravované službou Plex Media Server.[CR][CR]Fork doplňku PleXBMC od Hippojaye</description>
         <description lang="de_DE">Durchsuchen und Abspielen von Videos, Musik und Fotos, die vom Plex Media Server verwaltet werden.[CR][CR]Fork von Hippojay&apos;s PleXBMC</description>
         <description lang="en_GB">Browse and play video, music and photo media files managed by Plex Media Server.[CR][CR]Fork of PleXBMC by Hippojay</description>
         <description lang="es_ES">Explorar y reproducir archivos multimedia de vídeo, música y fotos gestionados por Plex Media Server.[CR][CR]Bifurcación de PleXBMC por Hippojay</description>
@@ -56,7 +57,13 @@
         <description lang="fi_FI">Selaa ja toista video-, musiikki- ja kuvamediatiedostoja, joita Plex Media Server hallinnoi.[CR][CR]kehittäjän Hippojay PleXBMC-kehityshaara</description>
         <description lang="it_IT">Sfoglia e riproduci video, musica e foto gestiti da Plex Media Server.[CR][CR]Fork di PleXBMC di Hippojay</description>
         <description lang="pl_PL">Przeglądaj i odtwarzaj pliki multimedialne zarządzane przez Plex Media Server.[CR] [CR] Jest to fork PleXBMC stworzonego przez Hippojay&apos;a</description>
+        <description lang="pt_BR">Navegue e reproduza arquivos de mídia de vídeo, música e foto gerenciados pelo Plex Media Server.[CR][CR]Fork of PleXBMC by Hippojay</description>
+        <description lang="ru_RU">Ищите и смотрите видео, музыку и фото из медиа сервера Plex[CR][CR]Форк PleXBMC автора Hippojay</description>
+        <description lang="sv_SE">Bläddra bland och spela upp video-, musik- och fotomediefiler som hanteras av Plex Media Server.[CR][CR]Fork av PleXBMC av Hippojay</description>
         <description lang="vi_VN">Duyệt và phát các tập tin đa phương tiện video, nhạc và ảnh do Plex Media Server quản lý.[CR][CR]Fork of PleXBMC by Hippojay</description>
+        <description lang="zh_CN">浏览和播放由 Plex Media Server 管理的视频、音乐和照片媒体文件。[CR][CR]Hippojay 的 PleXBMC 的分叉</description>
+        <disclaimer lang="bs_BA">Composite NIJE službeni Plex dodatak i Plex ga ne podržava niti odobrava.</disclaimer>
+        <disclaimer lang="cs_CZ">Composite není oficiální doplněk Plexu a Plex ho nepodporuje ani neschvaluje.</disclaimer>
         <disclaimer lang="de_DE">Composite ist KEIN offizielles Plex-Addon und wird von Plex weder unterstützt noch gebilligt.</disclaimer>
         <disclaimer lang="en_GB">Composite is NOT an official Plex add-on and is not supported or endorsed by Plex.</disclaimer>
         <disclaimer lang="es_ES">Composite NO es un add-on oficial de Plex y no está apoyado ni respaldado por Plex.</disclaimer>
@@ -64,6 +71,10 @@
         <disclaimer lang="fi_FI">Composite ei ole virallinen Plex-lisäosa, eikä Plex tue tai suosittele sen käyttöä.</disclaimer>
         <disclaimer lang="it_IT">Composite NON è un add-on ufficiale di Plex e non è supportato o approvato da Plex.</disclaimer>
         <disclaimer lang="pl_PL">Composite NIE jest oficjalnym dodatkiem do programu Plex, nie jest wspierany ani zatwierdzany przez firmę Plex.</disclaimer>
+        <disclaimer lang="pt_BR">Composite NÃO é um addon oficial do Plex e não é suportado ou endossado pelo Plex.</disclaimer>
+        <disclaimer lang="ru_RU">Composite НЕ является официальным дополнением Plex и не поддерживается и не одобряется Plex.</disclaimer>
+        <disclaimer lang="sv_SE">Composite är INTE ett officiellt Plex-tillägg och stöds eller godkänns inte av Plex.</disclaimer>
         <disclaimer lang="vi_VN">Composite KHÔNG phải là một tiện ích chính thức của Plex và không được Plex hỗ trợ hoặc xác nhận.</disclaimer>
+        <disclaimer lang="zh_CN">Composite 不是 Plex 的官方插件，不受 Plex 支持或认可。</disclaimer>
     </extension>
 </addon>

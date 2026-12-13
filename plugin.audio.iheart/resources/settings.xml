@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32008">
+        <setting id="email" type="text" label="32001" default="" />
+        <setting id="password" type="text" label="32002" option="hidden" default="" />
+        <setting id="logout" type="action" label="32003" action="RunPlugin(plugin://plugin.audio.iheart/?action=logout)" />
+    </category>
+    <category label="32000">
+        <setting id="home_city" type="text" label="32006" default="" enable="false" />
+        <setting id="choose_city" type="action" label="32009" action="RunPlugin(plugin://plugin.audio.iheart/?action=choose_city)" />
+        <setting id="home_market" type="text" default="" visible="false" />
+        <setting id="use_hls" type="bool" label="32004" default="false" />
+        <setting id="now_playing" type="bool" label="32005" default="true" />
+        <setting id="artist_fanart" type="bool" label="32137" default="true" enable="eq(-1,true)" />
+        <setting id="episode_order" type="enum" label="32146" lvalues="32147|32148" default="0" />
+        <setting id="debug_log" type="bool" label="32007" default="false" />
+    </category>
+    <category label="32010">
+        <setting id="lyrics_delay" type="slider" label="32135" default="0" range="-10,0.5,10" option="float" />
+        <setting id="lyricsbutton" type="action" label="32136" action="RunScript(plugin.audio.iheart,lyricsbutton)" enable="System.HasAddon(script.module.lyricsview)" />
+    </category>
+    <category label="32020">
+        <setting id="iptv.enabled" type="bool" label="32021" default="true" />
+        <setting id="iptv_source" type="enum" label="32022" lvalues="32023|32024|32025" default="0" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.audio.iheart/iptv/channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.audio.iheart/iptv/epg" visible="false" />
+        <setting id="iptv.refresh" type="action" label="32026" action="RunScript(service.iptv.manager,refresh)" enable="System.HasAddon(service.iptv.manager)" />
+    </category>
+</settings>

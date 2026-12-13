@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.audio.iheart" name="iHeartRadio" version="2026.12.8" provider-name="Breezyslasher">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1"/>
+        <import addon="script.module.requests" version="2.31.0"/>
+        <import addon="script.module.lyricsview" version="2026.12.6"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="default.py">
+        <provides>audio</provides>
+    </extension>
+    <extension point="xbmc.service" library="service.py"/>
+    <!-- Run as a script by Lyrics View (RunScript) for this add-on's stations,
+         and by the settings' Lyrics-button entry. xbmc.python.library rather
+         than xbmc.python.lyrics, so it is not offered as a lyrics add-on. -->
+    <extension point="xbmc.python.library" library="default.py"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Live radio and podcasts from iHeartRadio</summary>
+        <description lang="en_GB">Listen to thousands of live radio stations from across the US, by city or genre, and iHeartRadio's podcasts. Sign in with your iHeartRadio account for your followed stations and podcasts.[CR][CR]Unofficial: not made or supported by iHeartMedia.</description>
+        <disclaimer lang="en_GB">US service. Streams include the stations' own ads.</disclaimer>
+        <platform>all</platform>
+        <language>en</language>
+        <license>GPL-2.0-or-later</license>
+        <source>https://github.com/Breezyslasher/Kodi-Addons/tree/main/plugin.audio.iheart</source>
+        <website>https://www.iheart.com</website>
+        <news>2026.12.8
+- Kodi starts the background service the standard way
+- Release notes shortened; ready for Kodi's official repository
+
+2026.12.7 - Rebuilt for current Kodi
+- Rebuilt on the API iheart.com uses (the old 0.1.1 add-on is Python 2 only).
+- Live radio near you, by city or genre; recommended stations; podcasts by
+  category; search.
+- Sign in for My Stations and My Podcasts; follow and unfollow from any list.
+- Now playing: the song on air with album art, and the artist's photo
+  behind the player (setting).
+- Choose your city by ZIP code or by state and city.
+- Podcast episodes newest or oldest first.
+- IPTV Manager: your stations as Kodi radio channels, with each station's
+  song line-up in the guide.
+- Lyrics of the song on air in Lyrics View (the player's Lyrics button).
+- New icon and fanart.
+        </news>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

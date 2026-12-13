@@ -35,3 +35,7 @@ msgstr "Radio"
 msgctxt "#32005"
 msgid "Unable to view this program"
 msgstr "Impossibile visualizzare questo programma"
+
+msgctxt "#32006"
+msgid "Senato - Channel {}"
+msgstr "Senato - Canale {}"

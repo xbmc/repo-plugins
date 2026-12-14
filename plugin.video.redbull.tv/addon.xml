@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.redbull.tv" name="Red Bull TV" version="2026.12.8" provider-name="piejanssens, Breezyslasher">
+  <requires>
+    <import addon="script.module.dateutil" version="2.8.0"/>
+    <import addon="script.module.routing" version="0.2.0"/>
+    <import addon="inputstream.adaptive" version="20.0.0"/>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="resources/lib/addon_entry.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Watch Red Bull TV, live and on demand.</summary>
+    <description lang="en_GB">Red Bull TV gives you front-row access to live events, the best inaction sports, new music and entertainment, and thrilling videos from world adventurers.</description>
+    <disclaimer lang="en_GB">This add-on is not endorsed by Red Bull GmbH and is provided 'as is' without any warranty of any kind.</disclaimer>
+    <summary lang="nl_NL">Bekijk Red Bull TV, live en op aanvraag.</summary>
+    <description lang="nl_NL">Red Bull TV geeft je toegang vanop de eerste rij voor live evenementen, de beste actie sporten, muziek en entertainment, en spannende videos van avonturiers.</description>
+    <disclaimer lang="nl_NL">Deze add-on wordt niet herkend door Red Bull GmbH en wordt zonder enige garantie van welke aard dan ook aangeboden.</disclaimer>
+    <license>GPL-2.0-only</license>
+    <forum>https://forum.kodi.tv/showthread.php?tid=355054</forum>
+    <website>https://www.redbull.tv/en</website>
+    <platform>all</platform>
+    <source>https://github.com/Breezyslasher/Kodi-Addons</source>
+    <assets>
+      <icon>resources/media/icon.png</icon>
+      <fanart>resources/media/fanart.jpg</fanart>
+      <screenshot>resources/media/screenshot01.jpg</screenshot>
+      <screenshot>resources/media/screenshot02.jpg</screenshot>
+      <screenshot>resources/media/screenshot03.jpg</screenshot>
+      <screenshot>resources/media/screenshot04.jpg</screenshot>
+    </assets>
+    <news>
+2026.12.8
+- Release notes shortened; ready for Kodi's official repository
+
+2026.12.3 - Fixes
+- Signing in or out takes effect straight away (no Kodi restart).
+- Kodi's TV guide has all nine 24/7 channels.
+- Searches with a slash in them (AC/DC) work.
+- Menus that fail to load no longer leave Kodi waiting.
+
+2026.11.30 - Working again on Kodi 20 and 21
+- Fixed the logging and profile-path calls that stopped every playback.
+- Live TV: all nine 24/7 channels. Shows, Films and Calendar menus.
+- Search shows every kind of result (Videos, Films, Shows, Events).
+- Sign in with your Red Bull account (email code, or phone / QR code; no
+  password in Kodi): My List, Continue watching, resume, progress saved
+  to your account.
+- Event status in lists (LIVE, or UPCOMING with the start time); episode,
+  season and year details; Next page for long lists.
+
+v3.2.2
+- Fix EPG loading
+- Support for Python 3.9
+- Allow installing IPTV Manager from the add-on settings
+    </news>
+    <reuselanguageinvoker>true</reuselanguageinvoker>
+  </extension>
+</addon>

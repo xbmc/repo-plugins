@@ -1,0 +1,147 @@
+# Kodi Media Center language file
+# Addon Name: Japanese Animated Film Classics
+# Addon id: plugin.video.jafc
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Play films with English subtitles when there are (else the Japanese original)"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Next page..."
+msgstr ""
+
+msgctxt "#32101"
+msgid "All films"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Films with sound"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Silent films"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Genres"
+msgstr ""
+
+msgctxt "#32105"
+msgid "Characters"
+msgstr ""
+
+msgctxt "#32106"
+msgid "Types of motion"
+msgstr ""
+
+msgctxt "#32107"
+msgid "Techniques"
+msgstr ""
+
+msgctxt "#32108"
+msgid "Experts' choice"
+msgstr ""
+
+msgctxt "#32109"
+msgid "Search..."
+msgstr ""
+
+msgctxt "#32110"
+msgid "Search the films"
+msgstr ""
+
+msgctxt "#32111"
+msgid "No films found for \"%s\""
+msgstr ""
+
+msgctxt "#32112"
+msgid "Couldn't reach the film archive. Try again later."
+msgstr ""
+
+msgctxt "#32113"
+msgid "Play with English subtitles"
+msgstr ""
+
+msgctxt "#32114"
+msgid "Play the Japanese original"
+msgstr ""
+
+msgctxt "#32115"
+msgid "Why it was chosen:"
+msgstr ""
+
+msgctxt "#32116"
+msgid "This film has no English-subtitled version; playing the original"
+msgstr ""
+
+msgctxt "#32117"
+msgid "This film has only the English-subtitled version"
+msgstr ""
+
+msgctxt "#32118"
+msgid "Sound"
+msgstr ""
+
+msgctxt "#32119"
+msgid "Silent"
+msgstr ""
+
+msgctxt "#32120"
+msgid "English subtitles"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Every film in the collection, oldest first."
+msgstr ""
+
+msgctxt "#32122"
+msgid "The films with a soundtrack (talkies)."
+msgstr ""
+
+msgctxt "#32123"
+msgid "The silent films."
+msgstr ""
+
+msgctxt "#32124"
+msgid "Fables, musicals, period dramas, sports and more."
+msgstr ""
+
+msgctxt "#32125"
+msgid "Films by who is in them: dogs, monkeys, raccoon dogs, people..."
+msgstr ""
+
+msgctxt "#32126"
+msgid "Films by what the characters do: run, dance, fly, fight with swords..."
+msgstr ""
+
+msgctxt "#32127"
+msgid "Films by how they were animated: cutout, chiyogami, silhouette, cel, puppet."
+msgstr ""
+
+msgctxt "#32128"
+msgid "Critics, curators and animators each pick three films and say why."
+msgstr ""
+
+msgctxt "#32129"
+msgid "Search titles, directors and descriptions."
+msgstr ""
+
+msgctxt "#32130"
+msgid "%s's choice"
+msgstr ""
+
+msgctxt "#32131"
+msgid "Intertitles:"
+msgstr ""

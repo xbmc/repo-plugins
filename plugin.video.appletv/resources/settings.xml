@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32000">
+        <setting id="account_status" type="action" label="32001" action="RunPlugin(plugin://plugin.video.appletv/?action=sign_in)" />
+        <setting id="subscription_status" type="action" label="32057" action="RunPlugin(plugin://plugin.video.appletv/?action=subscription)" />
+        <setting id="sign_out" type="action" label="32015" action="RunPlugin(plugin://plugin.video.appletv/?action=sign_out)" />
+    </category>
+    <category label="32002">
+        <setting id="storefront" type="text" label="32003" default="143441" />
+        <setting id="locale" type="text" label="32004" default="en-US" />
+    </category>
+    <category label="32110">
+        <setting label="32007" type="lsep" />
+        <setting id="max_height" type="number" label="32041" default="540" />
+        <setting id="live_max_height" type="number" label="32085" default="1080" />
+        <setting id="sdr_only" type="bool" label="32043" default="true" />
+        <setting id="avc_only" type="bool" label="32044" default="true" />
+        <setting id="autoplay_next" type="bool" label="32115" default="true" />
+        <setting id="apple_auto_resume" type="bool" label="32116" default="true" />
+        <setting id="apple_skip_preroll" type="bool" label="32117" default="true" />
+    </category>
+    <category label="32111">
+        <setting id="external_subs" type="bool" label="32100" default="true" />
+        <setting id="all_subs" type="bool" label="32101" default="true" />
+        <setting id="subtitle_delay" type="text" label="32102" default="" />
+    </category>
+    <category label="32112">
+        <setting id="itunes_library_combined" type="bool" label="32106" default="false" />
+        <setting id="search_appletv_only" type="bool" label="32080" default="true" />
+        <setting id="hide_watchlist_in_continue" type="bool" label="32086" default="true" />
+    </category>
+    <category label="32005">
+        <setting id="oauth_widget_key" type="text" label="32006" default="" />
+        <setting id="manifest_url_override" type="text" label="32009" default="" />
+        <setting id="media_user_token" type="text" label="32008" option="hidden" default="" />
+        <setting id="developer_token" type="text" label="32083" option="hidden" default="" />
+        <setting id="account_email" type="text" label="32109" option="hidden" default="" />
+    </category>
+</settings>

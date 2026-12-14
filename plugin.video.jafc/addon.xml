@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.jafc" name="Japanese Animated Film Classics" version="2026.12.7" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Early Japanese animation, restored by the National Film Archive of Japan</summary>
+		<description lang="en_GB">64 Japanese animated films from 1917 to 1941, digitally restored by the National Film Archive of Japan: the oldest surviving Japanese animation, fables, musicals, period dramas, and cutout, silhouette and cel animation by Yasuji Murata, Noburo Ofuji, Sanae Yamamoto, Shigeji Ogino, Mitsuyo Seo, Kenzo Masaoka, Junichi Kouchi and others.
+
+Browse them all, the films with sound or the silent ones, by genre, by character, by type of motion or by technique, or by the picks of critics, curators and animators. Films play in HD with English subtitles where the archive has them. No account needed.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with the National Film Archive of Japan.</disclaimer>
+		<language>en ja</language>
+		<platform>all</platform>
+		<license>MIT</license>
+		<website>https://animation.filmarchives.jp/en/</website>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>icon.png</icon>
+			<fanart>fanart.jpg</fanart>
+		</assets>
+		<news>
+2026.12.7 - Working again on Kodi 19 and later
+- Version 1.1.0 (fraser, 2019, from the Kodi repository) is Python 2 only
+  and no longer installs.
+- Reads the archive's own data (the JSON its site answers with), so
+  films show their Japanese title, year, director, studio, length, story,
+  the archive's notes and, for some, the English intertitles.
+- Every film plays again: each film's own player page names its video
+  (one film's video has a different name), in HD as plain HLS, so no
+  InputStream add-on is needed. Films start in a second or two: the add-on
+  hands Kodi the best quality straight away.
+- English subtitles where the archive has them (a setting), and the
+  Japanese original from the context menu.
+- All films, films with sound, silent films, genres, characters, types of
+  motion, techniques, experts' choice (with each expert's reasons) and
+  search.
+		</news>
+	</extension>
+</addon>

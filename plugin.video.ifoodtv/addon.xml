@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.ifoodtv" name="iFood.tv" version="2026.12.8" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.0.0"/>
+		<import addon="script.module.skipbuttons" version="1.0.2"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Free recipe and cooking videos from iFood.tv (unofficial)</summary>
+		<description lang="en_GB">Browse and play iFood.tv's free cooking catalogue: Home, Top Youtubers, Movies &amp; Shows, Dish, Fun With Food, Ingredients, Cuisine, Healthy, Method, Speciality and Taste, with search and My List. Videos are plain MP4 or HLS; no DRM module is needed.
+
+No account or sign-up -- the service has none. iFood.tv runs on Future Today's platform (the same one as Fawesome); this add-on uses its undocumented website API and may need updating when the site changes.
+
+Known gaps: the service is ad-supported and its web player requests ads separately from the video (client-side VMAP). This add-on plays the programme stream only and does not insert those ads. It is US-centric; the catalogue may differ or be unavailable elsewhere.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with or endorsed by Future Today Inc. iFood.tv is a trademark of Future Today Inc.</disclaimer>
+		<language>en</language>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>2026.12.8
+- Release notes shortened; ready for Kodi's official repository
+
+2026.12.3 - Popular, More like this, trailers
+- Popular in the main menu: the most watched titles.
+- More like this in a title's context menu (the website's "You may also
+  like" row).
+- Play trailer in the context menu, and as Kodi's trailer, where a title
+  has one.
+- The website's overlays in the label: COMING with the date, LEAVING SOON,
+  NEW. A title that is coming soon says when, instead of failing.
+- Portrait posters, genre, mood tags and cast.
+- A title with only a Widevine stream plays the way the website plays it.
+- Subtitles with accents show correctly (they were decoded as Latin-1).
+- Subtitles in several languages download together, so titles start
+  sooner.
+- Needs Skip Buttons 1.0.2 (the paused countdown fix).
+
+2026.11.22 (.1) - Faster start for episodes
+- Next episode no longer delays the start of an episode: it is looked up
+  after playback has begun, and only from the episode's own season on (long
+  shows used to page through every season first).
+		</news>
+	</extension>
+</addon>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.riahtv" name="Riah TV" version="1.0.0" provider-name="Riah Studio LLC">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="addon.py">
+        <provides>video</provides>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Free 24/7 classic comedy channel</summary>
+        <description lang="en_GB">Riah TV is a free channel that plays classic comedy around the clock: Charlie Chaplin, Buster Keaton, Harold Lloyd, classic cartoons and comedy shorts, with hosts and bumpers made by Riah Studio. Open the add-on, pick Riah TV (live) and you join whatever is on now. The second line shows the current title from the channel's published guide.</description>
+        <disclaimer lang="en_GB">Everything on Riah TV is in the US public domain, openly licensed, or made by Riah Studio. Availability of the stream is not guaranteed. This add-on is made by Riah Studio LLC and is not affiliated with Team Kodi.</disclaimer>
+        <platform>all</platform>
+        <language>en</language>
+        <license>MIT</license>
+        <website>https://riahstudio.github.io/riah-tv/</website>
+        <email>hello@riahstudio.com</email>
+        <source>https://github.com/RiahStudio/riah-tv-kodi</source>
+        <news>v1.0.0 (2026-12-09)
+- First release: live channel and what's on now</news>
+        <assets>
+            <icon>resources/icon.png</icon>
+        </assets>
+    </extension>
+</addon>

@@ -42,8 +42,8 @@ class TimeSync(threading.Thread):
         self._user_agent = user_agent
         self.samples = deque(maxlen=utils.TIMESYNC_WINDOW)  # type: deque
         self.offset_ms = 0.0
-        self.rtt_ms = None
-        self.ping_ms = None
+        self.rtt_ms: Optional[float] = None
+        self.ping_ms: Optional[float] = None
         self._greedy_remaining = utils.TIMESYNC_GREEDY_COUNT
         self._stop_event = threading.Event()
         self._kick_event = threading.Event()

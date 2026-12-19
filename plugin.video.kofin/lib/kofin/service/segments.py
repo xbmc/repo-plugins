@@ -304,8 +304,12 @@ class SegmentEngine:
         if item.get("Type") not in ("Movie", "Episode"):
             return
         segments_enabled = settings.get_bool("mediaSegmentsEnabled")
+        # The first file of a multi-part episode ends before the episode
+        # does (service/player.py, PartsPlay).
         play_next = (
-            settings.get_bool("playNextEnabled") and item.get("Type") == "Episode"
+            settings.get_bool("playNextEnabled")
+            and item.get("Type") == "Episode"
+            and not item.get("Parts")
         )
         if not segments_enabled and not play_next:
             return
@@ -381,6 +385,7 @@ class SegmentEngine:
         if (
             item.get("Type") == "Episode"
             and item.get("SeriesId")
+            and not item.get("Parts")
             and settings.get_bool("playNextEnabled")
             and not state.is_offline()  # adjacency is a server lookup
         ):

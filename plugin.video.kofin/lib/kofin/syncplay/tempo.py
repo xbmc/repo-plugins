@@ -387,6 +387,13 @@ class KodiTempo:
         return bool(xbmc.getCondVisibility("Player.TempoEnabled"))
 
 
+def _playback_of(claim: "Claim") -> tuple[Optional[str], Optional[str]]:
+    """What one playback of an item is: its play session and, for kofin's
+    own claim, the playback the service took it up as. A play again of a
+    stream keeps its play session."""
+    return claim.get("PlaySessionId"), claim.get("Playback")
+
+
 def _player_active(playerid: int) -> Optional[bool]:
     """True or False when Kodi answered; None when it could not be asked."""
     active = kodirpc.active_players()
@@ -473,8 +480,8 @@ class PulseScheduler:
         # The playing item's limits once it is armed.
         self.profile: Optional[Profile] = None
         self.actuator: Optional[KodiTempo] = None
-        # PlaySessionId the scheduler is armed for.
-        self._session_id: Optional[str] = None
+        # The playback the scheduler is armed for (``_playback_of``).
+        self._session_id: Optional[tuple[Optional[str], Optional[str]]] = None
         self._window: list[float] = []
         # The running pulse: its remaining writes.
         self._pulse: Optional[dict[str, Any]] = None
@@ -523,14 +530,14 @@ class PulseScheduler:
         if not claim or not self._session_active():
             return None
 
-        if claim.get("PlaySessionId") != self._session_id:
+        if _playback_of(claim) != self._session_id:
             self._arm(claim)
 
         return claim
 
     def _arm(self, claim: "Claim") -> None:
         """Bind to the playing item, or note that it has no fine sync."""
-        self._session_id = claim.get("PlaySessionId")
+        self._session_id = _playback_of(claim)
         self._window = []
         self._pulse = None
         self._awaiting = None

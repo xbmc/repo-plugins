@@ -464,7 +464,17 @@ class Library(threading.Thread):
         # back until it has stopped (apply_userdata): item id -> the newest
         # entry and when the item was first seen no longer playing.
         self._held_userdata: dict[str, tuple[dict, Optional[float]]] = {}
+        # Every playlist owed (an enumeration, a request), the ones a
+        # catch-up owes a look at, and the ones the websocket named
+        # (playlists_pass).
         self._playlists_due = False
+        self._playlists_check = False
+        self._playlists_named: set[str] = set()
+        # The Etag at which each subscribed playlist's downloads were last
+        # reconciled (check_playlists).
+        self._subscription_etags: dict[str, str] = {}
+        # Whether this tick's pass waited for its change to settle (apply).
+        self._pass_settling = False
         # When kofin last published to the catalogue, and when the work now
         # pending was first seen (PASS_SETTLE).
         self._published_at = 0.0
@@ -673,7 +683,13 @@ class Library(threading.Thread):
         library being rebuilt, and what is done with nothing pending.
         """
         waiting = self._waiting_out_failure()
-        if self._playlists_due or self._bar().attended or self.store.local_pending():
+        if (
+            self._playlists_due
+            or self._playlists_check
+            or self._playlists_named
+            or self._bar().attended
+            or self.store.local_pending()
+        ):
             return None
         if not waiting and (
             self._repair
@@ -826,6 +842,9 @@ class Library(threading.Thread):
                 )
                 self.full_sync(stale)
             self.catch_up()
+            # The change feed carries no playlist: the playlists are
+            # looked at after every catch-up instead.
+            self._playlists_check = True
             # A retention overrun (catch_up) owes the complete listing now.
             self._catchup_due = (
                 0.0 if self._full_due else time.monotonic() + CATCHUP_INTERVAL
@@ -1385,6 +1404,45 @@ class Library(threading.Thread):
                 return found
         return None
 
+    def _crediting_library(
+        self,
+        artist_id: str,
+        selected: Collection[str],
+        supported: dict[str, dict[str, Any]],
+    ) -> Optional[str]:
+        """The first selected music library with an album or a song that
+        credits the artist, or None.
+
+        Jellyfin files an artist it made from tags under no library folder:
+        its ancestors name none, and a query by ``Ids`` returns it whatever
+        ``ParentId`` says. A library lists the artist while something in it
+        credits the artist, and ``ArtistIds`` asks exactly that.
+        """
+        for library in sorted(selected):
+            view = supported.get(library)
+            if view is None or "MusicArtist" not in collection_kinds(view):
+                continue
+            if self._stop_event.is_set():
+                raise InterruptedError("item placement stopped")
+            rows = self.api.items(
+                {
+                    "userId": self.api.user_id,
+                    "ParentId": library,
+                    "Recursive": True,
+                    "ArtistIds": artist_id,
+                    "IncludeItemTypes": "MusicAlbum,Audio",
+                    "Limit": 1,
+                    "EnableImages": False,
+                    "EnableUserData": False,
+                    "EnableTotalRecordCount": False,
+                }
+            ).get("Items")
+            if not isinstance(rows, list):
+                raise ValueError("incomplete artist placement")
+            if rows:
+                return library
+        return None
+
     def _resolve(
         self,
         ids: Iterable[str],
@@ -1416,6 +1474,8 @@ class Library(threading.Thread):
             library = self._library_of(
                 item, selected, hint.library_ids if hint is not None else None
             )
+            if library is None and kind == "MusicArtist":
+                library = self._crediting_library(item["Id"], selected, supported)
             if library is None:
                 continue
             view = supported.get(library)
@@ -1716,6 +1776,15 @@ class Library(threading.Thread):
             self.drop_libraries([i for i in data.get("Id", "").split(",") if i])
             return
         if command == "removed":
+            playlists = self._followed_playlists(
+                [i for i in data if self.store.entry(i) is None]
+            )
+            if playlists:
+                # The playlists stage asks the server for each.
+                self._playlists_named.update(playlists)
+                data = [i for i in data if i not in playlists]
+                if not data:
+                    return
             removed = list(data) + self._orphaned(data)
             self.store.invalidate(self._removed_collection_members(removed))
             self.store.publish([], removed=removed)
@@ -1725,8 +1794,13 @@ class Library(threading.Thread):
             return
         if command == "changed":
             known = [i for i in data if self.store.entry(i) is not None]
-            if len(known) < len(data):
-                # A new item: its library is the catch-up's to decide.
+            placed = set(known)
+            unknown = [i for i in data if i not in placed]
+            playlists = self._followed_playlists(unknown)
+            self._playlists_named.update(playlists)
+            if any(i not in playlists for i in unknown):
+                # A new item: its library is the catch-up's to decide, and a
+                # new playlist the playlists check after it finds.
                 self._catchup_due = 0
             if known:
                 selected = settings.get_list("librarySelection")
@@ -1879,6 +1953,7 @@ class Library(threading.Thread):
         return self.store.pending_signature() == self._failed_with
 
     def apply(self, native: Native) -> None:
+        self._pass_settling = False
         pending = self.store.has_pending()
         if not pending:
             self._pending_since = None
@@ -1887,6 +1962,7 @@ class Library(threading.Thread):
                 # the failure; the pass that succeeds clears it.
                 self._failure = self._repeated = None
         elif not self._repair and self._settling():
+            self._pass_settling = True
             return
         if (pending or self._repair) and self._waiting_out_failure():
             return
@@ -1943,34 +2019,132 @@ class Library(threading.Thread):
             self._settings_due = time.monotonic() + SETTINGS_RETRY
             native.restore_settings()
 
+    def _followed_playlists(self, ids: Collection[str]) -> set[str]:
+        """Which of ``ids`` name a playlist this Kodi follows: one it holds a
+        file of, or one whose downloads it is subscribed to."""
+        if not ids:
+            return set()
+        from kofin.downloads import subscriptions
+
+        followed = api_playlists.kept()
+        followed.update(subscriptions.subscribed(subscriptions.PLAYLIST_SETTING))
+        return {i for i in ids if i in followed}
+
     def playlists_pass(self) -> None:
-        """Rewrite the managed playlist files after an enumeration or a
-        request, once the pass has filed the rows they point at."""
-        if not self._playlists_due:
+        """Bring the playlist files and the downloads of the subscribed
+        playlists to the server once the pass has filed the rows they point
+        at: every playlist after an enumeration or a request, the playlists
+        a catch-up finds moved, and the ones the websocket named, which a
+        broad pass that fails leaves to be written on their own."""
+        if self._pass_settling:
             return
-        self._playlists_due = False
+        if self._playlists_due:
+            # Every playlist covers what a check or the websocket owes.
+            self._playlists_due = self._playlists_check = False
+            if self.reconcile_playlists():
+                self._playlists_named.clear()
+        elif self._playlists_check:
+            self._playlists_check = False
+            if self.check_playlists():
+                self._playlists_named.clear()
+        elif self._playlists_named:
+            named, self._playlists_named = self._playlists_named, set()
+            self.follow_playlists(named)
+
+    def reconcile_playlists(self) -> bool:
+        """Every playlist and every download subscription. False when the
+        files were not reconciled."""
         try:
             stats = api_playlists.reconcile(self.api, self.store)
         except Exception:
-            LOG.exception("playlists not reconciled; next enumeration retries")
+            LOG.exception("playlists not reconciled; the next catch-up retries")
+            stats = {}
+            done = False
         else:
             if stats is None:
                 # Owed until the settings can say which way the switch is.
                 self._playlists_due = True
-                return
-            if stats:
-                LOG.debug("playlists reconciled: %s", stats)
+                return False
+            done = True
+        if stats:
+            LOG.debug("playlists reconciled: %s", stats)
         self.reconcile_subscriptions()
+        return done
+
+    def check_playlists(self) -> bool:
+        """The playlists a catch-up finds moved, from one listing: the file of
+        every playlist whose Etag no longer holds (api_playlists.reconcile),
+        and the downloads of every subscribed playlist whose Etag moved since
+        they were last reconciled. False when the playlists were not listed
+        or their files not reconciled."""
+        from kofin.downloads import subscriptions
+
+        # While the switch cannot be read the files wait for the next
+        # catch-up, which looks again.
+        files = api_playlists.wanted()
+        subscribed = subscriptions.subscribed(subscriptions.PLAYLIST_SETTING)
+        for dropped in set(self._subscription_etags) - set(subscribed):
+            del self._subscription_etags[dropped]
+        if not files and not subscribed:
+            return True
+        try:
+            listed = self.api.playlists()
+        except Exception:
+            LOG.exception("playlists not listed; the next catch-up retries")
+            return False
+        done = True
+        if files:
+            try:
+                stats = api_playlists.reconcile(self.api, self.store, listed=listed)
+            except Exception:
+                LOG.exception("playlists not reconciled; the next catch-up retries")
+                done = False
+            else:
+                if stats and (stats.get("written") or stats.get("pruned")):
+                    LOG.debug("playlists reconciled: %s", stats)
+        etags = {
+            str(playlist["Id"]): str(playlist.get("Etag") or "")
+            for playlist in listed
+            if playlist.get("Id")
+        }
+        for playlist_id in subscribed:
+            etag = etags.get(playlist_id)
+            if etag is None or (
+                etag and self._subscription_etags.get(playlist_id) == etag
+            ):
+                continue
+            if subscriptions.reconcile_playlist_direct(self.api, playlist_id):
+                self._subscription_etags[playlist_id] = etag
+        return done
+
+    def follow_playlists(self, named: Collection[str]) -> None:
+        """The playlists the websocket named: each written, or removed when
+        the server answers 404 for it, and its downloads reconciled. A file
+        not written now waits for the next catch-up, which looks again."""
+        for playlist_id in sorted(named):
+            try:
+                api_playlists.apply(self.api, self.store, playlist_id)
+            except Exception:
+                LOG.exception(
+                    "playlist %s not written; the next catch-up looks again",
+                    playlist_id,
+                )
+                continue
+            self.reconcile_subscriptions(playlist_id)
 
     def reconcile_subscriptions(self, playlist_id: str = "") -> None:
         """Bring the music-library and playlist download subscriptions to the
-        server's listing: one playlist's when a request names it, every
-        subscription's after a complete enumeration and when the viewer
-        subscribes."""
+        server's listing: one playlist's when a request or the websocket
+        names it, every subscription's after a complete enumeration and when
+        the viewer subscribes."""
         from kofin.downloads import subscriptions
 
         try:
             if playlist_id:
+                # The viewer may have dropped the subscription and taken it
+                # again since its Etag was remembered: the next check
+                # reconciles it whatever this reconcile comes to.
+                self._subscription_etags.pop(playlist_id, None)
                 subscriptions.reconcile_playlist_direct(self.api, playlist_id)
             else:
                 subscriptions.reconcile_music_libraries(self.api)

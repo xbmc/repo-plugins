@@ -11,6 +11,7 @@ import re
 from typing import TYPE_CHECKING, Any, Optional
 from collections.abc import Iterable
 
+from kofin.core.http import HttpError
 from kofin.core.log import Logger
 from kofin.sync import dynamic, kofindb, playlists, private
 from . import paths
@@ -182,10 +183,12 @@ def reconcile(
     store: Store,
     music_root: Optional[str] = None,
     video_root: Optional[str] = None,
+    listed: Optional[list[dict[str, Any]]] = None,
 ) -> Optional[dict[str, int]]:
-    """Every server playlist of the enabled sides, written and pruned; a
-    side with no synced library left loses its files and states, and with
-    the switch off both sides do. None while the switch cannot be read."""
+    """Every server playlist of the enabled sides, written and pruned, from
+    ``listed`` when the caller has the server's listing; a side with no
+    synced library left loses its files and states, and with the switch off
+    both sides do. None while the switch cannot be read."""
     nodes = wanted()
     if nodes is None:
         return None
@@ -209,6 +212,7 @@ def reconcile(
             music_root=music_root,
             video_root=video_root,
             resolver=Resolver(store),
+            listed=listed,
         )
 
 
@@ -219,8 +223,9 @@ def apply(
     music_root: Optional[str] = None,
     video_root: Optional[str] = None,
 ) -> Optional[bool]:
-    """One server playlist, written or pruned; None while the switch cannot
-    be read."""
+    """One server playlist, written or pruned, its file removed when the
+    server answers 404 for it (deleted, or no longer the user's to see);
+    None while the switch cannot be read."""
     nodes = wanted()
     if nodes is None:
         return None
@@ -229,7 +234,18 @@ def apply(
     kinds = enabled_kinds()
     if not kinds:
         return False
-    item = api.item(playlist_id)
+    try:
+        item = api.item(playlist_id)
+    except HttpError as error:
+        if error.status != 404:
+            raise
+        with private.Database() as db:
+            return playlists.forget(
+                kofindb.JellyfinDatabase(db.cursor),
+                playlist_id,
+                music_root=music_root,
+                video_root=video_root,
+            )
     if not isinstance(item, dict) or not item.get("Id"):
         return False
     with private.Database() as db:
@@ -242,6 +258,14 @@ def apply(
             video_root=video_root,
             resolver=Resolver(store),
         )
+
+
+def kept() -> set[str]:
+    """The ids of the playlists this Kodi holds a file of."""
+    with private.Database() as db:
+        return {
+            row[0] for row in kofindb.JellyfinDatabase(db.cursor).get_playlist_states()
+        }
 
 
 def owed() -> bool:

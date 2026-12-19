@@ -11,6 +11,7 @@ from typing import Any
 from collections.abc import Iterable
 
 from kofin.core import ipc, settings
+from kofin.core.http import HttpError
 from kofin.core.log import Logger
 from kofin.core.api import paged
 from kofin.downloads import store
@@ -190,10 +191,12 @@ def release(owner_id: str) -> None:
         )
 
 
-def reconcile_playlist_direct(api: Any, playlist_id: str) -> None:
-    """Reconcile one subscribed playlist from the server's listing."""
+def reconcile_playlist_direct(api: Any, playlist_id: str) -> bool:
+    """Reconcile one subscribed playlist from the server's listing. False
+    when the server could not be read; a playlist nobody subscribed to, or
+    one the server answers 404 for, has nothing to reconcile."""
     if playlist_id not in subscribed(PLAYLIST_SETTING):
-        return
+        return True
     from kofin.sync import playlists
 
     try:
@@ -205,8 +208,15 @@ def reconcile_playlist_direct(api: Any, playlist_id: str) -> None:
                 playlists._audio_ids(items),
                 str(playlist.get("Name") or ""),
             )
+    except HttpError as error:
+        if error.status != 404:
+            LOG.exception("playlist subscription failed for %s", playlist_id)
+            return False
+        LOG.debug("subscribed playlist %s is gone from the server", playlist_id)
     except Exception:
         LOG.exception("playlist subscription failed for %s", playlist_id)
+        return False
+    return True
 
 
 def reconcile_playlists_direct(api: Any) -> None:

@@ -11,6 +11,7 @@ import os
 import time
 import uuid
 from typing import Any, Callable, Optional, TypeVar
+from urllib.parse import unquote
 
 import xbmcgui
 import xbmcvfs
@@ -323,9 +324,17 @@ def push_play_item(item: dict[str, Any]) -> None:
         pass
 
 
+# Kodi plays a disc image's title under ``bluray://`` around ``udf://``
+# around the image's URL, each path the URL-encoded host of the next.
+DISC_SCHEMES = ("bluray://", "udf://")
+
+
 def _file_of(path: str) -> str:
     """A playing path without the protocol options after ``|``, which a
-    resolved URL can carry and Kodi may or may not report back with it."""
+    resolved URL can carry and Kodi may or may not report back with it, and
+    the image's own URL for a disc image's title."""
+    while path.startswith(DISC_SCHEMES):
+        path = unquote(path.split("://", 1)[1].split("/", 1)[0])
     return path.split("|", 1)[0]
 
 
@@ -381,6 +390,21 @@ def claim_play_item_of(item_id: str) -> Optional[dict[str, Any]]:
         if newest is None:
             newest = item
     return newest
+
+
+def is_play_item_queued(path: str, item_id: str = "") -> bool:
+    """Whether an entry waits for the file ``path``, or for ``item_id`` when
+    one is given: what claim_play_item or claim_play_item_of would take,
+    left in place."""
+    for entry_path in _queue_files():
+        item = _read_entry(entry_path)
+        if item is None:
+            continue
+        if _file_of(str(item.get("Path") or "")) == _file_of(path):
+            return True
+        if item_id and item.get("Id") == item_id:
+            return True
+    return False
 
 
 def _expire_play_items() -> None:

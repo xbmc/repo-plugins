@@ -1,15 +1,18 @@
 """Playback reporting for kofin's own plays.
 
 The player owns its progress ticker (10s cadence), so the service loop does no
-playback polling. Foreign playback (anything not in the play queue) is ignored.
+playback polling. Foreign playback (anything not in the play queue, nor a
+stream of kofin's own played again) is ignored.
 """
 
 from __future__ import annotations
 
+import copy
 import queue
 import threading
 from contextlib import AbstractContextManager
 import time
+import uuid
 from typing import TYPE_CHECKING, Any, Callable
 
 import xbmc
@@ -139,6 +142,130 @@ def name_live_stream(data: JsonDict, item: JsonDict) -> None:
         data["LiveStreamId"] = item["LiveStreamId"]
 
 
+# How many quarter seconds the start of a multi-part item's next file waits
+# for Kodi to close the file that ended.
+PARTS_START_POLLS = 20
+
+
+class PartsPlay:
+    """A multi-part movie or episode being played: one item on Kodi's side,
+    whose files the server lists as items of their own. Each is claimed and
+    reported as itself; the finished-watching offers wait for the last, and
+    are about the item."""
+
+    # What the offers read off the item.
+    OWNER_FIELDS = ("Id", "Type", "Name", "CanDelete", "SeriesId")
+
+    def __init__(self, owner: JsonDict, parts: list[JsonDict]) -> None:
+        self.owner = owner
+        self.parts = parts
+        # The part playing: -1 for the item's own file.
+        self.at = -1
+
+    @classmethod
+    def of(cls, claim: JsonDict) -> PartsPlay | None:
+        parts = [
+            part
+            for part in claim.get("Parts") or []
+            if isinstance(part, dict) and part.get("Id")
+        ]
+        if not parts:
+            return None
+        return cls({key: claim.get(key) for key in cls.OWNER_FIELDS}, parts)
+
+    def saved(self) -> JsonDict:
+        """Where the item is, carried on each of its claims, so that the next
+        service generation that adopts a claim goes on with the item."""
+        return {"Owner": self.owner, "Parts": self.parts, "At": self.at}
+
+    @classmethod
+    def restore(cls, saved: Any) -> PartsPlay | None:
+        if not isinstance(saved, dict) or not isinstance(saved.get("Owner"), dict):
+            return None
+        play = cls.of({**saved["Owner"], "Parts": saved.get("Parts")})
+        if play is None:
+            return None
+        try:
+            at = int(saved.get("At", -1))
+        except (TypeError, ValueError):
+            return None
+        if not -1 <= at < len(play.parts):
+            return None
+        play.at = at
+        return play
+
+    def take(self, item_id: str) -> bool:
+        """Whether a play of ``item_id`` goes on with the item: the next
+        part, or the part playing restarted."""
+        ids = [str(part["Id"]) for part in self.parts]
+        if self.at >= 0 and item_id == ids[self.at]:
+            return True
+        if self.at + 1 < len(ids) and item_id == ids[self.at + 1]:
+            self.at += 1
+            return True
+        return False
+
+    def follow(self, claim: JsonDict) -> bool:
+        """Whether a part of the item follows the file ``claim`` played."""
+        if self.at < 0:
+            return bool(claim.get("Id") == self.owner["Id"])
+        return bool(claim.get("PartOf")) and self.at + 1 < len(self.parts)
+
+    def urls(self) -> list[str]:
+        return [str(part.get("Url") or "") for part in self.parts[self.at + 1 :]]
+
+    def finished(self, claim: JsonDict) -> JsonDict:
+        """The item, finished as far as its last part's ``claim`` got."""
+        item = dict(self.owner)
+        item["Runtime"] = claim.get("Runtime")
+        item["CurrentPosition"] = claim.get("CurrentPosition")
+        return item
+
+
+class Replays:
+    """The plays this generation claimed, by the files Kodi named for them
+    and the streams they resolved to, newest last.
+
+    Kodi saves a played item's state into its playlist entry
+    (``CSaveFileState``'s update of the item), resolved stream included, and
+    plays that entry again from the stream without asking the add-on: a
+    Previous, a repeat, the entry picked again. Nothing is queued for such a
+    start, and it is the same play of the same item again."""
+
+    KEPT = 64
+
+    def __init__(self) -> None:
+        self._plays: list[tuple[tuple[str, ...], JsonDict]] = []
+
+    def remember(self, claim: JsonDict, playing: str) -> None:
+        """Keep ``claim`` as it was queued, before the play moves it. A live
+        play's stream is closed with it, so it is not kept."""
+        if claim.get("LiveStreamId") or claim.get("Live"):
+            return
+        files = tuple(file for file in (playing, str(claim.get("Path") or "")) if file)
+        plays = []
+        for kept, play in self._plays:
+            # A name the new play shares (a song's listed URL) is the new
+            # play's now; a stream of the older one's own is still the older.
+            kept = tuple(
+                file
+                for file in kept
+                if not any(state.same_file(file, other) for other in files)
+            )
+            if kept:
+                plays.append((kept, play))
+        self._plays = plays
+        self._plays.append((files, copy.deepcopy(claim)))
+        del self._plays[: -self.KEPT]
+
+    def replay(self, playing: str) -> JsonDict | None:
+        """A fresh copy of the play of ``playing``, or None."""
+        for files, play in reversed(self._plays):
+            if any(state.same_file(playing, file) for file in files):
+                return copy.deepcopy(play)
+        return None
+
+
 class _Reporter(threading.Thread):
     """One FIFO worker for every server-bound playback report.
 
@@ -194,6 +321,8 @@ class Player(xbmc.Player):
         self._modal = modal
         self.api = api
         self._item: JsonDict | None = None
+        # The file Kodi named when the claim was taken.
+        self._file = ""
         # The claimed playback's end, and the playback that ended last: its
         # item, when, and its end (playback_end).
         self._end = PlaybackEnd({})
@@ -210,10 +339,14 @@ class Player(xbmc.Player):
         # The auto-next one-shot: the item id whose trigger crossing already
         # fired, latched before the lookup so a failed resolve never retries.
         self._auto_next_latch = ""
+        # The multi-part item being played, from its first file's claim:
+        # what it is, its other parts, and the part playing (-1 the first).
+        self._parts: PartsPlay | None = None
         self._late_subs: latesubs.LateSubtitles | None = None
         self._reporter = _Reporter()
         self._reporter.start()
         self._last_live_sweep = 0.0
+        self._replays = Replays()
         # Raised by stop_threads, and every Kodi callback is ignored from then
         # on. Kodi calls a Player until the object is freed, and a stopped
         # generation outlives its run (Service.onNotification says why).
@@ -274,11 +407,55 @@ class Player(xbmc.Player):
         except RuntimeError:
             return None
 
-    def _take_up(self, claim: JsonDict) -> None:
-        """Make ``claim`` the playback reported on."""
+    def _take_up(self, claim: JsonDict, playing: str) -> None:
+        """Make ``claim``, taken while Kodi played ``playing``, the playback
+        reported on. ``Playback`` names this playback for what follows it
+        (late subtitles, SyncPlay's tempo): a play again of a stream keeps
+        the play's ``PlaySessionId``, which the stream's URL carries and the
+        server pings and closes a transcode by. An adopted claim keeps its
+        own."""
+        claim.setdefault("Playback", uuid.uuid4().hex)
         with self._lock:
             self._item = claim
+            self._file = playing
             self._end = PlaybackEnd(claim)
+
+    def _playing_file(self) -> str:
+        """The file Kodi is playing, or "" when it plays nothing. Kodi logs
+        an error for the file when nothing plays, so that is asked first."""
+        try:
+            return str(self.getPlayingFile()) if self.isPlaying() else ""
+        except RuntimeError:
+            return ""
+
+    def _claim_playing(self) -> str:
+        """The file Kodi is playing when it is the one the claim was taken
+        for, else "".
+
+        Kodi queues a player callback for the thread that made the Player
+        and delivers it when that thread next waits, by when Kodi may be
+        playing something else. A player reports nothing playing before it
+        calls back a stop, an end or an error, so one delivered while the
+        claim's file plays is an earlier playback's: a song's that gave way
+        to the one claimed, say."""
+        with self._lock:
+            claimed = self._file if self._item is not None else ""
+        if not claimed:
+            return ""
+        playing = self._playing_file()
+        return playing if playing and state.same_file(playing, claimed) else ""
+
+    def _started_again(self) -> bool:
+        """Whether a start is of the playback already claimed: Kodi plays the
+        claim's file and no other play of it is queued. A start delivered
+        late finds the next playback under way and claims it, and that
+        playback's own start follows. A play of the same file resolved
+        again (a download played twice) queues an entry of its own."""
+        playing = self._claim_playing()
+        if not playing:
+            return False
+        queued = path_item_id(playing) if playing.startswith(PLUGIN_URL) else None
+        return not state.is_play_item_queued(playing, queued or "")
 
     # -- lyrics ---------------------------------------------------------------
 
@@ -338,19 +515,23 @@ class Player(xbmc.Player):
         # must wait for a SyncPlay group is paused at its first instant, not
         # seconds later when the claim and round trip complete.
         self._syncplay_event("on_playback_started")
+        if self._started_again():
+            LOG.debug("start of %s again: the claim stands", self._item_id())
+            return
         self.finalize()  # a previous kofin play that never got its stop event
         # After finalize only because that is what releases the previous
         # song's lyrics — it is a no-op on the normal path, where the last
         # playback stopped cleanly. See start_lyrics.
         self.start_lyrics()
-        claimed = self._claim()
+        claimed, playing = self._claim()
         if claimed is None:
             return
         # From the player: a pause made before the claim existed (a SyncPlay
         # hold pauses before _claim, whose wait runs the callback) found no
         # item to mark.
         claimed["Paused"] = bool(xbmc.getCondVisibility("Player.Paused"))
-        self._take_up(claimed)
+        self._follow_parts(claimed)
+        self._take_up(claimed, playing)
         state.set_playing_id(claimed["Id"])
         self._publish_streams(claimed)
         LOG.debug("--> play %s (%s)", claimed["Id"], claimed["PlayMethod"])
@@ -407,19 +588,34 @@ class Player(xbmc.Player):
         if self._stopped:
             return
         self._syncplay_event("on_stopped")
-        self._finish()
+        if not self._for_an_earlier_playback("stop"):
+            self._finish(ended=False)
 
     def onPlayBackEnded(self) -> None:
         if self._stopped:
             return
         self._syncplay_event("on_ended")
-        self._finish()
+        if not self._for_an_earlier_playback("end"):
+            self._finish(ended=True)
 
     def onPlayBackError(self) -> None:
         if self._stopped:
             return
         self._syncplay_event("on_error")
-        self.finalize()
+        if not self._for_an_earlier_playback("error"):
+            self.finalize()
+
+    def _for_an_earlier_playback(self, event: str) -> bool:
+        """Whether a stop, an end or an error is of a playback before the
+        claimed one, which Kodi is still playing (_claim_playing)."""
+        if not self._claim_playing():
+            return False
+        LOG.debug("%s of an earlier playback: %s plays on", event, self._item_id())
+        return True
+
+    def _item_id(self) -> str:
+        item = self.current_item()
+        return str(item.get("Id") or "") if item is not None else ""
 
     # -- reporting -----------------------------------------------------------
 
@@ -454,9 +650,10 @@ class Player(xbmc.Player):
         except Exception:  # pragma: no cover - never break the ticker
             LOG.exception("auto-next trigger failed for %s", item_id)
 
-    def _finish(self) -> None:
-        """A playback the viewer ended: report the stop, then make any
-        finished-watching offer against what was playing.
+    def _finish(self, ended: bool) -> None:
+        """A playback that stopped (``ended`` False) or reached its end:
+        report the stop, then make any finished-watching offer against what
+        was playing.
 
         ``finalize`` clears ``_item``, so the item is captured first. Only the
         stop/end callbacks come through here — ``finalize``'s other caller
@@ -465,12 +662,74 @@ class Player(xbmc.Player):
         """
         item = self.current_item()
         self.finalize()
-        if item is not None:
-            if not self.offer_delete(item):
-                # Never two stacked dialogs about one just-finished item:
-                # the local-remove offer stands down when the server-delete
-                # prompt ran.
-                self.offer_remove_download(item)
+        if item is None:
+            return
+        parts = self._parts
+        if parts is not None and parts.follow(item):
+            # A file of a multi-part item with more to play: the item is not
+            # over, and Kodi plays the next part from its queue, or this
+            # starts it.
+            if ended and not item.get("PartsQueued") and parts.at < 0:
+                self._play_parts(parts.urls())
+            return
+        if parts is not None and item.get("PartOf"):
+            item = parts.finished(item)
+        if not self.offer_delete(item):
+            # Never two stacked dialogs about one just-finished item:
+            # the local-remove offer stands down when the server-delete
+            # prompt ran.
+            self.offer_remove_download(item)
+
+    def _follow_parts(self, claim: JsonDict) -> None:
+        """Carry a multi-part item across its files. The first file's claim
+        names the parts after it (plugin/play.py); a claim of the next one,
+        or of the part playing again (a stream-menu restart), goes on with
+        the item, and any other play ends it."""
+        item_id = str(claim.get("Id") or "")
+        parts = self._parts
+        if parts is not None and parts.take(item_id):
+            claim["PartOf"] = parts.owner["Id"]
+        else:
+            parts = self._parts = PartsPlay.of(claim)
+        if parts is not None:
+            claim["PartsPlay"] = parts.saved()
+
+    def _play_parts(self, urls: list[str]) -> None:
+        """Start the parts the first file's play could not queue, once
+        Kodi has let that play go: as a queue of their own, so that each
+        part after them follows by itself."""
+        if self._syncplay_group_active:
+            # The group's queue says what plays next.
+            return
+        spawn_once(None, self._start_parts, "kofin-parts-start", urls)
+
+    def _start_parts(self, urls: list[str]) -> None:
+        # A generation that has stopped starts nothing: Kodi is quitting, or
+        # the add-on is going.
+        monitor = xbmc.Monitor()
+        for _ in range(PARTS_START_POLLS):
+            if self._stopped or monitor.abortRequested():
+                return
+            if not self.isPlaying():
+                break
+            if monitor.waitForAbort(0.25):
+                return
+        else:
+            LOG.debug("parts not started: something else plays")
+            return
+        if self._stopped:
+            return
+        playlist = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+        playlist.clear()
+        for url in urls:
+            playlist.add(url)
+        started = kodirpc.call(
+            "Player.Open", {"item": {"playlistid": xbmc.PLAYLIST_VIDEO, "position": 0}}
+        )
+        if started is None or started is kodirpc.FAILED:
+            LOG.warning("the next part was not started: Kodi refused Player.Open")
+        else:
+            LOG.debug("started %d more part(s)", len(urls))
 
     def finalize(self) -> None:
         """Report the stop and release all playback state."""
@@ -487,6 +746,7 @@ class Player(xbmc.Player):
         with self._lock:
             item = self._item
             self._item = None
+            self._file = ""
         if item is None:
             return
         LOG.debug("<-- stop %s", item["Id"])
@@ -651,7 +911,8 @@ class Player(xbmc.Player):
             return
         claim["CurrentPosition"] = position
         claim["Paused"] = bool(xbmc.getCondVisibility("Player.Paused"))
-        self._take_up(claim)
+        self._parts = PartsPlay.restore(claim.get("PartsPlay"))
+        self._take_up(claim, playing)
         state.set_playing_id(claim["Id"])
         self._publish_streams(claim)
         LOG.debug("--> adopted %s (%s)", claim["Id"], claim.get("PlayMethod"))
@@ -884,8 +1145,9 @@ class Player(xbmc.Player):
     def _notify(self, message: str, level: str = toast.INFO) -> None:
         toast.show(message, level, time_ms=3000)
 
-    def _claim(self) -> JsonDict | None:
-        """The claim for the playback that just started, or None.
+    def _claim(self) -> tuple[JsonDict | None, str]:
+        """The claim for the playback that just started, or None, and the
+        file Kodi named for it.
 
         Runs inside onPlayBackStarted, i.e. on the service's own thread
         (Kodi delivers Python player and monitor callbacks on the thread
@@ -898,6 +1160,7 @@ class Player(xbmc.Player):
         outcome = "timed out"
         kind = "none"
         claimed: JsonDict | None = None
+        current_file = ""
         while waited < CLAIM_TIMEOUT_SECONDS:
             try:
                 current_file = self.getPlayingFile()
@@ -919,6 +1182,7 @@ class Player(xbmc.Player):
                         claimed = state.claim_play_item_of(queued)
                 if claimed is not None:
                     outcome = "claimed"
+                    self._replays.remember(claimed, current_file)
                     break
                 if (
                     kind != "video"
@@ -927,7 +1191,13 @@ class Player(xbmc.Player):
                 ):
                     waited += 0.25
                     continue
-                # A file is playing but nothing is queued: foreign playback.
+                # A file is playing but nothing is queued: a stream of an
+                # earlier play started again (Replays), or foreign playback.
+                claimed = self._replays.replay(current_file)
+                if claimed is not None:
+                    claimed["CurrentPosition"] = self._time_now() or 0.0
+                    outcome = "replayed"
+                    break
                 outcome = "foreign" if kind == "video" else "backfill missed"
                 break
             if monitor.waitForAbort(0.5):
@@ -935,7 +1205,7 @@ class Player(xbmc.Player):
                 break
             waited += 0.5
         LOG.debug("claim %s after %.2fs (%s)", outcome, waited, kind)
-        return claimed
+        return claimed, current_file
 
     def _set_paused(self, paused: bool) -> None:
         if self._item is None:

@@ -747,37 +747,54 @@ class Readback:
         if not self.by_row("MusicArtist", library) or not key.isascii():
             return self.scope("MusicArtist", library).get(key)
         if (library, key) not in self._artists:
-            rows = self._paged(
-                KINDS["MusicArtist"],
-                {
-                    "properties": properties(
-                        "MusicArtist", self.features, minimal=True
-                    ),
-                    "albumartistsonly": False,
-                    "filter": {
-                        "and": [
-                            self._path_filter(
-                                paths.library_dir(self.key, library, "music")
-                            ),
-                            {
-                                "field": "artist",
-                                "operator": "is",
-                                "value": (name or "").strip(" \t\n\r\v\f"),
-                            },
-                        ]
-                    },
-                },
-            )
-            named = [
-                row
-                for row in rows
-                if artist_key(row.get("artist") or row.get("label")) == key
-            ]
+            named = self.named_artists(library, name)
             if not named:
                 return self.scope("MusicArtist", library).get(key)
             # Two artists of one name: as in the listing, neither is claimed.
             self._artists[(library, key)] = named[0] if len(named) == 1 else None
         return self._artists[(library, key)]
+
+    def named_artists(self, library: str, name: Optional[str]) -> list[dict[str, Any]]:
+        """The library's artist rows of a name, asked for by the name alone:
+        a row whose name differs from it in case outside ASCII is not among
+        them."""
+        key = artist_key(name)
+        rows = self._paged(
+            KINDS["MusicArtist"],
+            {
+                "properties": properties("MusicArtist", self.features, minimal=True),
+                "albumartistsonly": False,
+                "filter": {
+                    "and": [
+                        self._path_filter(
+                            paths.library_dir(self.key, library, "music")
+                        ),
+                        {
+                            "field": "artist",
+                            "operator": "is",
+                            "value": (name or "").strip(" \t\n\r\v\f"),
+                        },
+                    ]
+                },
+            },
+        )
+        return [
+            row
+            for row in rows
+            if artist_key(row.get("artist") or row.get("label")) == key
+        ]
+
+    def directory_artists(self, library: str, folder: str) -> list[dict[str, Any]]:
+        """The artist rows of one music directory's songs: Kodi's path rule
+        for artists reads the songs' own artists, not their album artists."""
+        return self._paged(
+            KINDS["MusicArtist"],
+            {
+                "properties": properties("MusicArtist", self.features, minimal=True),
+                "albumartistsonly": False,
+                "filter": self._path_filter(paths.music_dir(self.key, library, folder)),
+            },
+        )
 
     def album_folders(self, albumid: int) -> set[tuple[str, str]]:
         """The (library, directory) pairs of every song of ours Kodi files

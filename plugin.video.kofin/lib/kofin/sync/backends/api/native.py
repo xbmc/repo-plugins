@@ -28,7 +28,7 @@ from . import capabilities, metadata, paths, progress, removal
 from .kinds import MUSIC_FIRST, ORDER, rpc, rpc_batch
 from .musicpass import MusicPass
 from .patch import PRELOAD_ALL_MAPPINGS, Applier
-from .readback import Readback
+from .readback import Readback, artist_key
 from .records import PayloadWindow, Record
 from .store import Entry, PendingWork, Placements, Store
 
@@ -1218,6 +1218,7 @@ class Native:
         self._scan_music(planned, upserts, errors, failed, fresh=True)
         self._scan_music(planned, upserts, errors, failed, fresh=False)
         self._finish_music(planned, entries, errors, failed)
+        self.join_artists(upserts, entries)
         early = (
             [
                 kind
@@ -1328,6 +1329,112 @@ class Native:
         self.store.invalidate(joined)
         for item_id, record in joined.items():
             pending[item_id] = (record.generation, "upsert", {})
+
+    def join_artists(self, upserts: dict[str, Record], entries: Placements) -> None:
+        """Put into the pass every artist settled without a row that an album
+        of the pass credits, once Kodi lists a row of its name.
+
+        An artist is settled without a row while no live album credits it or
+        while Kodi has no row of its name (Applier.rowless), and its payload
+        moves with neither: an album comes to credit it when the album is
+        published, and Kodi makes the row from the tags of the songs it
+        scans. So the albums of the pass, the pending ones and those whose
+        directory its scans listed, bring it back. It is pending before any
+        of them is acknowledged, so a pass stopped in between still owes it.
+        """
+        albums: dict[str, set[str]] = {}
+        for record in upserts.values():
+            if record.kind == "MusicAlbum":
+                albums.setdefault(record.library, set()).add(record.item_id)
+        for library, folder in self.music.rescanned:
+            if folder != "*":
+                albums.setdefault(library, set()).add(folder)
+        # Artist id -> the (library, album) pairs of the pass that credit it,
+        # read from the payloads the applier's own check reads
+        # (MusicPass.credited).
+        credits: dict[str, set[tuple[str, str]]] = {}
+        for library, album_ids in sorted(albums.items()):
+            items = self.music.album_items(library)
+            for album_id in sorted(album_ids):
+                for artist_id in metadata.credited_artists(items.get(album_id) or {}):
+                    if artist_id not in upserts:
+                        credits.setdefault(artist_id, set()).add((library, album_id))
+        if not credits:
+            return
+        entries.preload(credits)
+        # Artist id -> the albums of the pass in its own library that credit it.
+        settled: dict[str, list[str]] = {}
+        for item_id, mapping in self.store.mappings_of(sorted(credits)).items():
+            entry = entries.get(item_id)
+            if mapping.kodi_id is not None or entry is None:
+                continue
+            crediting = sorted(
+                album for library, album in credits[item_id] if library == entry.library
+            )
+            if entry.kind == "MusicArtist" and crediting:
+                settled[item_id] = crediting
+        if not settled:
+            return
+        joined: dict[str, Record] = {}
+        listed: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        records = self.store.records(
+            kind="MusicArtist", item_ids=sorted(settled), payloads=False
+        )
+        for record in self.payloads.walk(records.values()):
+            try:
+                found = self._lists_artist(record, settled[record.item_id], listed)
+            except InterruptedError:
+                raise
+            except Exception as error:
+                # The applier asks again, and keeps the artist pending if
+                # Kodi still cannot answer.
+                LOG.debug("artist %s not looked up: %s", record.item_id, error)
+                found = True
+            if found:
+                joined[record.item_id] = record
+        if not joined:
+            return
+        LOG.debug(
+            "%d artist(s) settled without a row have one now: %s",
+            len(joined),
+            ", ".join(sorted(joined)[:20]),
+        )
+        self.store.invalidate(joined)
+        upserts.update(joined)
+        # The applier looks each up by its name too.
+        self._look_up({i: (r.kind, r.library) for i, r in upserts.items()})
+
+    def _lists_artist(
+        self,
+        record: Record,
+        albums: list[str],
+        listed: dict[tuple[str, str], list[dict[str, Any]]],
+    ) -> bool:
+        """Whether Kodi holds exactly one artist row of the record's name,
+        found without a listing of the library: a miss is the usual answer
+        here, and Readback.artist lists the library's artists on one. The
+        name filter matches the name in any ASCII case; a name outside ASCII
+        that it misses is looked for among the artists of the songs of the
+        crediting ``albums``, compared casefolded, and ``listed`` keeps each
+        album's for the pass's other artists."""
+        name = record.item.get("Name")
+        rows = self.readback.named_artists(record.library, name)
+        key = artist_key(name)
+        # The name itself, not its key: casefolding takes some names outside
+        # ASCII into it (Straße to strasse), which the filter still misses.
+        if not rows and not (name or "").isascii():
+            for album in albums:
+                if (record.library, album) not in listed:
+                    listed[(record.library, album)] = self.readback.directory_artists(
+                        record.library, album
+                    )
+            rows = [
+                row
+                for album in albums
+                for row in listed[(record.library, album)]
+                if artist_key(row.get("artist") or row.get("label")) == key
+            ]
+        return len({row.get("artistid") for row in rows}) == 1
 
     def _plan_music(
         self,

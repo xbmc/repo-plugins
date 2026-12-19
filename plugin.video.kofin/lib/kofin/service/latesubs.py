@@ -36,6 +36,8 @@ DEADLINE_SECONDS = 300.0
 
 # Between attempts.
 POLL_SECONDS = 8.0
+# How long ``stop`` waits for an attachment already under way.
+STOP_WAIT_SECONDS = 5.0
 
 
 def fetchable_of(item: JsonDict) -> dict[int, streams.Attachment]:
@@ -108,6 +110,9 @@ class LateSubtitles:
         self._deferred = deferred
         self._requested = requested
         self._cancel = threading.Event()
+        # Held from the check that the playback is still this one to the end
+        # of the attachment, and taken by ``stop``.
+        self._attaching = threading.Lock()
         self._thread: Optional[threading.Thread] = None
 
     def start(self) -> None:
@@ -116,7 +121,14 @@ class LateSubtitles:
         self._thread.start()
 
     def stop(self) -> None:
+        """Abandon the chase, and wait out an attachment already under way:
+        the player stops the chase before it takes up the next playback, so
+        nothing lands on that one."""
         self._cancel.set()
+        if self._attaching.acquire(timeout=STOP_WAIT_SECONDS):
+            self._attaching.release()
+        else:
+            LOG.warning("a late subtitle is still being attached")
 
     # -- the chase -------------------------------------------------------------
 
@@ -149,19 +161,28 @@ class LateSubtitles:
     def _attach(self, attachment: streams.Attachment, path: str) -> None:
         """Hand the file to the running playback, if it is still that one.
 
-        The session check is what keeps a slow fetch from landing on whatever
+        The claim check is what keeps a slow fetch from landing on whatever
         is playing by the time it finishes — the stream menu's restart makes
-        exactly that race, replacing the playback while this thread waits.
+        exactly that race, replacing the playback while this thread waits,
+        and a play again of the stream is a new claim of the same session.
         """
+        with self._attaching:
+            self._attach_to(attachment, path)
+
+    def _attach_to(self, attachment: streams.Attachment, path: str) -> None:
         if self._cancel.is_set():
             return
         live = self._player.current_item()
-        if live is None or live.get("PlaySessionId") != self._item.get("PlaySessionId"):
+        if live is not self._item:
             LOG.debug(
                 "subtitle %s arrived after its playback ended", attachment.stream_index
             )
             return
 
+        # Each call into Kodi asks again: a stop that gave up waiting
+        # (STOP_WAIT_SECONDS) may have let the next playback be taken up.
+        if self._cancel.is_set():
+            return
         self._player.setSubtitles(path)
         # Kodi appends it to the subtitle list, and on a transcode that list is
         # exactly the attached one — nothing is demuxed — so recording it in
@@ -176,8 +197,15 @@ class LateSubtitles:
             len(attached) - 1,
         )
         # Republished before anything is selected, so the stream menu marks
-        # and switches the right row against the list this just extended.
+        # and switches the right row against the list this just extended;
+        # and published while the playback is still this one even when the
+        # chase was stopped meanwhile (the viewer picking another track stops
+        # it on the same playback), since the track is on it now.
+        if self._player.current_item() is not live:
+            return
         self._player.republish_streams(live)
+        if self._cancel.is_set():
+            return
         if not self._requested:
             # Landed the way it would have landed on time.
             self._player.apply_default_tracks()

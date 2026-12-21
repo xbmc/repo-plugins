@@ -1,0 +1,154 @@
+# Kodi Media Center language file
+# Addon Name: Friendly TV
+# Addon id: plugin.video.frndlytv
+# Addon Provider: Breezyslasher
+msgid ""
+msgstr ""
+"Project-Id-Version: Kodi Addons\n"
+"Report-Msgid-Bugs-To: https://github.com/Breezyslasher/Kodi-Addons\n"
+"Language-Team: English (United Kingdom)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30010"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Email address"
+msgstr ""
+
+msgctxt "#30012"
+msgid "The email address you sign in to Friendly TV with."
+msgstr ""
+
+msgctxt "#30013"
+msgid "Password"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Stored in Kodi's settings on this device and sent only to Friendly TV."
+msgstr ""
+
+msgctxt "#30015"
+msgid "Sign in"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Sign in with the email address and password above, or be prompted for them."
+msgstr ""
+
+msgctxt "#30017"
+msgid "Sign out"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Forget this device's session. Your saved password is cleared too."
+msgstr ""
+
+msgctxt "#30020"
+msgid "Integration"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Listings"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Fetch full descriptions and cast"
+msgstr ""
+
+msgctxt "#30032"
+msgid "Friendly TV sends no synopsis or cast with a listing, only on each title's own page. Fetching them fills in Kodi's Information dialog, at one request per title."
+msgstr ""
+
+msgctxt "#30033"
+msgid "Titles to fetch per listing"
+msgstr ""
+
+msgctxt "#30034"
+msgid "A cap on how many titles in one listing are looked up. Higher is more complete and slower to open."
+msgstr ""
+
+msgctxt "#30021"
+msgid "Install IPTV Manager"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Publish channels to IPTV Manager"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Offer the Friendly TV lineup and guide to Kodi's TV section as a PVR source."
+msgstr ""
+
+msgctxt "#30024"
+msgid "IPTV Manager settings"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Channels endpoint"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Guide endpoint"
+msgstr ""
+
+msgctxt "#30040"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Video quality"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Friendly TV's own ceiling is 720p at about 2.3 Mbit/s, so \"Best available\" asks InputStream Adaptive for the top rung and holds it. \"Let InputStream Adaptive decide\" hands the choice back to its own adaptive chooser, which starts from a bandwidth guess taken off the manifest download and can settle low."
+msgstr ""
+
+msgctxt "#30043"
+msgid "Best available"
+msgstr ""
+
+msgctxt "#30044"
+msgid "Up to 720p"
+msgstr ""
+
+msgctxt "#30045"
+msgid "Up to 480p"
+msgstr ""
+
+msgctxt "#30046"
+msgid "Let InputStream Adaptive decide"
+msgstr ""
+
+msgctxt "#30047"
+msgid "Ask before each video"
+msgstr ""
+
+msgctxt "#30048"
+msgid "Report what you watch to Friendly TV"
+msgstr ""
+
+msgctxt "#30049"
+msgid "Send player state and position during playback, as Friendly TV's own apps do. Without it a title watched in Kodi never reaches Continue Watching and never remembers where you left off, because that row is written by whatever is playing. It also sends the device and account context the web player sends."
+msgstr ""
+
+msgctxt "#30035"
+msgid "Show titles that need an add-on subscription"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Friendly TV sells extra channels on top of the base plan, and lists their titles alongside the rest. Off, they are left out of listings. A card says nothing about this -- only the title's own page does -- so this can only hide the ones whose page was fetched, which means it depends on \"Fetch full descriptions and cast\" and its cap."
+msgstr ""
+
+msgctxt "#30050"
+msgid "Play the next episode automatically"
+msgstr ""
+
+msgctxt "#30051"
+msgid "When something finishes, play whatever Friendly TV says comes after it. Only for on-demand titles, and only when playback reaches the end -- stopping it yourself stops there."
+msgstr ""

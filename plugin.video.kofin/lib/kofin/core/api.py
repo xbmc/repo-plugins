@@ -648,6 +648,13 @@ class Api:
         """User-scoped special features (extras) of a movie/series/season."""
         return self._get_list("/Items/%s/SpecialFeatures" % item_id, self._as_user())
 
+    def additional_parts(self, item_id: str) -> JsonDict:
+        """The files after the first of a multi-part movie or episode, each
+        an item of its own, in play order. ``PartCount`` on the item counts
+        them with the first; ``item_id`` is the version that plays, whose
+        parts are its own."""
+        return self.get("/Videos/%s/AdditionalParts" % item_id, self._as_user())
+
     def adjacent_episodes(self, series_id: str, item_id: str) -> JsonDict:
         """The episode window around ``item_id`` (next-episode resolution).
 

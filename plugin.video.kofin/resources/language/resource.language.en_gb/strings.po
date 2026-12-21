@@ -203,6 +203,7 @@ msgctxt "#30079"
 msgid "Who's watching shortlist"
 msgstr ""
 
+#. Quotes the shortlist's "All" row in double quotes: use its translation, word for word.
 msgctxt "#30080"
 msgid "Choose which server users the addon's Who's watching? entry offers. \"All\" offers everyone. With nothing selected the entry is hidden and anyone already on the session is removed."
 msgstr ""
@@ -1633,6 +1634,7 @@ msgctxt "#30793"
 msgid "Smart"
 msgstr ""
 
+#. Quotes the "Use Jellyfin's default tracks" setting in double quotes: use its translation, word for word.
 msgctxt "#30794"
 msgid "Not applied here: \"Use Jellyfin's default tracks\" is off"
 msgstr ""
@@ -1736,7 +1738,8 @@ msgstr ""
 # 30817 — the shortlist's first row. Not #30030's "All": that one labels a
 # browse node ("all movies"), and the languages that decline the word render
 # the two differently — French wants "Tout" there and "Tous" for a list of
-# people. #30080 quotes this label verbatim, which pocheck.py enforces.
+# people.
+#. "Who's watching shortlist" help quotes this label: translate the two together.
 msgctxt "#30817"
 msgid "All"
 msgstr ""
@@ -1782,7 +1785,7 @@ msgctxt "#30825"
 msgid "Find servers on local network"
 msgstr ""
 
-# Quotes #30052 verbatim -- pocheck.py holds the pair.
+#. Quotes the "Server address" label in double quotes: use its translation, word for word.
 msgctxt "#30826"
 msgid "Looks for Jellyfin servers on this network and lists the ones that answer. The one you choose is filled into \"Server address\"."
 msgstr ""

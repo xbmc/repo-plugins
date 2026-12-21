@@ -10,7 +10,8 @@ import os
 import threading
 import time
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any, Optional, cast
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import xbmc
@@ -23,6 +24,7 @@ from kofin.core.http import Abandoned, JellyfinError
 from kofin.core.log import Logger
 from kofin.core.settings import Credentials
 from kofin.core.urls import (
+    BASE_URL,
     PARAM_AUDIO_INDEX,
     PARAM_BITRATE,
     PARAM_BURN_SUBS,
@@ -31,6 +33,7 @@ from kofin.core.urls import (
     PARAM_TRANSCODE,
     PARAM_UNATTENDED,
     STREAM_REQUEST_PARAMS,
+    plugin_url,
 )
 from kofin.plugin import listitems, subtitles, versions
 from kofin.plugin.listitems import AUDIO_TYPES
@@ -48,6 +51,9 @@ NATIVE_MEDIA = {
 }
 
 JsonDict = dict[str, Any]
+
+# The types Jellyfin stacks the files of (``-cd1``, ``-disc2``, ``-part3``).
+PART_TYPES = frozenset({"Movie", "Episode"})
 
 MIME_BY_CONTAINER = {
     "mp4": "video/mp4",
@@ -198,12 +204,18 @@ def pick_media_source(
     return sources[0]
 
 
+def is_disc_image(source: JsonDict) -> bool:
+    """Whether the source is a disc image (an ISO), which Kodi plays as a disc."""
+    return source.get("VideoType") == "Iso"
+
+
 def stream_url(
     server: str,
     item: JsonDict,
     source: JsonDict,
     device_id: str,
     play_session_id: str,
+    server_stream: bool = False,
 ) -> tuple[str, str]:
     """(url, play method) for a MediaSource; raises on unplayable.
 
@@ -213,6 +225,10 @@ def stream_url(
     TranscodingInfo (IsVideoDirect/IsAudioDirect), not from this value, so
     reporting a stream copy as DirectStream here buys nothing and costs the
     session-close and drift-correction paths their signal.
+
+    ``server_stream`` is a play that asked for a stream the server makes (the
+    transcode context item, Force transcode or Force remux); only a disc image
+    reads it, since every other source follows PlaybackInfo's answer.
     """
     # A live source never takes the static branch, whatever it claims to
     # support: /stream?static=true of an infinite stream hands Kodi's demuxer
@@ -220,25 +236,21 @@ def stream_url(
     # that plays (AutoOpenLiveStream is in every PlaybackInfo this module
     # makes): an EVENT playlist, which Kodi's own demuxer pauses and seeks.
     live = bool(source.get("IsInfiniteStream")) or item.get("Type") == "TvChannel"
+    # A disc image is handed over whole as `.iso`, whatever PlaybackInfo
+    # answers: Kodi opens a URL with that extension through its disc player
+    # (menus, titles, the Blu-ray layers), and the server serves an image
+    # statically under any extension. Named after its probed container, Kodi
+    # demuxes the raw image as one file; and an image the server could not
+    # probe has no video codec, matches no direct-play profile, and is
+    # answered with a transcode its ffmpeg cannot open.
+    if not live and not server_stream and is_disc_image(source):
+        return _static_url(server, item, source, ".iso", device_id, play_session_id)
     if not live and (
         source.get("SupportsDirectPlay") or source.get("SupportsDirectStream")
     ):
-        kind = "Audio" if item.get("Type") in AUDIO_TYPES else "Videos"
         container = (source.get("Container") or "").split(",")[0]
         suffix = ".%s" % container if container else ""
-        url = (
-            "%s/%s/%s/stream%s?static=true&mediaSourceId=%s&deviceId=%s&playSessionId=%s"
-            % (
-                server,
-                kind,
-                item.get("Id", ""),
-                suffix,
-                source.get("Id", ""),
-                device_id,
-                play_session_id,
-            )
-        )
-        return url, "DirectStream"
+        return _static_url(server, item, source, suffix, device_id, play_session_id)
     transcoding_url = source.get("TranscodingUrl")
     if transcoding_url:
         return server + transcoding_url, "Transcode"
@@ -247,18 +259,45 @@ def stream_url(
     )
 
 
+def _static_url(
+    server: str,
+    item: JsonDict,
+    source: JsonDict,
+    suffix: str,
+    device_id: str,
+    play_session_id: str,
+) -> tuple[str, str]:
+    kind = "Audio" if item.get("Type") in AUDIO_TYPES else "Videos"
+    url = (
+        "%s/%s/%s/stream%s?static=true&mediaSourceId=%s&deviceId=%s&playSessionId=%s"
+        % (
+            server,
+            kind,
+            item.get("Id", ""),
+            suffix,
+            source.get("Id", ""),
+            device_id,
+            play_session_id,
+        )
+    )
+    return url, "DirectStream"
+
+
 def mime_for(source: JsonDict, play_method: str) -> str:
     """The MIME type to hand Kodi for the resolved stream.
 
     A transcode is only HLS when the server says so. The music transcoding
     profile is plain http (``TranscodingSubProtocol: "http"``), and labelling
     that stream as an HLS playlist makes Kodi try to parse the audio as m3u8;
-    it gets the transcoded container's type instead.
+    it gets the transcoded container's type instead. A disc image has none:
+    its probed container is the stream inside the disc, not the image.
     """
     if play_method == "Transcode":
         if (source.get("TranscodingSubProtocol") or "hls").lower() == "hls":
             return HLS_MIME
         container = source.get("TranscodingContainer") or ""
+    elif is_disc_image(source):
+        return ""
     else:
         container = (source.get("Container") or "").split(",")[0]
     return MIME_BY_CONTAINER.get(container.lower(), "")
@@ -389,6 +428,87 @@ def play_state(
             "Request": dict(request_params or {}),
         }
     return play_item
+
+
+def additional_parts(
+    api: Api, item: JsonDict, source_id: str, request: Request
+) -> list[JsonDict]:
+    """The parts after the first of a multi-part movie or episode, in play
+    order: one item each on the server, played and reported as such, as
+    Jellyfin's own clients do. Those of the version that plays.
+
+    None for an unattended play, whose sender queues what it wants played
+    (a remote control's list may name the parts already). A failed listing
+    costs the parts, not the play."""
+    if item.get("Type") not in PART_TYPES:
+        return []
+    try:
+        count = int(item.get("PartCount") or 0)
+    except (TypeError, ValueError):
+        count = 0
+    if count < 2 or request.params.get(PARAM_UNATTENDED) == "1":
+        return []
+    try:
+        listing = api.additional_parts(source_id or item.get("Id", ""))
+    except Abandoned:
+        raise
+    except JellyfinError as error:
+        LOG.warning("parts of %s not listed: %s", item.get("Id"), error)
+        return []
+    return [
+        part
+        for part in listing.get("Items") or []
+        if isinstance(part, dict) and part.get("Id")
+    ]
+
+
+def part_url(part_id: str, request: Request) -> str:
+    """A queued part's play URL: unattended, since nobody chose it, and
+    served as the play that queued it asked (a transcode, its bitrate, a
+    burned subtitle). Track indices stay behind: they are the first file's."""
+    params = {"mode": "play", "id": part_id, PARAM_UNATTENDED: "1"}
+    for key in (PARAM_TRANSCODE, PARAM_BITRATE, PARAM_BURN_SUBS):
+        value = request.params.get(key)
+        if value:
+            params[key] = value
+    return plugin_url(params)
+
+
+def _entry_id(playlist: xbmc.PlayList, position: int) -> str:
+    """The item a kofin URL at ``position`` of the playlist plays, or ''."""
+    if not 0 <= position < playlist.size():
+        return ""
+    # Kodi's PlayList is indexable; its stub is not.
+    path = str(cast(Any, playlist)[position].getPath())
+    if not path.startswith(BASE_URL):
+        return ""
+    return str((parse_qs(urlsplit(path).query).get("id") or [""])[0])
+
+
+def queue_parts(
+    request: Request, item_id: str, parts: list[JsonDict], server: str
+) -> bool:
+    """Queue the parts behind the entry Kodi is resolving, where Kodi plays
+    them next as it plays any queue. True when they are queued: Kodi is
+    resolving the current entry of its video playlist, which it does for a
+    play from a library window, a library widget or a kofin listing. A play
+    outside the playlist (a widget's plugin row, a RunPlugin play) is left to
+    the service, which starts the parts when the first ends.
+
+    Parts already behind the entry are this play's, restarted (the stream
+    menu), and are not queued twice."""
+    playlist = xbmc.PlayList(xbmc.PLAYLIST_VIDEO)
+    position = playlist.getposition()
+    if _entry_id(playlist, position) != item_id:
+        return False
+    if _entry_id(playlist, position + 1) == parts[0]["Id"]:
+        return True
+    for offset, part in enumerate(parts):
+        url = part_url(str(part["Id"]), request)
+        li = listitems.build(part, server, resume_seconds=0)
+        li.setProperty("IsPlayable", "true")
+        playlist.add(url, li, position + 1 + offset)
+    return True
 
 
 def prefetch_segments(
@@ -846,6 +966,7 @@ def play(request: Request) -> None:
             )
             return
 
+        parts = additional_parts(api, item, source_id, request)
         config = deviceprofile.ProfileConfig.from_settings()
         profile = deviceprofile.build(
             config,
@@ -878,7 +999,12 @@ def play(request: Request) -> None:
         opened_live_stream = source.get("LiveStreamId") or ""
         play_session_id = info.get("PlaySessionId", "")
         url, method = stream_url(
-            api.server, item, source, creds.device_id, play_session_id
+            api.server,
+            item,
+            source,
+            creds.device_id,
+            play_session_id,
+            server_stream=transcode or config.force_transcode or config.force_remux,
         )
         is_audio = item.get("Type") in AUDIO_TYPES
         is_live = channel or bool(source.get("IsInfiniteStream"))
@@ -914,7 +1040,13 @@ def play(request: Request) -> None:
         return
 
     try:
-        LOG.debug("play %s via %s%s", item_id, method, " (live)" if is_live else "")
+        LOG.debug(
+            "play %s via %s%s%s",
+            item_id,
+            method,
+            " (live)" if is_live else "",
+            " (disc image)" if method != "Transcode" and is_disc_image(source) else "",
+        )
         # A resume point on the *resolved* item overrides the choice the user made
         # at Kodi's resume prompt: Kodi treats a resolved item that carries one as
         # a resume regardless of the resume:true|false it just passed us, and then
@@ -993,6 +1125,20 @@ def play(request: Request) -> None:
                 request, creds, opened_live_stream, item_id, "stopped after the fetches"
             )
             return
+        if parts:
+            # The rest of the item, played after this file (service/player.py
+            # carries the item across them).
+            play_item["Parts"] = [
+                {"Id": str(part["Id"]), "Url": part_url(str(part["Id"]), request)}
+                for part in parts
+            ]
+            play_item["PartsQueued"] = queue_parts(request, item_id, parts, api.server)
+            LOG.debug(
+                "%d more part(s) of %s %s",
+                len(parts),
+                item_id,
+                "queued" if play_item["PartsQueued"] else "left to the service",
+            )
         state.push_play_item(play_item)
     except Exception:
         # Nothing will play or report what PlaybackInfo opened.

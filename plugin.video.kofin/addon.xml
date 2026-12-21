@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.kofin" name="Kofin" version="1.0.2" provider-name="kontell">
+<addon id="plugin.video.kofin" name="Kofin" version="1.0.3" provider-name="kontell">
   <requires>
     <import addon="xbmc.python" version="3.1.0"/>
     <import addon="script.module.requests" version="2.22.0+matrix.1"/>
@@ -106,13 +106,13 @@
     <description lang="uk_UA">Відтворюйте фільми, серіали та музику із сервера Jellyfin.</description>
     <description lang="zh_CN">播放来自 Jellyfin 服务器的电影、电视剧和音乐。</description>
     <description lang="zh_TW">播放 Jellyfin 伺服器上的電影、影集與音樂。</description>
-    <news>v1.0.2
-- A long sync no longer undoes watched marks changed elsewhere in the meantime.
-- On Kodi 23, Kodi's own "Mark as watched" and "Reset resume position" work in the Kofin add-on.
-- Songs added to an album no longer push other songs of it out of the Kodi library.
-- Quitting Kodi just after SyncPlay starts something no longer takes up to 45 seconds.
-- On Kodi with Python 3.12 or earlier, signing out, switching user or restarting the service no longer leaves Kofin stopped until Kodi restarts.
-- Kodi no longer freezes if an add-on is disabled or updated just as SyncPlay pauses or seeks.</news>
+    <news>v1.0.3
+- Playlists made or changed in Jellyfin reach Kodi without a library update.
+- A video started just as a song ends shows as playing in Jellyfin.
+- Artists whose albums arrive later get their artwork and biography.
+- Blu-ray and DVD ISO files play as discs.
+- Movies split across several files (-disc1, -disc2) play every part in turn.
+- An item played again from Kodi's playlist (Previous, repeat) reports its progress to Jellyfin.</news>
     <assets>
       <icon>resources/media/icon.png</icon>
       <fanart>resources/media/fanart.jpeg</fanart>

@@ -378,8 +378,9 @@ class Applier:
             # An artist no live album credits -- a guest on a track, or one
             # whose albums are outside the selection -- has no row of ours to
             # find by name, and one whose albums have rows but whose name
-            # Kodi spells otherwise has none either. One whose album the
-            # scanner has not filed yet is waiting for its row.
+            # Kodi spells otherwise has none either; either can gain a row
+            # later (Native.join_artists). One whose album the scanner has
+            # not filed yet is waiting for its row.
             if record.item_id not in self.native.music.credited(record.library):
                 return True
             if self.row_for(record) is not None:

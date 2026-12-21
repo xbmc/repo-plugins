@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="30000">
+        <setting id="sign_in" type="action" label="30018" action="RunPlugin(plugin://plugin.audio.applemusic/?action=signin)" />
+        <setting id="sign_out" type="action" label="30019" action="RunPlugin(plugin://plugin.audio.applemusic/?action=signout)" />
+        <setting id="media_user_token" type="text" label="30001" option="hidden" default="" />
+        <setting id="storefront" type="text" label="30002" default="auto" />
+    </category>
+    <category label="30010">
+        <setting id="full_tracks" type="bool" label="30011" default="true" />
+        <setting id="audio_quality" type="enum" label="30014" lvalues="30015|30017" default="0" />
+        <setting id="preview_fallback" type="bool" label="30012" default="true" />
+        <setting id="report_plays" type="bool" label="30013" default="true" />
+        <setting id="lyrics" type="bool" label="30020" default="true" />
+        <setting id="lyrics_button" type="action" label="30022" action="Skin.SetString(LyricScript_Path,script.module.lyricsview)" />
+        <setting id="autoplay" type="bool" label="30021" default="true" />
+    </category>
+    <category label="30023">
+        <!-- IPTV Manager (service.iptv.manager) reads these three settings
+             from every add-on and calls the two URIs for channels and EPG. -->
+        <setting id="iptv.enabled" type="bool" label="30024" default="true" />
+        <setting id="iptv.settings" type="action" label="30025" action="Addon.OpenSettings(service.iptv.manager)" enable="eq(-1,true)" visible="System.HasAddon(service.iptv.manager)" />
+        <setting id="iptv.channels_uri" type="text" label="30026" default="plugin://plugin.audio.applemusic/?action=iptv_channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" label="30027" default="plugin://plugin.audio.applemusic/?action=iptv_epg" visible="false" />
+    </category>
+</settings>

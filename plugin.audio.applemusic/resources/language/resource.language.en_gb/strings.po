@@ -1,0 +1,96 @@
+# Kodi Media Center language file
+# Addon Name: Apple Music
+# Addon id: plugin.audio.applemusic
+# Addon Provider: Breezyslasher
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.audio.applemusic\n"
+"Report-Msgid-Bugs-To: https://github.com/Breezyslasher/Kodi-Addons\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30001"
+msgid "media-user-token (advanced; blank = your sign-in, else the Apple TV addon's)"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Storefront (auto = from your account, else e.g. us, gb)"
+msgstr ""
+
+msgctxt "#30010"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Play full tracks (needs the media-user-token; off = 30-second previews)"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Play the preview when a full track fails"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Report plays to Apple Music (Recently Played, recommendations, Replay)"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Audio quality"
+msgstr ""
+
+msgctxt "#30015"
+msgid "AAC 256 kbps"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Lossless (ALAC) - experimental"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Dolby Atmos - needs E-AC-3 passthrough to an Atmos receiver (else AAC)"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Sign in with Apple ID"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Sign out"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Attach Apple's lyrics to the playing song (synced where available)"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Autoplay similar music when the queue ends"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Use for the player's Lyrics button"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Radio in Kodi's TV guide"
+msgstr ""
+
+msgctxt "#30024"
+msgid "Live radio stations in Kodi's Radio section (needs IPTV Manager and PVR IPTV Simple Client)"
+msgstr ""
+
+msgctxt "#30025"
+msgid "IPTV Manager settings"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Channels URI"
+msgstr ""
+
+msgctxt "#30027"
+msgid "EPG URI"
+msgstr ""

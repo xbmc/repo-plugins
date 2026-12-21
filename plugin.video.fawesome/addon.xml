@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.fawesome" name="Fawesome" version="2026.12.8" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.0.0"/>
+		<import addon="script.module.skipbuttons" version="1.0.2"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Free movies and TV shows from Fawesome (unofficial)</summary>
+		<description lang="en_GB">Browse and play Fawesome's free, on-demand catalogue of movies and TV shows: Home, Collections, Shows, Movies, En Español and Handpicked rows, with search, seasons and episodes, and subtitles where Fawesome has them. Live TV: the free live channels from Fawesome's TV apps, also in Kodi's TV guide through IPTV Manager. No account or sign-up -- Fawesome has none.
+
+Streams are plain HLS played through InputStream Adaptive; no DRM module is needed.
+
+Known gaps: Fawesome is ad-supported and its web player requests ads separately from the video (client-side VMAP). This add-on plays the programme stream only and does not insert those ads. Fawesome is US-centric; its catalogue may differ or be unavailable elsewhere.
+
+This add-on uses Fawesome's undocumented website API and may need updating when the site changes.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with or endorsed by Future Today Inc. Fawesome is a trademark of Future Today Inc.</disclaimer>
+		<language>en</language>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>resources/icon.png</icon>
+			<fanart>resources/fanart.jpg</fanart>
+		</assets>
+		<news>2026.12.8
+- Solid icon (no transparent corners)
+- Release notes shortened; ready for Kodi's official repository
+
+2026.12.3 - Popular, More like this, trailers
+- Popular in the main menu: the most watched titles.
+- More like this in a title's context menu (the website's "You may also
+  like" row).
+- Play trailer in the context menu, and as Kodi's trailer, where a title
+  has one.
+- The website's overlays in the label: COMING with the date, LEAVING SOON,
+  NEW. A title that is coming soon says when, instead of failing.
+- Portrait posters, genre, mood tags and cast.
+- A title with only a Widevine stream plays the way the website plays it.
+- Subtitles with accents show correctly (they were decoded as Latin-1).
+- Subtitles in several languages download together, so titles start
+  sooner.
+- Needs Skip Buttons 1.0.2 (the paused countdown fix).
+
+2026.11.29 - Live TV
+- Live TV: Fawesome's ~190 free live channels (the line-up its TV apps
+  show), by genre, with what is on now.
+- IPTV Manager: the channels and a two-day guide in Kodi's TV guide
+  (install IPTV Manager and PVR IPTV Simple Client; on by default, see the
+  add-on's Live TV settings).
+2026.11.21 (.4) - Faster start for episodes
+- Next episode no longer delays the start of an episode: it is looked up
+  after playback has begun, and only from the episode's own season on (long
+  shows used to page through every season first).
+		</news>
+	</extension>
+</addon>

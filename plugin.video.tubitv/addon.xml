@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.tubitv" name="TubiTV" version="2026.12.13" provider-name="Lunatixz, Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.0"/>
+		<import addon="script.module.t1mlib" version="4.0.9"/>
+		<import addon="script.module.requests" version="2.22.0"/>
+		<import addon="script.module.skipbuttons" version="1.0.1"/>
+		<import addon="inputstream.adaptive" version="2.6.0"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Tubi TV</summary>
+		<description lang="en_GB">Tubi TV has the largest library of FREE videos of hit and cult TV shows and films.
+
+* Browse the Tubi categories, series and films
+* Home, My List and Continue Watching from your account
+* Live TV, with IPTV Manager integration for the Kodi TV guide
+* Search the Tubi catalogue
+* Add films and shows to the Kodi library as .strm files
+* Optional Tubi account sign-in
+* PseudoTV Live support</description>
+		<disclaimer lang="en_GB">Feel free to use this script. For information visit the wiki.</disclaimer>
+		<platform>all</platform>
+		<language>en</language>
+		<license>GPL-2.0-or-later</license>
+		<website>https://tubitv.com/</website>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<news>
+2026.12.13 - Fixes
+- No longer crashes on every start when Tubi cannot be reached.
+- Changing to sign-in details that fail no longer keeps using the
+  previous account.
+- A title that fails to play is no longer mistaken for the next video,
+  so the skip buttons and progress go to the right title.
+- Saved details that stop working no longer disable Next episode.
+- Search no longer asks again after Add to My List or Remove from
+  Continue Watching.
+
+2026.12.8
+- Release notes shortened; ready for Kodi's official repository
+
+2026.11.19 - Skip intro, and the next episode at the credits
+- Skip recap / Skip intro buttons and a Next episode countdown at the
+  credits, from the times Tubi publishes (titles without times get none).
+- "Play the next episode when the credits start", on by default.
+
+2026.11.15 - An episode opened by its own id is reported to Tubi as an
+  episode, so it lands in the right place in Continue Watching.
+
+2026.9.1 - Current Tubi icon and fanart; a quieter log.
+
+2026.8 - Rebuilt on Tubi's current API
+- Sign-in repaired, search, DRM playback, Live TV with a guide and IPTV
+  Manager.
+- Home, My List and Continue Watching from your account, both ways;
+  progress reported to Tubi; ratings and language.
+- Library export as .strm files.
+		</news>
+		<assets>
+			<icon>resources/images/icon.png</icon>
+			<fanart>resources/images/fanart.jpg</fanart>
+		</assets>
+	</extension>
+</addon>

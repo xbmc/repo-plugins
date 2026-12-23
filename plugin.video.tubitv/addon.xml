@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.tubitv" name="TubiTV" version="2026.12.13" provider-name="Lunatixz, Breezyslasher">
+<addon id="plugin.video.tubitv" name="TubiTV" version="2026.12.14" provider-name="Lunatixz, Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<import addon="script.module.t1mlib" version="4.0.9"/>
@@ -25,10 +25,13 @@
 		<disclaimer lang="en_GB">Feel free to use this script. For information visit the wiki.</disclaimer>
 		<platform>all</platform>
 		<language>en</language>
+		<lifecyclestate type="broken" lang="en_GB">This add-on is no longer supported in the official Kodi repository due to a DMCA takedown request.</lifecyclestate>
 		<license>GPL-2.0-or-later</license>
 		<website>https://tubitv.com/</website>
 		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
 		<news>
+2026.12.14 - Marked as broken by the Kodi team.
+
 2026.12.13 - Fixes
 - No longer crashes on every start when Tubi cannot be reached.
 - Changing to sign-in details that fail no longer keeps using the

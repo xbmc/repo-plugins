@@ -43,6 +43,8 @@ ACCOUNT_TTL = 6 * 3600
 STATE_FILE = "session.json"
 # The channel lists, kept apart from the state: nine tenths of it, read and compared at its every save.
 CHANNELS_FILE = "channels.json"
+# The on-demand store's answers and its titles' watch actions (see store.Store), kept apart for the same reason.
+STORE_FILE = "store.json"
 # Favourites and the own order are editable in the provider's apps. A line-up changes with the
 # account's channel map, and without it when a monthly bonus channel comes or goes (AMC HD and BBC
 # Earth HD left on 2026-12-02 at noon, with the month's bonus): a channel the provider then refuses
@@ -223,6 +225,12 @@ class Api:
     def call(self, path, flow, step=None, params=None, method="GET", body=None):
         """Make a guest bifrost call (no login) and return its JSON answer (see answer)."""
         return answer(self.send(path, flow, step, params, method, body), method, path)
+
+
+def max_age(r):
+    """Return how many seconds the response stays good (its Cache-Control max-age); None if it does not say."""
+    found = re.search(r"max-age=(\d+)", r.headers.get("Cache-Control") or "")
+    return int(found.group(1)) if found else None
 
 
 def answer(r, method, path):

@@ -67,6 +67,7 @@ class PlayService:
         self._play_lock = threading.Lock()
         self._sessions = []  # streamsession.Session, newest last
         self._sleeping = None  # the last stopped stream's proxy (see _sleep)
+        self._played = ""  # what Kodi started last (see on_started, _sleep)
         self._stopping = False
         self._monitor = xbmc.Monitor()  # Kodi asking the add-on to stop (see _play_live)
         self._last_restart = 0
@@ -78,6 +79,7 @@ class PlayService:
             self._token,
             {
                 "/play": lambda query: self.play(query.get("id", ""), query.get("media", ""), query.get("programme")),
+                "/vod": self.play_title,
                 "/list": lambda query: lists.list_view(query.get("scope") or None),
                 "/menu": lambda query: lists.menu_counts(),
             },
@@ -114,25 +116,64 @@ class PlayService:
             return answer
         return playitem.spec(session.stream, session.proxy.manifest, session.proxy.url, kodiutil.kodi_major())
 
+    def play_title(self, params):
+        """Open the on-demand title a play address names (see streamsession.open_title) and return its ListItem spec.
+
+        Played here like a channel: when Kodi plays a stopped item again by its old address, the sleeping proxy
+        opens the title again (see _sleep).
+
+        :return: as play's
+        """
+        try:
+            session = self._open_title(params)
+        except Exception as e:  # noqa: BLE001 - as play's
+            _log_unexpected(e)
+            return pluginrequests.error_answer(e)
+        return playitem.spec(session.stream, session.proxy.manifest, session.proxy.url, kodiutil.kodi_major())
+
     def _open(self, channel_id, media_id, programme):
-        """Open a stream and keep its session as the newest; return the streamsession.Session (see play)."""
+        """Open a channel's stream and keep its session as the newest; return the streamsession.Session (see play)."""
+        channel = {"id": channel_id, "media_id": media_id}
+        return self._keep(
+            lambda client, steps: streamsession.start_stream(client, channel, guidedata.from_param(programme), steps),
+            reopen=lambda: self._reopen(channel_id, media_id, programme),
+            renew=lambda why: self._renew_live(channel, why),
+        )
+
+    def _open_title(self, params, reopened_at=None):
+        """Open an on-demand title and keep its session as the newest (see play_title, _open)."""
+        opened = []  # (stream, proxy), once open
+
+        def start(client, steps):
+            opened.append(streamsession.open_title(client, params, steps, reopened_at))
+            return opened[0]
+
+        def reopen():
+            # At this stream's start: Kodi's item keeps it and seeks from there (see streamsession.open_title).
+            return self._reopen_title(params, opened[0][0]["programme"]["start"])
+
+        return self._keep(start, reopen=reopen)
+
+    def _keep(self, start, reopen, renew=None):
+        """Open a stream with start(client, steps), returning (stream, proxy); keep its session as the newest and return it.
+
+        :param reopen: see streamsession.Session
+        :param renew: see streamsession.Session; None for a stream that is not live
+        """
         started = time.time()
         steps = laps.Laps()
         with self._play_lock:
             steps("waiting")  # for a channel switch still opening
             client = self._shared_client()
-            channel = {"id": channel_id, "media_id": media_id}
-            stream, proxy = streamsession.start_stream(client, channel, guidedata.from_param(programme), steps)
+            if not client.is_logged_in():
+                # A login the plugin just made is in the file only, and its play comes here at once
+                # (see views.play.PlayViews._play), before the service's round notices it.
+                clientfactory.forget_shared_client()
+                client = self._shared_client()
+            stream, proxy = start(client, steps)
         # Read the stream's keys while Kodi is still setting up the player.
         proxy.prefetch()
-        session = streamsession.Session(
-            client,
-            stream,
-            proxy,
-            restart=self._restart,
-            reopen=lambda: self._reopen(channel_id, media_id, programme),
-            renew=lambda why: self._renew_live(channel, why),
-        )
+        session = streamsession.Session(client, stream, proxy, restart=self._restart, reopen=reopen, renew=renew)
         with self._lock:
             for playing in self._sessions:
                 playing.hold()
@@ -170,6 +211,7 @@ class PlayService:
         playing = self._playing_file()
         unmark = False
         with self._lock:
+            self._played = playing
             switching = next((s for s in self._sessions if s.switch_began), None)
             if switching:
                 # Our own restart at a key change: the same session plays on.
@@ -187,18 +229,15 @@ class PlayService:
                 self._wake.playing(newest.stream["channel"] if live else None)
             else:
                 # Something else is playing now (another add-on, a file).
-                old, self._sessions, newest = self._sessions, [], None
+                old, self._sessions = self._sessions, []
                 self._wake.playing(None)
                 unmark = True
         if unmark:
             _unmark_playing(self._full_screen)
         self._close(old)
-        if newest:
-            # Kodi takes no start offset from an IPTV Simple or resolved plugin item, so seek instead.
-            newest.seek_to_start(self._player)
 
     def on_stopped(self):
-        """Handle a playback stop: close the sessions that were playing; the last one's proxy sleeps."""
+        """Handle a playback stop: close the sessions that were playing; the last one's proxy sleeps (see _sleep)."""
         # Streams not started yet belong to a playback on its way (a switch stops the old one first);
         # a session switching to another key's part plays on.
         unmark = False
@@ -239,8 +278,11 @@ class PlayService:
         for s in playing:
             s.tick(self._player, now, own=not incoming)
         if playing:
-            # Looked at while it plays: at the stop Kodi is already leaving the full screen.
-            self._full_screen = xbmc.getCondVisibility("VideoPlayer.IsFullscreen")
+            # Looked at while it plays: at the stop Kodi is already leaving the full screen, before our stop
+            # handler runs. The player asked after the screen: still playing then, the screen was read before the stop.
+            full_screen = xbmc.getCondVisibility("VideoPlayer.IsFullscreen")
+            if xbmc.getCondVisibility("Player.HasVideo"):
+                self._full_screen = full_screen
         self._close(expired)
 
     def on_power(self, method):
@@ -282,12 +324,21 @@ class PlayService:
         """Close a stream whose item Kodi may still play again: its proxy stays, to reopen it then.
 
         Back from the background (another HDMI input) Kodi replays the item by its old address,
-        however much later; with that address closed it failed and Kodi crashed.
+        however much later; with that address closed it failed and Kodi crashed. A stream Kodi played
+        through the sleeping proxy (reopened) is closed whole: that proxy's address is the one Kodi
+        plays again, every time it comes back.
         """
         with self._lock:
-            old, self._sleeping = self._sleeping, session.proxy
-        if old is not None:
-            old.stop()
+            sleeping = self._sleeping
+            reopened = sleeping is not None and sleeping.serves(self._played)
+            if not reopened:
+                self._sleeping = session.proxy
+        if reopened:
+            sleeping.relay_anew()
+            self._close([session])
+            return
+        if sleeping is not None:
+            sleeping.stop()
         threading.Thread(target=session.sleep, daemon=True).start()
 
     def _reopen(self, channel_id, media_id, programme):
@@ -301,6 +352,14 @@ class PlayService:
         try:
             return self._open(channel_id, media_id, programme).proxy.base
         except Exception as e:  # noqa: BLE001 - the sleeping proxy answers that the stream is gone
+            _log_unexpected(e)
+            return None
+
+    def _reopen_title(self, params, start):
+        """Open an on-demand title again for a sleeping proxy, as _reopen does a channel; return its proxy's base, or None."""
+        try:
+            return self._open_title(params, reopened_at=start).proxy.base
+        except Exception as e:  # noqa: BLE001 - as _reopen's
             _log_unexpected(e)
             return None
 
@@ -346,7 +405,8 @@ def _unmark_playing(full_screen):
 
     :param full_screen: whether the video was on the full screen: back from it, Kodi loads the list again
         itself, and a refresh then ran a second listing alongside its own (seen 2026-11-02: each channel
-        twice, then the subscribed ones missing). Only a list shown beside a playing video is redrawn here.
+        twice, then the subscribed ones missing; with the TV going off, Kodi crashed). Only a list shown
+        beside a playing video is redrawn here.
     """
     home = kodiutil.home()
     if not home.getProperty(quickplay.PLAYING):

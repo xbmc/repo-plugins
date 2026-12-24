@@ -69,7 +69,13 @@ class ChannelViews:
 
         playing = kodiutil.home().getProperty(quickplay.PLAYING) if xbmc.Player().isPlaying() else None
 
-        for position, c in enumerate(view["channels"]):
+        for position, c in enumerate(_with_synthetic(view, subscribed, off)):
+            if c.get("synthetic"):  # plays the programme on now from its beginning
+                li = self.channel_item(c, now.get(c["station_id"]) or {}, following.get(c["station_id"]), trusted, position)
+                xbmcplugin.addDirectoryItem(
+                    self._call.handle, self._call.url(action="vod", station=c["station_id"]), li, isFolder=False
+                )
+                continue
             deactivated = channellist.is_deactivated(c["id"], off)
             in_subscription = subscribed is None or c["id"] in subscribed
             if deactivated or not in_subscription:
@@ -261,3 +267,21 @@ def _set_programme_type(tag, c, prog):
         if numbers:
             tag.setSeason(numbers[0])
             tag.setEpisode(numbers[1])
+
+
+def _with_synthetic(view, subscribed, off):
+    """Return a channel list's rows in order: the synthetic channels after the playable ones, before the greyed ones.
+
+    Last among those that play, as in the web player's guide; the greyed ones (deactivated, outside the
+    subscription) stay at the bottom (see channellist.grouped).
+    """
+    channels = view["channels"]
+    greyed = next(
+        (
+            i
+            for i, c in enumerate(channels)
+            if channellist.is_deactivated(c["id"], off) or (subscribed is not None and c["id"] not in subscribed)
+        ),
+        len(channels),
+    )
+    return channels[:greyed] + list(view.get("synthetic") or ()) + channels[greyed:]

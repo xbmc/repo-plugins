@@ -9,10 +9,12 @@ import xbmcplugin
 from resources.lib import kodiutil
 from resources.lib.data import channellist
 from resources.lib.data import guidedata
+from resources.lib.data import storetitles
 from resources.lib.util import isotime
 from resources.lib.util import localtime
 from resources.lib.views import listing
 from resources.lib.views import rows
+from resources.lib.views import store
 
 _s = kodiutil.string
 _log = kodiutil.log
@@ -44,7 +46,22 @@ class ProgrammeViews:
         pages = listing.pages(self._call, keys, full=bool(cast_kinds))
         plots = {key: page.get("plot") or "" for key, page in pages.items()}
         cast = rows.cast_of(pages, cast_kinds)
+        # On-demand films (from Filmpremier) play from the store, as its lists' rows; the others from their airings.
+        titles = {
+            item["id"]: storetitles.from_watchlist(item)
+            for kind, item in typed_items
+            if kind == "program" and storetitles.is_on_demand(item)
+        }
+        if titles:
+            watches = self._store_watches(list(titles.values()))
+            added = store.TitleRows(self._call, list(titles.values()))
         for kind, item in typed_items:
+            if item["id"] in titles:
+                key = (kind, item["id"])
+                # The year in its label, as the list's other films (no film view here to show it).
+                page, title_cast = pages.get(key) or {}, cast.get(key)
+                added.add(titles[item["id"]], watches.get(item["id"]), page, title_cast, True, year_in_label=True)
+                continue
             year = guidedata.year(item)
             li = xbmcgui.ListItem(rows.film_title(item.get("name") or "?", year if kind == "program" else None), offscreen=True)
             picture = item.get("image_url") or ""
@@ -72,6 +89,8 @@ class ProgrammeViews:
             known = {"start": item["start_utc"], "end": item["end_utc"]} if item.get("start_utc") and item.get("end_utc") else {}
             if kind == "series":  # its seasons, as its web page's "Évadok" (see do_seasons)
                 li.addContextMenuItems([unwatch])
+                if storetitles.is_on_demand(item):  # its episodes play as the store's films
+                    known["on_demand"] = 1
                 seasons = self._call.url(action="seasons", id=item["id"], **known)
                 xbmcplugin.addDirectoryItem(self._call.handle, seasons, li, isFolder=True)
             else:
@@ -82,6 +101,11 @@ class ProgrammeViews:
         # Nothing on the right: when it is on, the airings picked from say.
         rows.hide_right_labels(self._call.handle)
         xbmcplugin.endOfDirectory(self._call.handle)
+
+    def _store_watches(self, titles):
+        """Return the on-demand titles' watch actions (see provider.store.Store.watch_actions), the rented ones asked again."""
+        rented = {asset["id"] for asset in self._call.client.rented_titles()}
+        return self._call.client.watch_actions(storetitles.on_demand_ids(titles), fresh=rented)
 
     def do_watch(self):
         """Put a series or a programme onto the favourite programmes or off them (context menus).
@@ -101,8 +125,9 @@ class ProgrammeViews:
         xbmc.executebuiltin("Container.Refresh")
 
     def do_seasons(self):
-        """List a favourite series' seasons, as its web page's "Évadok": a click picks one of its airings.
+        """List a series' seasons, as its web page's "Évadok": a click picks one of its airings.
 
+        An on-demand one's (a store rail's, "on_demand"): a click lists its episodes (see StoreViews.do_episodes).
         Without seasons (some series have none), its own airings are picked from at once.
         """
         series = self._call.client.details("series", self._call.params["id"])
@@ -111,11 +136,14 @@ class ProgrammeViews:
             xbmcplugin.endOfDirectory(self._call.handle, succeeded=False)
             return self.do_pick()
         name = series.get("name") or ""
+        on_demand = bool(self._call.params.get("on_demand"))
         if name:
-            xbmcplugin.setPluginCategory(self._call.handle, "%s / %s" % (_s(30168), name))
+            place = [_s(30282)] if on_demand else [_s(30291), _s(30168)]
+            rows.set_category(self._call.handle, place + [name])
         poster = guidedata.poster("series", self._call.params["id"])
         for season in seasons:
-            label = season.get("display_name") or season.get("name") or "?"
+            season_name = season.get("display_name") or season.get("name") or "?"
+            label = season_name
             if season.get("episodes_count"):
                 label += " %s" % rows.greyed("(%s)" % (_s(30229) % season["episodes_count"]))
             li = xbmcgui.ListItem(label, offscreen=True)
@@ -128,9 +156,14 @@ class ProgrammeViews:
             tag.setTvShowTitle(name)
             tag.setSeason(season.get("number") or 0)
             tag.setPlot((series.get("details") or {}).get("description") or "")
-            # An action, as in do_watchlist.
             number = season.get("number") or 0
-            pick = self._call.url(action="pick", id=self._call.params["id"], kind="series", season=season["id"], number=number)
+            ids = {"id": self._call.params["id"], "season": season["id"], "number": number}
+            if on_demand:
+                episodes = self._call.url(action="episodes", name=name, season_name=season_name, **ids)
+                xbmcplugin.addDirectoryItem(self._call.handle, episodes, li, isFolder=True)
+                continue
+            # An action, as in do_watchlist.
+            pick = self._call.url(action="pick", kind="series", **ids)
             xbmcplugin.addDirectoryItem(self._call.handle, pick, li, isFolder=False)
         # No content type: Estuary's wide list then shows each row's icon (with "seasons", a status icon only).
         rows.hide_right_labels(self._call.handle)

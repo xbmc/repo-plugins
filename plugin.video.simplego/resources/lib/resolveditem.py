@@ -24,6 +24,9 @@ def list_item(item_spec):
         li.setProperty(key, value)
     if item_spec.get("details"):
         _describe(li, item_spec["details"])
+    if item_spec.get("resume"):
+        # Kodi starts there itself (a resume point needs its total time to count).
+        li.getVideoInfoTag().setResumePoint(*item_spec["resume"])
     if item_spec.get("logo"):
         # Kodi's playback info shows poster, else tvshow.poster, else icon; a resolved item's art is
         # added to its row's. Live: the logo, not the row's 2:3 poster. Watched back: its 16:9 picture.

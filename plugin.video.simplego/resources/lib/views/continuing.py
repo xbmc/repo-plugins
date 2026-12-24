@@ -17,7 +17,8 @@ from resources.lib.views import rows
 _s = kodiutil.string
 _log = kodiutil.log
 # A row of Continue watching: the account's position, its airing's start and end, its channel, its state
-# (see continuelist.rows), and whether its airing left catch-up (see ContinueViews._expired).
+# (see continuelist.rows), and whether its airing left catch-up (see ContinueViews._expired). An on-demand
+# title's (see continuelist.on_demand) has no airing nor channel.
 ContinueRow = collections.namedtuple("ContinueRow", "mark start end channel state expired")
 # Seconds in a day and an hour: what a row's "N days left" counts in.
 DAY_SECONDS = 86400
@@ -58,14 +59,20 @@ class ContinueViews:
         xbmcplugin.endOfDirectory(self._call.handle, cacheToDisc=False)
 
     def _listed(self):
-        """Return the Continue watching rows on the subscribed channels, as ContinueRows."""
+        """Return the Continue watching rows, as ContinueRows: those on the subscribed channels, and the on-demand titles'.
+
+        The titles' after the active ones: each is active while the account has its position.
+        """
         channels = channellist.by_station(self._call.client)
+        marks = self._call.client.bookmarks(details=True)
         listed = []
-        for mark, state in continuelist.rows(continuelist.catchup(self._call.client.bookmarks(details=True))):
+        for mark, state in continuelist.rows(continuelist.catchup(marks)):
             station, start, end = guidedata.from_bookmark_id(mark["id"])
             if channels.get(station):
                 listed.append(ContinueRow(mark, start, end, channels[station], state, False))
-        return listed
+        titles = [ContinueRow(mark, None, None, None, continuelist.ACTIVE, False) for mark in continuelist.on_demand(marks)]
+        active = sum(1 for row in listed if row.state == continuelist.ACTIVE)
+        return listed[:active] + titles + listed[active:]
 
     def _continue_item(self, row, page, programme_cast):
         """Return a row of Continue watching (see ContinueRow), greyed out once watched to its end, reset here or expired.
@@ -89,6 +96,12 @@ class ContinueViews:
     def _pick_url(self, row):
         """Return what a row's click runs: the picker (see do_continue_pick); with nothing to resume, a play from its start."""
         mark, channel = row.mark, row.channel
+        if continuelist.is_on_demand(mark):  # KODI_RESUME, as for an airing (see below)
+            pick = {"action": "continue_pick", "program": mark["program_id"], "title": mark.get("title") or ""}
+            pick["then"] = guidedata.KODI_RESUME
+            if row.expired:
+                return self._call.url(**dict(pick, expired=1))
+            return self._call.url(**dict(pick, mark=mark["id"], at=int(float(mark.get("time_seconds") or 0))))
         programme = {
             "start_time": row.start,
             "end_time": row.end,
@@ -96,7 +109,7 @@ class ContinueViews:
             "ratings": mark.get("ratings"),
         }
         # KODI_RESUME: Kodi's own "Resume" / "Play" (context menu, info page) say which.
-        param = guidedata.param(programme, known_age=False, then=guidedata.KODI_RESUME)
+        param = guidedata.param(programme, known_age=False, start_choice=guidedata.KODI_RESUME)
         pick = {"action": "continue_pick", "id": channel["id"], "media": channel["media_id"], "programme": param}
         if row.expired:  # nothing to play: a click says so, and offers what is left (see do_continue_pick)
             return self._call.url(**dict(pick, expired=1))
@@ -127,16 +140,20 @@ class ContinueViews:
             if not mark.get("program_id"):
                 continue
             try:
-                back = self._call.client.airings(mark["program_id"], "program")[0]
+                if continuelist.is_on_demand(mark):
+                    on = self._call.client.watch_action(mark["program_id"]) is not None
+                    reason = "its watch action"
+                else:
+                    back = self._call.client.airings(mark["program_id"], "program")[0]
+                    on = continuelist.on_catchup(mark, back)
+                    reason = "its programme's %d catch-up airings" % len(back)
             except provider.ApiError as e:
                 _log("catch-up of %s unknown: %s" % (mark["id"], e), xbmc.LOGDEBUG)
                 continue
-            on = continuelist.on_catchup(mark, back)
             if not on:
                 expired.add(mark["id"])
             _log(
-                "catch-up of %s (%s, %s): %s, by its programme's %d catch-up airings"
-                % (mark["id"], mark.get("title"), state, "on" if on else "gone", len(back)),
+                "catch-up of %s (%s, %s): %s, by %s" % (mark["id"], mark.get("title"), state, "on" if on else "gone", reason),
                 xbmc.LOGDEBUG,
             )
         self._call.laps("catch-up")
@@ -153,6 +170,8 @@ class ContinueViews:
         if self._call.params.get("expired"):  # its airing left catch-up: what playing it would say, without trying
             from resources.lib.data import watchoffer
 
+            if self._call.params.get("program"):  # an on-demand title's: nothing else to offer
+                raise provider.errors.CatchupExpiredError("%s cannot be watched now" % self._call.params["program"])
             e = provider.errors.CatchupExpiredError("catch-up of %s expired" % self._call.params["programme"])
             e.offer = watchoffer.offer_for_play(self._call.client, self._call.params["id"], self._call.params["programme"])
             raise e  # told as a play's (see plugin.tell)
@@ -164,7 +183,7 @@ class ContinueViews:
             xbmc.executebuiltin("PlayMedia(%s,noresume)" % self._call.url(**params))
             return None
         if self._call.handle >= 0:  # Kodi waits for the stream; the programme already has its answer
-            return play.resolve(self._call, self._continue_play(self._call.params["programme"]))
+            return play.resolve(self._call, self._play_params(None))
         if listing.opened_by_select_action():
             return None
         resume = kodiutil.kodi_string(12022)  # "Resume from {0:s}"
@@ -176,14 +195,33 @@ class ContinueViews:
         ]
         choice = xbmcgui.Dialog().contextmenu(choices)
         if choice in (0, 1):
-            tail = guidedata.continued if choice == 0 else guidedata.from_beginning
-            xbmc.executebuiltin("PlayMedia(%s)" % self._call.url(**self._continue_play(tail(self._call.params["programme"]))))
+            # "noresume": the pick has answered; Kodi asks again otherwise, when it kept a position for the address.
+            url = self._call.url(**self._play_params(guidedata.CONTINUE if choice == 0 else guidedata.FROM_START))
+            xbmc.executebuiltin("PlayMedia(%s,noresume)" % url)
         elif choice == 2:
             self._reset_position()
         return None
 
     def _continue_play(self, programme):
         return {"action": "play", "id": self._call.params["id"], "media": self._call.params["media"], "programme": programme}
+
+    def _play_params(self, start_choice):
+        """Return the play of the call's row: its airing's or its on-demand title's (see views.play.PlayViews.do_vod).
+
+        :param start_choice: where it starts (guidedata.CONTINUE or FROM_START); None: as the call says (Kodi's answer)
+        """
+        params = self._call.params
+        if params.get("program"):
+            return {
+                "action": "vod",
+                "program": params["program"],
+                "title": params.get("title", ""),
+                "then": start_choice or params["then"],
+            }
+        if start_choice is None:
+            return self._continue_play(params["programme"])
+        tail = guidedata.continued if start_choice == guidedata.CONTINUE else guidedata.from_beginning
+        return self._continue_play(tail(params["programme"]))
 
     def do_continue_remove(self):
         """Take a row off Continue watching for good (a greyed row's context menu, an expired airing's question).
@@ -217,6 +255,11 @@ class ContinueViews:
             self._call.client.delete_bookmarks([mark])
         except provider.ApiError as e:
             _log("deleting the position failed (%s): resetting it to the start" % e, xbmc.LOGWARNING)
+            if continuelist.is_on_demand(mark):
+                watch = self._call.client.watch_action(mark["program_id"])
+                if watch:
+                    self._call.client.set_vod_bookmark(watch, 0)
+                return
             station, start, end = guidedata.from_bookmark_id(mark["id"])
             # A removal comes without the channel's media id (an expired airing's question): its channel's.
             media = self._call.params.get("media") or channellist.by_station(self._call.client).get(station, {}).get(
@@ -250,7 +293,9 @@ def _set_continue_info(tag, row, page, year, programme_cast):
     if year:  # Estuary's info page puts it after the title
         tag.setYear(year)
     tag.setPlot(page.get("plot") or "")
-    tag.setStudios([row.channel["name"]])
+    tag.setGenres(page.get("genres") or [])
+    if row.channel:  # an on-demand title's position has none
+        tag.setStudios([row.channel["name"]])
     rows.set_credits(tag, programme_cast)
     numbers = guidedata.season_episode(mark)
     if numbers:  # an episode: the info page says "season x episode"

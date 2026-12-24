@@ -11,6 +11,10 @@ from resources.lib.util import localtime
 _s = kodiutil.string
 _log = kodiutil.log
 
+# The skin whose colour themes name a highlight (skin.estuary/colors: "selected", one per theme).
+ESTUARY = "skin.estuary"
+ESTUARY_HIGHLIGHT = "selected"
+
 
 def row_title(prog):
     """Return a channel row's first line: "07:30 Title | S1E10: Episode title", the parts it has; the time and title bold."""
@@ -46,6 +50,28 @@ def not_available():
 def greyed(text):
     """Return text in the skin's grey: a row that does not play, or what is said beside a label."""
     return kodiutil.coloured("grey", text)
+
+
+def highlighted(text):
+    """Return text in the colour theme's highlight: Estuary's "selected" (its themes set it, yellow by default).
+
+    Under Estuary alone: a skin without that name reads it as a hex number, a near transparent colour.
+    """
+    return kodiutil.coloured(ESTUARY_HIGHLIGHT, text) if xbmc.getSkinDir() == ESTUARY else text
+
+
+def set_category(handle, parts, typed=False):
+    """Set where a list is in the menu ("Saját tartalmak / Kedvenc tartalmak"), for the skin's breadcrumb.
+
+    Estuary names the add-on there only in a list with a content type (its breadcrumb's folder name):
+    in the others, the add-on's name first, so each list's breadcrumb starts the same.
+
+    :param typed: the list sets a content type
+    """
+    if not typed and xbmc.getSkinDir() == ESTUARY:
+        parts = [kodiutil.name()] + list(parts)
+    if parts:
+        xbmcplugin.setPluginCategory(handle, " / ".join(parts))
 
 
 def with_note(label, note):

@@ -11,6 +11,8 @@ import xbmcgui
 
 # Error kinds told no more: the PIN dialog has said why, or the user cancelled a question.
 SILENT = ("parental", "cancelled")
+# Error kinds told in Kodi's own words (see tell_unplayable): a video that cannot play.
+KODI_WORDED = ("unplayable",)
 # The message string id of each error kind with one of its own.
 ERRORS = {
     "auth": 30010,
@@ -22,6 +24,15 @@ ERRORS = {
     "expired": 30259,
     "licence": 30012,
 }
+
+
+def tell_unplayable(title=None):
+    """Say a video cannot play here in Kodi's own words: "Playback failed", "<title> can't be played." (its TV's).
+
+    :param title: what was to play; None if unknown (Kodi's "One or more items failed to play" then)
+    """
+    text = xbmc.getLocalizedString(19035).format(title) if title else xbmc.getLocalizedString(16027)
+    xbmcgui.Dialog().ok(xbmc.getLocalizedString(16026), text)
 
 
 def offer_instead(base, why, offer):

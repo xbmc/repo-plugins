@@ -23,6 +23,10 @@ from resources.lib.util import kodienv
 PROPERTY = "%s.playservice" % kodienv.ADDON_ID
 # Home window property: the live channel last handed to Kodi to play (views.channels.ChannelViews marks its row).
 PLAYING = "%s.playing" % kodienv.ADDON_ID
+# The plugin's play actions the service plays (see playservice.PlayService): a channel's, an on-demand title's.
+ACTIONS = ("play", "vod", "trailer")
+# An on-demand title's play address, as the service takes it (see streamsession.open_title).
+TITLE_PARAMS = ("program", "title", "then", "station", "start")
 CONNECT_TIMEOUT = 5
 ANSWER_TIMEOUT = 600
 
@@ -41,19 +45,15 @@ def run(argv, started):
     """Play through the service; return False if it is not available (the caller falls back)."""
     begun = time.time()  # after Python's start and the imports: the log line below tells them apart
     params = dict(parse_qsl(argv[2].lstrip("?")))
-    # "stream" in IPTV Simple's catch-up URL (see iptvfiles._catchup).
-    params.setdefault("media", params.get("stream", ""))
-    if not params.get("media") or not kodienv.isa_ready():
+    request = _request(params, argv)
+    if request is None or not kodienv.isa_ready():
         return False
-    query = {"id": params.get("id", ""), "media": params["media"]}
-    if params.get("programme"):
-        query["programme"] = guidedata.kodi_resume(params["programme"], argv)
     service = _connect()
     if service is None:
         return False
     try:
         asked = time.time()
-        result = _get(service, "/play", query)
+        result = _get(service, *request)
     except (OSError, ValueError) as e:  # no answer in time, or not one of the service's
         # The service has the request: playing directly too would open a second stream (and ask again).
         result = {"error": "api", "message": "play service: %s" % e}
@@ -64,16 +64,7 @@ def run(argv, started):
         resolveditem.resolve_nothing(handle)
         return True
     if "error" in result:
-        addon = xbmcaddon.Addon()
-        _log("play failed: %s" % result.get("message"), xbmc.LOGWARNING)
-        if result.get("offer"):
-            playmessages.offer_instead(argv[0], addon.getLocalizedString(playmessages.ERRORS[result["error"]]), result["offer"])
-        elif result["error"] in playmessages.ERRORS:
-            xbmcgui.Dialog().ok(addon.getAddonInfo("name"), addon.getLocalizedString(playmessages.ERRORS[result["error"]]))
-        else:
-            xbmcgui.Dialog().notification(
-                addon.getAddonInfo("name"), (result.get("message") or "")[:120], xbmcgui.NOTIFICATION_ERROR
-            )
+        _tell(argv[0], params, result)
         resolveditem.resolve_nothing(handle)
         return True
     answered = time.time()
@@ -87,6 +78,40 @@ def run(argv, started):
         xbmc.LOGDEBUG,
     )
     return True
+
+
+def _request(params, argv):
+    """Return (the service's path, its query) for a play address; None for one it does not play."""
+    action = params.get("action")
+    if action not in ACTIONS:
+        return None
+    if action != "play":
+        query = {k: params[k] for k in TITLE_PARAMS if params.get(k)}
+        if query.get("then"):
+            query["then"] = guidedata.kodi_answer(query["then"], argv)
+        return "/vod", dict(query, trailer=1) if action == "trailer" else query
+    # "stream" in IPTV Simple's catch-up URL (see iptvfiles._catchup).
+    media = params.get("media") or params.get("stream")
+    if not media:
+        return None
+    query = {"id": params.get("id", ""), "media": media}
+    if params.get("programme"):
+        query["programme"] = guidedata.kodi_resume(params["programme"], argv)
+    return "/play", query
+
+
+def _tell(base, params, result):
+    """Say why nothing plays (the service's error answer, see playservice): its own message, Kodi's, or the provider's words."""
+    addon = xbmcaddon.Addon()
+    _log("play failed: %s" % result.get("message"), xbmc.LOGWARNING)
+    if result.get("offer"):
+        playmessages.offer_instead(base, addon.getLocalizedString(playmessages.ERRORS[result["error"]]), result["offer"])
+    elif result["error"] in playmessages.KODI_WORDED:
+        playmessages.tell_unplayable(params.get("title"))  # a channel's play has none: Kodi's general words
+    elif result["error"] in playmessages.ERRORS:
+        xbmcgui.Dialog().ok(addon.getAddonInfo("name"), addon.getLocalizedString(playmessages.ERRORS[result["error"]]))
+    else:
+        xbmcgui.Dialog().notification(addon.getAddonInfo("name"), (result.get("message") or "")[:120], xbmcgui.NOTIFICATION_ERROR)
 
 
 def ask(path, timeout, **query):

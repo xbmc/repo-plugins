@@ -16,6 +16,7 @@ TRICK_MODE = "http://dashif.org/guidelines/trickmode"
 ADAPTATION_SET = re.compile(r"<AdaptationSet\b.*?</AdaptationSet>", re.S)
 REPRESENTATION = re.compile(r"<Representation\b[^>]*/>")
 SEGMENT_TEMPLATE = re.compile(r"<SegmentTemplate\b.*?</SegmentTemplate>", re.S)
+SEGMENT_TIMELINE = re.compile(r"<SegmentTimeline>.*?</SegmentTimeline>", re.S)
 STATIC_MPD = re.compile(r'<MPD\b[^>]*\btype="static"')
 # Compiled once and one pass per timeline entry: a live timeline grows by one entry per segment, the
 # sound's not folded into r, and every refresh reads them all.
@@ -175,7 +176,7 @@ def align_live_edges(mpd, window=None):
         if not kept or len(kept) == len(segments):
             continue
         timeline = timeline_xml(kept)
-        mpd = mpd.replace(template, re.sub(r"<SegmentTimeline>.*?</SegmentTimeline>", timeline, template, flags=re.S))
+        mpd = mpd.replace(template, SEGMENT_TIMELINE.sub(timeline, template))
     if window:
         mpd = re.sub(r'\btimeShiftBufferDepth="[^"]*"', 'timeShiftBufferDepth="PT%dS"' % window, mpd, count=1)
     return mpd

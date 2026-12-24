@@ -30,6 +30,9 @@ CODE_NOT_IN_ARCHIVE = 2401
 CODE_CATCHUP_EXPIRED = 2425
 CODE_NOT_SUBSCRIBED = 3097
 CODE_STREAM_LIMIT = 2413
+# "No DRM configuration for platform" (HTTP 469): a video for other devices only, as the 4K one of
+# "4K teszt (díjmentes)" (seen 2026-12-23 on the TV).
+CODE_DEVICE_UNSUPPORTED = 3067
 
 # Seconds between beacons when the roll names no interval.
 DEFAULT_BEACON_INTERVAL = 240
@@ -67,9 +70,9 @@ class Playback:
         return self._amp_headers(channel_id)
 
     def _amp_headers(self, channel_id):
+        """Return the AMP request headers; without ApplicationToken for channel_id None (an on-demand title)."""
         profile = dict(DEVICE_PROFILE, deviceUUID=self._state["device_uuid"])
-        return {
-            "ApplicationToken": str(channel_id),
+        headers = {
             "AuthorizationToken": self._auth.valid_access_token(),
             "AzukiIMC": core.AZUKI_IMC,
             "Content-Type": "text/plain",
@@ -77,6 +80,9 @@ class Playback:
             "Origin": core.BASE_URL,
             "Referer": core.BASE_URL + "/",
         }
+        if channel_id is not None:
+            headers["ApplicationToken"] = str(channel_id)
+        return headers
 
     def _amp(self, path, params, body, channel_id):
         r = self._api.http.post(
@@ -136,60 +142,93 @@ class Playback:
         """
         laps = laps or (lambda step: None)
         programme, restart = self._playable(channel, programme)
-        self._api.bootstrap()
-        # Once per access token (and profile), like the web client.
-        if self._state.get("registered_token") != self._registration_mark():
-            self._register_device(channel["id"])
+        self._get_ready_to_roll(channel["id"])
         laps("login")
-        session_id = str(uuid.uuid4())
-        params = {
-            "mediaId": channel["media_id"],
-            "ownerUid": core.OWNER_UID,
-            "sessionId": session_id,
-            "enablelowlatency": "false",
-        }
         if programme and not restart:
-            body = {"roll": {"isLive": False, "rightsMode": "VOD_STREAMING", "startTime": programme["start"], "inhome": "yes"}}
+            roll = {"isLive": False, "rightsMode": "VOD_STREAMING", "startTime": programme["start"], "inhome": "yes"}
         else:
-            body = {"roll": {"isLive": True, "rightsMode": "LIVE", "inhome": "yes"}}
-        roll = self._roll(channel, programme, params, body)
+            roll = {"isLive": True, "rightsMode": "LIVE", "inhome": "yes"}
+        roll, session = self._open_session(channel, programme, channel["media_id"], roll, laps)
+        web_manifest = _manifest(roll)
+        if restart:
+            web_manifest = web_manifest.replace("start=LIVE", "start=" + programme["start"], 1)
+        manifest, window_end = _ask_full_hd(web_manifest, programme) if full_hd else (web_manifest, None)
+        return self._stream(session, roll, laps, manifest, web_manifest if full_hd else None, restart, window_end)
+
+    def play_vod(self, title, laps=None):
+        """Open an on-demand title's session: a synthetic channel's programme, a store title or one from Continue watching.
+
+        As the web player opens it: no start time, no channel (ApplicationToken), beacons not live.
+
+        :param title: its watch action (see personal.Personal.watch_action); its video's id is the media
+        :param laps: see play_live
+        :return: as play_live's
+        """
+        laps = laps or (lambda step: None)
+        self._get_ready_to_roll(self._state.get("registered_channel"))
+        laps("login")
+        roll = {"isLive": False, "rightsMode": "VOD_STREAMING", "inhome": "yes"}
+        roll, session = self._open_session(None, None, title["video"]["id"], roll, laps)
+        # Not _ask_full_hd: its device class names a live window, which a title has not.
+        return self._stream(session, roll, laps, _manifest(roll))
+
+    def _stream(self, session, roll, laps, manifest, manifest_fallback=None, from_start=False, window_end=None):
+        """Return a play's details (see play_live): the session's licence's and the manifest's."""
+        return dict(
+            self._licence(session, laps),
+            manifest=manifest,
+            manifest_fallback=manifest_fallback,
+            type=(roll.get("package_type") or "dash").lower(),
+            from_start=from_start,
+            window_end=window_end,
+        )
+
+    def _get_ready_to_roll(self, channel_id):
+        """Fetch the startup page and register the device once per access token (and profile), like the web client."""
+        self._api.bootstrap()
+        if self._state.get("registered_token") != self._registration_mark():
+            self._register_device(channel_id)
+
+    def _open_session(self, channel, programme, media_id, roll, laps):
+        """Open the stream session ("roll") and keep it on record; return (the provider's answer, the session).
+
+        :param channel: the channel it is of; None for an on-demand title
+        :param roll: the roll's body: whether live, its rights mode, its start
+        """
+        session_id = str(uuid.uuid4())
+        params = {"mediaId": media_id, "ownerUid": core.OWNER_UID, "sessionId": session_id, "enablelowlatency": "false"}
+        answer = self._roll(channel, programme, params, {"roll": roll})
         laps("roll")
         session = {
-            "channel_id": channel["id"],
-            "media_id": channel["media_id"],
+            "channel_id": channel["id"] if channel else None,
+            "media_id": media_id,
             "session_id": session_id,
-            "interval": int(roll.get("beacon_interval") or DEFAULT_BEACON_INTERVAL),
+            "interval": int(answer.get("beacon_interval") or DEFAULT_BEACON_INTERVAL),
+            # Beacons say live for a channel's session (watching back too, as ever); not for a title's, as the web player's.
+            "live": channel is not None,
         }
         # Recorded so a crash or failed start does not leave it counting against the stream limit.
         self._state.change(lambda st: st.update(open_sessions=(st.get("open_sessions") or []) + [session]))
         laps("kept")
-        cdn = (roll.get("cdns") or {}).get("cdn") or []
-        if not cdn or not roll.get("manifest_uri"):
-            raise errors.ApiError("roll response has no manifest: %s" % json.dumps(roll)[:500])
-        web_manifest = cdn[0]["base_uri"].rstrip("/") + "/" + roll["manifest_uri"].lstrip("/")
-        if restart:
-            web_manifest = web_manifest.replace("start=LIVE", "start=" + programme["start"], 1)
-        manifest, window_end = _ask_full_hd(web_manifest, programme) if full_hd else (web_manifest, None)
+        return answer, session
+
+    def _licence(self, session, laps):
+        """Return a session's licence details: URL, headers, the service certificate, and the session itself."""
         lic_params = "mediaId=%s&ownerUid=%s&sessionId=%s&enablelowlatency=false" % (
-            quote(channel["media_id"], safe=""),
+            quote(session["media_id"], safe=""),
             core.OWNER_UID,
-            session_id,
+            session["session_id"],
         )
         license_url = core.AMP_URL + "/v1/client/get-widevine-license?" + lic_params
-        license_headers = self._amp_headers(channel["id"])
+        license_headers = self._amp_headers(session["channel_id"])
         certificate = self._service_certificate(license_url, license_headers)
         laps("certificate")
         return {
-            "manifest": manifest,
-            "manifest_fallback": web_manifest if full_hd else None,
-            "type": (roll.get("package_type") or "dash").lower(),
             "license_url": license_url,
             "license_headers": license_headers,
             "server_certificate": certificate,
             "user_agent": core.USER_AGENT,
             "session": session,
-            "from_start": restart,
-            "window_end": window_end,
         }
 
     def _playable(self, channel, programme):
@@ -217,27 +256,32 @@ class Playback:
         :raises errors.ArchiveUnavailableError: the archive has not got it
         :raises errors.CatchupExpiredError: its catch-up time is over (when varies by channel, see continuelist)
         :raises errors.NotSubscribedError: the channel is outside the subscription
+        :raises errors.DeviceUnsupportedError: the video is not for this device
         """
+        channel_id = channel["id"] if channel else None
         try:
-            return self._amp("/v1/client/roll", params, body, channel["id"])
+            return self._amp("/v1/client/roll", params, body, channel_id)
         except errors.ApiError as e:
             if e.code == CODE_RIGHTS_DENIED:
-                self._refuse_unsubscribed(channel, e)
+                if channel:
+                    self._refuse_unsubscribed(channel, e)
                 self._auth.readd_device()
-                self._register_device(channel["id"])
+                self._register_device(channel_id)
             elif e.code == CODE_NOT_IN_ARCHIVE and programme:
                 raise errors.ArchiveUnavailableError(str(e)) from e
             elif e.code == CODE_CATCHUP_EXPIRED and programme:
                 raise errors.CatchupExpiredError(str(e)) from e
             elif e.code == CODE_NOT_SUBSCRIBED:
                 raise errors.NotSubscribedError(str(e)) from e
+            elif e.code == CODE_DEVICE_UNSUPPORTED:
+                raise errors.DeviceUnsupportedError(str(e)) from e
             elif e.code == CODE_STREAM_LIMIT:
                 # Stream limit: leftover sessions still count. Closed only here, not on
                 # every start, to save a round trip per channel switch.
                 self.close_stale_sessions()
             else:
                 raise
-        return self._amp("/v1/client/roll", params, body, channel["id"])
+        return self._amp("/v1/client/roll", params, body, channel_id)
 
     def _refuse_unsubscribed(self, channel, refusal):
         """Raise NotSubscribedError if the provider's subscription, fetched now, lacks the channel.
@@ -282,7 +326,8 @@ class Playback:
         resp = self._amp(
             "/v1/client/beacons",
             params,
-            {"beacon": {"isLive": True, "complete": complete, "inhome": "yes"}},
+            # Sessions kept before "live" was noted were all opened as live ones.
+            {"beacon": {"isLive": session.get("live", True), "complete": complete, "inhome": "yes"}},
             session["channel_id"],
         )
         if complete:
@@ -306,6 +351,14 @@ class Playback:
             except errors.ApiError:
                 # Already gone server-side.
                 self._forget_session(s)
+
+
+def _manifest(roll):
+    """Return the manifest URL a roll's answer names."""
+    cdn = (roll.get("cdns") or {}).get("cdn") or []
+    if not cdn or not roll.get("manifest_uri"):
+        raise errors.ApiError("roll response has no manifest: %s" % json.dumps(roll)[:500])
+    return cdn[0]["base_uri"].rstrip("/") + "/" + roll["manifest_uri"].lstrip("/")
 
 
 def _ask_full_hd(manifest, programme):

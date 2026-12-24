@@ -42,7 +42,9 @@ def writer(path):
     try:
         if path.endswith(".gz"):
             # Level 1: the files stay local, so speed beats size (week's guide: 2.5x faster, 25% bigger).
-            with gzip.GzipFile(tmp, "wb", compresslevel=1, mtime=0) as f:
+            # No name and time in the header: the same text gives the same bytes (see
+            # provider.guideblocks.GuideBlock.digest), whatever temporary name it was written under.
+            with open(tmp, "wb") as raw, gzip.GzipFile("", "wb", compresslevel=1, fileobj=raw, mtime=0) as f:
                 yield lambda text: f.write(text.encode("utf-8"))
         else:
             with open(tmp, "w", encoding="utf-8") as f:

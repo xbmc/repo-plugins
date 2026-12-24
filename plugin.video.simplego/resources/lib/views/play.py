@@ -24,7 +24,7 @@ def resolve(call, params):
 
     if not quickplay.run([call.base, str(call.handle), "?" + urlencode(params)], call.started):
         call.redirect(params)
-        PlayViews(call).do_play()
+        getattr(PlayViews(call), "do_" + call.action)()
 
 
 class PlayViews:
@@ -38,7 +38,37 @@ class PlayViews:
 
     def do_play(self):
         """Play a channel (live, from a programme's beginning, or back) when the service cannot (see quickplay)."""
+        from resources.lib.stream import streamsession
+
+        client, params = self._call.client, self._call.params
+
+        def start():
+            try:
+                return streamsession.start_stream(client, self._channel(), guidedata.from_param(params.get("programme")))
+            except provider.errors.CatchupExpiredError as e:
+                from resources.lib.data import watchoffer
+
+                e.offer = watchoffer.offer_for_play(client, params["id"], params.get("programme"))  # see plugin.tell
+                raise
+
+        return self._play(start)
+
+    def do_vod(self):
+        """Play an on-demand title when the service cannot (see quickplay); its address as streamsession.open_title takes it."""
+        from resources.lib.stream import streamsession
+
+        return self._play(lambda: streamsession.open_title(self._call.client, self._call.params))
+
+    def do_trailer(self):
+        """Play an on-demand title's trailer when the service cannot (see quickplay): Kodi's film information's "Trailer"."""
+        from resources.lib.stream import streamsession
+
+        return self._play(lambda: streamsession.open_title(self._call.client, dict(self._call.params, trailer=1)))
+
+    def _play(self, start):
+        """Get ready to play, open the stream with start() (returning (stream, proxy)), hand it to Kodi and keep it."""
         from resources.lib import resolveditem
+        from resources.lib.service import quickplay
         from resources.lib.stream import playitem
         from resources.lib.stream import streamsession
 
@@ -63,19 +93,15 @@ class PlayViews:
                 return call.end(False)
             client.login_with_refresh_token(token)
             loginstate.login_changed(client)
-        try:
-            stream, proxy = streamsession.start_stream(client, self._channel(), guidedata.from_param(params.get("programme")))
-        except provider.errors.CatchupExpiredError as e:
-            from resources.lib.data import watchoffer
-
-            e.offer = watchoffer.offer_for_play(client, params["id"], params.get("programme"))  # see plugin.tell
-            raise
+            # Now through the service, which reads the new login (see service.playservice.PlayService._keep):
+            # a stream played here closes with this call, and Kodi coming back to it would find its address gone.
+            if quickplay.run([call.base, str(call.handle), "?" + urlencode(params)], call.started):
+                return None
+        stream, proxy = start()
         session = streamsession.Session(client, stream, proxy)
         rolled = time.time()
         li = resolveditem.list_item(playitem.spec(stream, proxy.manifest, proxy.url, kodiutil.kodi_major()))
         xbmcplugin.setResolvedUrl(call.handle, True, li)
-        from resources.lib.service import quickplay
-
         kodiutil.home().setProperty(quickplay.PLAYING, quickplay.playing_mark(params))
         _log(
             "play: start-up %.2fs, stream session %.2fs, resolved after %.2fs in total"
@@ -123,7 +149,6 @@ def _keep_alive(session):
                 break
         if playing_file:
             session.start()
-            session.seek_to_start(player)  # where it was left off (see playservice.PlayService.on_started)
             while not monitor.waitForAbort(1):
                 try:
                     if not player.isPlaying() or player.getPlayingFile() != playing_file:

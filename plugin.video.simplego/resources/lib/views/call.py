@@ -31,6 +31,8 @@ class Call:
         self.params = dict(parse_qsl(argv[2].lstrip("?")))
         if self.params.get("programme"):
             self.params["programme"] = guidedata.kodi_resume(self.params["programme"], argv)
+        if self.params.get("then"):  # an on-demand title's (see views.play.PlayViews.do_vod)
+            self.params["then"] = guidedata.kodi_answer(self.params["then"], argv)
         # Steps an action marks, logged with its time (see plugin.Plugin.run).
         self.laps = laps.Laps()
         self._client = client
@@ -67,7 +69,7 @@ class Call:
         """End the call as its action must for Kodi: a play resolved (with nothing), a listing ended."""
         if self.handle < 0:
             return
-        if self.action == "play":
+        if self.action in ("play", "vod", "trailer"):
             resolveditem.resolve_nothing(self.handle)
         elif routes.is_listing(self.action):
             xbmcplugin.endOfDirectory(self.handle, succeeded=ok)

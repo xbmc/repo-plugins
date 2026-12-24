@@ -8,6 +8,7 @@ import json
 from urllib.parse import quote
 
 from resources.lib.stream import dash
+from resources.lib.util import isotime
 
 LICENCE_HEADERS = "Content-Type=text%2Fplain"
 
@@ -47,4 +48,18 @@ def spec(stream, manifest_url, license_url, kodi_major):
         "details": stream.get("details"),
         "logo": stream.get("logo"),
         "live": not stream.get("programme"),
+        "resume": _resume_point(stream),
     }
+
+
+def _resume_point(stream):
+    """Return [seconds, programme length] where a programme watched back, or an on-demand title, starts; None from its start.
+
+    Kodi starts a resolved item at its resume point, before the first picture: a seek
+    after it would come too late when the start is past a key change, as the stream
+    declares only that part's keys (see manifest.ManifestRewriter._key_changes).
+    """
+    seconds, programme = stream.get("start_offset"), stream.get("programme")
+    if not seconds or not programme:
+        return None
+    return [seconds, programme["end"] - isotime.stamp(programme["start"])]

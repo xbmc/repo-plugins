@@ -1,0 +1,9 @@
+v1.3.18
+
+- Fixed the rating prompt and the stop/end scrobble going by a playback position up to 15 minutes old. The position is now refreshed every few seconds, and playback that reaches the end counts as the whole runtime (#5). A stream that drops early isn't counted as watched to the end.
+- Fixed the next item in a playlist, or the same file playing again (repeat), having its position taken for the item that just finished, which could lose that item's watch.
+- A change you make in Kodi while a sync runs is no longer overwritten by what that sync pulls from MDBList; it's sent on the next sync.
+- Fixed a watch pulled from MDBList for one episode of a multi-episode file (e.g. S10E17-18) making the next sync send the file's other episodes back with the wrong date.
+- An item Kodi refuses a watched or rating change for is tried once more by the next full sync.
+- Scrobbling moved to MDBList's v2 scrobble API, and sessions show as "Kodi (MDBList add-on)" on MDBList.
+- Fixed one movie or episode Kodi refuses a watched or rating change for (e.g. removed from the library during a sync) failing the whole sync. That item is now skipped with a warning in the log and the rest of the sync carries on.

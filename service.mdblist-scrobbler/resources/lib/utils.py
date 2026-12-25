@@ -6,6 +6,13 @@ import time
 import xbmc
 
 
+def request_error(exception):
+    """What to log or show for a failed HTTP request: the error's type only
+    (e.g. ConnectTimeout). requests puts the full URL in its message, and
+    that holds an API key or the login code, in logs users post publicly."""
+    return type(exception).__name__
+
+
 SUPPORTED_IDS = {
     "movie": {"imdb", "tmdb", "trakt", "kitsu", "mdblist"},
     "show": {"imdb", "tmdb", "trakt", "tvdb", "mdblist"},

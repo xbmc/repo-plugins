@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="service.mdblist-scrobbler" name="MDBList" version="1.3.17" provider-name="MDBList">
+<addon id="service.mdblist-scrobbler" name="MDBList" version="1.3.21" provider-name="MDBList">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
         <import addon="script.module.requests" version="2.22.0"/>
+        <import addon="script.module.pyqrcode" version="1.2.1"/>
     </requires>
     <extension point="xbmc.service" library="service.py"/>
     <extension point="xbmc.python.script" library="script.py"/>
@@ -22,8 +23,19 @@
         <license>MIT</license>
         <summary lang="en_GB">MDBList Scrobbler &amp; Sync</summary>
         <description lang="en_GB">Track watched TV shows and movies with MDBList scrobble endpoints, and two-way sync watched status, ratings, and library/collection with MDBList</description>
+        <news>v1.3.21
+- Fixed a rating given after playback being lost without a message, and the next playlist item possibly not being scrobbled, when the add-on's sync data file couldn't be read or written, for example while a backup had it locked.
+- In the same case, checking MDBList for changes no longer stops with an error, and a sync that worked is still shown as complete.
+- Disconnecting now clears the old account's sync data even if the file can't be read.
+
+v1.3.20
+- Deleting a title from Kodi, or replacing its file, no longer removes its watched status and rating from MDBList. Only the collection follows what's in your library.
+- A title whose metadata gains an id, such as a TMDb id, is no longer removed from MDBList.
+- Starting a watched title again and stopping partway is no longer sent to MDBList as a new watch.
+- Rated episodes are now sent with their own TMDb/TVDB ids, so MDBList rates the right episode where your library numbers them differently from TMDb.
+- A sync state file that can't be read is no longer replaced by an empty one.</news>
         <website>https://mdblist.com</website>
-        <source>https://github.com/linaspurinis/kodi-mdblist-scrobbler</source>
+        <source>https://github.com/MDBList/kodi-mdblist-scrobbler</source>
         <assets>
             <icon>icon.png</icon>
             <fanart>mdblist-kodi.png</fanart>

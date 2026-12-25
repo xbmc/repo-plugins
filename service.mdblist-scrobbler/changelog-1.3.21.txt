@@ -1,0 +1,5 @@
+v1.3.21
+
+- Fixed a rating given after playback being lost without a message, and the next playlist item possibly not being scrobbled, when the add-on's sync data file couldn't be read or written, for example while a backup had it locked.
+- In the same case, checking MDBList for changes no longer stops with an error, and a sync that worked is still shown as complete.
+- Disconnecting now clears the old account's sync data even if the file can't be read.

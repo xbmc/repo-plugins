@@ -1,9 +1,7 @@
 import json
 import os
-import tempfile
 import threading
 import time
-import urllib.parse
 
 import requests
 import xbmc
@@ -12,6 +10,7 @@ import xbmcvfs
 import xbmcgui
 
 from resources.lib import sync_state
+from resources.lib.utils import request_error
 
 MDBLIST_CLIENT_ID = "Jfx43IWpbKcEOoRdnjgZ00eBpcKCRM4mVHALZSc4"
 
@@ -96,7 +95,7 @@ def _try_refresh():
             xbmc.log("MDBList Scrobbler: OAuth token refreshed", level=xbmc.LOGDEBUG)
             return True
     except Exception as e:
-        xbmc.log("MDBList Scrobbler: Token refresh failed - {}".format(e), level=xbmc.LOGERROR)
+        xbmc.log("MDBList Scrobbler: Token refresh failed - {}".format(request_error(e)), level=xbmc.LOGERROR)
     return False
 
 
@@ -116,16 +115,19 @@ def ensure_valid_token():
     return access_token
 
 
-def _fetch_qr_code(complete_url):
-    """Download a QR code PNG for complete_url to a temp file. Returns the file path."""
-    qr_api = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=ffffff&color=000000&margin=10&data={}".format(
-        urllib.parse.quote(complete_url, safe="")
-    )
-    r = requests.get(qr_api, timeout=REQUEST_TIMEOUT)
-    r.raise_for_status()
-    path = os.path.join(tempfile.gettempdir(), "mdblist_oauth_qr.png")
-    with open(path, "wb") as f:
-        f.write(r.content)
+def _make_qr_code(complete_url, user_code):
+    """Draws the QR code for complete_url, locally, into a PNG in the add-on's
+    own profile folder. Returns the file path. Drawn here rather than by a QR
+    web service, so the login link and its code go nowhere but MDBList."""
+    import pyqrcode
+
+    profile = xbmcvfs.translatePath(_addon().getAddonInfo("profile"))
+    os.makedirs(profile, exist_ok=True)
+    # Named by the code: Kodi caches an image by its path, and a fixed name
+    # could show an earlier attempt's code
+    safe_code = "".join(ch for ch in user_code if ch.isalnum())
+    path = os.path.join(profile, "oauth_qr_{}.png".format(safe_code))
+    pyqrcode.create(complete_url, error="M").png(path, scale=8, quiet_zone=2)
     return path
 
 
@@ -177,7 +179,7 @@ def run_connect_flow():
         )
         data = r.json()
     except Exception as e:
-        xbmcgui.Dialog().ok("MDBList OAuth", "Failed to start authorization: {}".format(str(e)[:120]))
+        xbmcgui.Dialog().ok("MDBList OAuth", "Failed to start authorization: {}".format(request_error(e)))
         return
 
     if not data.get("device_code"):
@@ -198,9 +200,9 @@ def run_connect_flow():
 
     qr_path = None
     try:
-        qr_path = _fetch_qr_code(complete_url)
+        qr_path = _make_qr_code(complete_url, user_code)
     except Exception as e:
-        xbmc.log("MDBList Scrobbler: QR code fetch failed - {}".format(e), level=xbmc.LOGWARNING)
+        xbmc.log("MDBList Scrobbler: QR code drawing failed - {}".format(type(e).__name__), level=xbmc.LOGWARNING)
 
     from resources.lib.oauth_dialog import OAuthDialog
     addon_path = _addon().getAddonInfo("path")

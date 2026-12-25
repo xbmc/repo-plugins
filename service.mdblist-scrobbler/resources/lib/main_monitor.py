@@ -145,7 +145,7 @@ class MainMonitor(xbmc.Monitor):
         if dbtype not in ("movie", "episode") or dbid in (None, -1):
             return
 
-        live_sync.handle_library_update(dbtype, dbid)
+        live_sync.handle_library_update(dbtype, dbid, added=bool(payload.get("added")))
 
     def onSettingsChanged(self):
         self.player_monitor.load_settings()

@@ -178,5 +178,6 @@ def push(snapshot, allow_remove=False):
     current = _current_collected_items(snapshot)
     return sync_payload.diff_and_reconcile(
         CATEGORY, current, _push_add, _push_remove,
-        value_changed=_capped(_media_changed, MEDIA_REPUSH_PER_RUN), allow_remove=allow_remove
+        value_changed=_capped(_media_changed, MEDIA_REPUSH_PER_RUN), allow_remove=allow_remove,
+        find_in_library=lambda item: library_snapshot.find_known_item(snapshot, item),
     )

@@ -7,6 +7,7 @@ import xbmc
 import xbmcaddon
 
 from resources.lib import oauth
+from resources.lib.utils import request_error
 
 
 REQUEST_TIMEOUT_SECONDS = 10
@@ -145,7 +146,7 @@ def request(method: str, endpoint: str, params=None, json_data=None, expected_st
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         except requests.exceptions.RequestException as exception:
-            raise MDBListApiError(str(exception))
+            raise MDBListApiError("{} {} failed: {}".format(method.upper(), endpoint, request_error(exception)))
 
         if response.status_code == 429:
             retry_after = parse_retry_after(response)

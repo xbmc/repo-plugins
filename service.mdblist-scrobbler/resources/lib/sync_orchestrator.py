@@ -50,6 +50,47 @@ def try_lock():
             _lock.release()
 
 
+# Items Kodi added while the lock was held, by category, as (dbtype, dbid):
+# live_sync couldn't handle them, so the next push does before its diff, which
+# would otherwise take a replaced file's unwatched state for an unwatch.
+_added_lock = threading.Lock()
+_added = {"watched": set(), "ratings": set()}
+
+
+def note_added(dbtype, dbid):
+    with _added_lock:
+        for items in _added.values():
+            items.add((dbtype, dbid))
+
+
+def _forget_replaced(category, snapshot):
+    """Drops the sync state of noted items that were added without their
+    watch/rating, as push_single(added=True) does. An item the snapshot
+    doesn't have yet stays noted."""
+    with _added_lock:
+        noted = set(_added[category])
+    if not noted:
+        return
+    value = "playcount" if category == "watched" else "userrating"
+    keys, handled = [], set()
+    for record in list(library_snapshot.iter_movies(snapshot)) + list(library_snapshot.iter_episodes(snapshot)):
+        item = (record["dbtype"], record["dbid"])
+        if item not in noted:
+            continue
+        handled.add(item)
+        if record[value] <= 0:
+            if record["dbtype"] == "movie":
+                key = library_snapshot.canonical_movie_key(record["ids"])
+            else:
+                key = library_snapshot.canonical_episode_key(record["show_ids"], record["season"], record["episode"])
+            if key:
+                keys.append(key)
+    if keys:
+        sync_state.merge_known_items(category, {}, keys)
+    with _added_lock:
+        _added[category] -= handled
+
+
 def _addon():
     return xbmcaddon.Addon()
 
@@ -74,7 +115,11 @@ def _set_setting(setting_id, value):
 
 
 def _record_summary(summary):
-    sync_state.set_last_sync_summary(summary)
+    try:
+        sync_state.set_last_sync_summary(summary)
+    except sync_state.SyncStateError as exception:
+        # The sync itself worked
+        xbmc.log("MDBList Sync: run summary not saved - {}".format(exception), level=xbmc.LOGWARNING)
     xbmc.log("MDBList Sync: run complete - {}".format(summary), level=xbmc.LOGDEBUG)
     try:
         _addon().setSettingString("sync_last_run", _summary_text(summary))
@@ -172,6 +217,7 @@ def run(notify=False, allow_remove=False):
             server_time = fetch_last_activities().get("server_time")
 
             if watched_enabled:
+                _forget_replaced("watched", snapshot)
                 if not sync_state.get_synced_at(watched_sync.CATEGORY):
                     # First sync: pull first so push() only sends what MDBList
                     # doesn't already have -- see watched_sync.pull's seed. Keyed
@@ -186,12 +232,13 @@ def run(notify=False, allow_remove=False):
                     summary["watched_pull"] = watched_sync.pull(snapshot, server_time, trusted=allow_remove)
 
             if ratings_enabled:
+                _forget_replaced("ratings", snapshot)
                 summary["ratings_push"] = ratings_sync.push(snapshot, allow_remove=allow_remove)
                 summary["ratings_pull"] = ratings_sync.pull(snapshot, server_time)
 
             if collection_enabled:
                 summary["collection_push"] = collection_sync.push(snapshot, allow_remove=allow_remove)
-        except (MDBListApiError, JSONRPCError) as exception:
+        except (MDBListApiError, JSONRPCError, sync_state.SyncStateError) as exception:
             xbmc.log("MDBList Sync: run failed - {}".format(exception), level=xbmc.LOGERROR)
             if notify:
                 _notify("Sync failed: {}".format(str(exception)[:60]), error=True)
@@ -264,7 +311,7 @@ def check_activity(notify=False):
                 summary["watched_pull"] = watched_sync.pull(snapshot, server_time, trusted=False)
             if ratings_changed:
                 summary["ratings_pull"] = ratings_sync.pull(snapshot, server_time)
-        except (MDBListApiError, JSONRPCError) as exception:
+        except (MDBListApiError, JSONRPCError, sync_state.SyncStateError) as exception:
             xbmc.log("MDBList Sync: activity-triggered pull failed - {}".format(exception), level=xbmc.LOGERROR)
             if notify:
                 _notify("Sync failed: {}".format(str(exception)[:60]), error=True)
@@ -279,6 +326,10 @@ def check_activity(notify=False):
             _notify("Sync complete")
 
         return summary
+    except sync_state.SyncStateError as exception:
+        # The watermark couldn't be read or saved: the next check tries again
+        xbmc.log("MDBList Sync: activity check failed - {}".format(exception), level=xbmc.LOGWARNING)
+        return None
     finally:
         _lock.release()
 
@@ -305,8 +356,9 @@ def check_ratings_local(notify=False):
             # Explicit allow_remove=False: this is a 2-minute poll on a light
             # snapshot, not the deliberate reconciliation backstop -- it must
             # never remove, only push new/changed ratings.
+            _forget_replaced("ratings", snapshot)
             result = ratings_sync.push(snapshot, allow_remove=False)
-        except (MDBListApiError, JSONRPCError) as exception:
+        except (MDBListApiError, JSONRPCError, sync_state.SyncStateError) as exception:
             xbmc.log("MDBList Sync: local ratings push failed - {}".format(exception), level=xbmc.LOGERROR)
             if notify:
                 _notify("Sync failed: {}".format(str(exception)[:60]), error=True)

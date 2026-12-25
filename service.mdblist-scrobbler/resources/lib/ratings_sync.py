@@ -3,7 +3,7 @@ import datetime
 import xbmc
 
 from resources.lib import library_snapshot, mdblist_api, sync_payload, sync_state
-from resources.lib.utils import jsonrpc_request
+from resources.lib.utils import JSONRPCError, jsonrpc_request
 
 CATEGORY = "ratings"
 JOURNAL_CATEGORY = "rated"
@@ -22,6 +22,9 @@ def _movie_item(movie):
 def _episode_item(episode):
     return {
         "type": "episode", "show_ids": episode["show_ids"],
+        # Sent as the nested episode's "ids", so MDBList rates the episode
+        # with that id even where the library numbers it differently from TMDb
+        "episode_ids": episode.get("episode_ids") or {},
         "season": episode["season"], "episode": episode["episode"],
         "rating": episode["userrating"],
     }
@@ -65,10 +68,11 @@ def push(snapshot, allow_remove=False):
     current = _current_rated_items(snapshot)
     return sync_payload.diff_and_reconcile(
         CATEGORY, current, _push_add, _push_remove, value_changed=_rating_changed, allow_remove=allow_remove,
+        find_in_library=lambda item: library_snapshot.find_known_item(snapshot, item), keep_deleted=True,
     )
 
 
-def push_single(record):
+def push_single(record, added=False):
     """Immediate push for one item -- see watched_sync.push_single. Used both
     by the live VideoLibrary.OnUpdate listener (Kodi's native rate dialog) and
     by player_monitor's own rating-prompt flow, so the two don't duplicate
@@ -80,7 +84,9 @@ def push_single(record):
     something was actually pushed -- callers must not treat every non-False
     result as "pushed" (confirmed bug: player_monitor.save_mdblist_rating
     used to report success even when this returned None for the unmapped-id
-    case, with no distinction from the harmless already-in-sync no-op)."""
+    case, with no distinction from the harmless already-in-sync no-op).
+
+    added: see watched_sync.push_single."""
     key = _canonical_key(record)
     if not key:
         return False
@@ -97,31 +103,78 @@ def push_single(record):
 
     if not known_item:
         return {}
+    if added:
+        sync_state.merge_known_items(CATEGORY, {}, [key])
+        return {}
     _push_remove([known_item])
     return {"pushed_remove": 1}
 
 
 # --- pull: MDBList -> Kodi ---------------------------------------------------
 # No local "rated at" timestamp exists in Kodi, so unlike watched status this
-# is not true last-write-wins: push() always runs first (see sync_orchestrator),
-# so on the first sync any conflicting item is already resolved local-wins by
-# the time pull happens. After that, pull only ever applies items that changed
-# remotely since our own last sync watermark, which keeps the collision window
-# to "rated locally and remotely in between two sync runs" -- acceptable given
-# Kodi has nothing to compare against.
+# is not true last-write-wins. Instead a pull never writes over a Kodi rating
+# that differs from the one last synced (known items): that is a change not
+# sent yet -- the activity check and the pulls after a scan or at start pull
+# without pushing first -- and the next push sends it. Local wins.
+
+def _read_rating(record):
+    """The item's current rating in Kodi, or None if Kodi no longer has it.
+    Raises JSONRPCError if the query itself fails."""
+    if record["dbtype"] == "movie":
+        details = jsonrpc_request(
+            "VideoLibrary.GetMovieDetails", {"movieid": record["dbid"], "properties": ["userrating"]},
+        ).get("moviedetails")
+    else:
+        details = jsonrpc_request(
+            "VideoLibrary.GetEpisodeDetails", {"episodeid": record["dbid"], "properties": ["userrating"]},
+        ).get("episodedetails")
+    if not details:
+        return None
+    return details.get("userrating") or 0
+
 
 def _set_rating(record, rating):
+    """Returns whether Kodi saved it -- one item Kodi refuses is logged and
+    skipped, not left to fail the whole sync."""
     params = {"userrating": rating}
-    if record["dbtype"] == "movie":
-        jsonrpc_request("VideoLibrary.SetMovieDetails", dict(params, movieid=record["dbid"]))
-    else:
-        jsonrpc_request("VideoLibrary.SetEpisodeDetails", dict(params, episodeid=record["dbid"]))
+    try:
+        if record["dbtype"] == "movie":
+            jsonrpc_request("VideoLibrary.SetMovieDetails", dict(params, movieid=record["dbid"]))
+        else:
+            jsonrpc_request("VideoLibrary.SetEpisodeDetails", dict(params, episodeid=record["dbid"]))
+    except JSONRPCError as exception:
+        xbmc.log(
+            "MDBList Sync: Kodi couldn't save rating for {} '{}' (dbid {}), skipped - {}".format(
+                record["dbtype"], record.get("title"), record["dbid"], exception),
+            level=xbmc.LOGWARNING,
+        )
+        return False
+    return True
 
 
-def _new_pull_changes():
+def _new_pull_changes(known=None):
     """Known-items changes from one pull run: what it rated (upserts) and
-    unrated (removed) in Kodi -- see _record_pulled."""
-    return {"upserts": {}, "removed": set()}
+    unrated (removed) in Kodi -- see _record_pulled -- and the items Kodi
+    refused a rating for (retry, by key), for the next pull to retry alone.
+    known: the known items at the start of the run (see _changed_locally)."""
+    return {"upserts": {}, "removed": set(), "retry": {}, "known": known or {}}
+
+
+def _changed_locally(match, changes):
+    """Whether Kodi's rating differs from the one last synced: a change not
+    sent yet, which a pull mustn't overwrite."""
+    if changes is None:
+        return False
+    key = _canonical_key(match)
+    if not key:
+        return False
+    if key in changes["upserts"]:
+        synced = changes["upserts"][key].get("rating") or 0
+    elif key in changes["removed"]:
+        synced = 0
+    else:
+        synced = (changes["known"].get(key) or {}).get("rating") or 0
+    return match["userrating"] != synced
 
 
 def _record_pulled(changes, record, rating):
@@ -160,7 +213,41 @@ def _apply_rating(match, rating, changes):
         # record it as synced
         _record_pulled(changes, match, rating)
         return False
-    _set_rating(match, rating)
+    if _changed_locally(match, changes):
+        xbmc.log(
+            "MDBList Sync: ratings pull skipped {} '{}' - rated in Kodi since the last sync, sent on the next one".format(
+                match["dbtype"], match.get("title")),
+            level=xbmc.LOGDEBUG,
+        )
+        return False
+    try:
+        current = _read_rating(match)
+    except JSONRPCError:
+        # Same as a refused write: retried alone by the next pull
+        current = match["userrating"]
+    if current is None:
+        xbmc.log(
+            "MDBList Sync: ratings pull skipped {} '{}' - no longer in the library".format(match["dbtype"], match.get("title")),
+            level=xbmc.LOGDEBUG,
+        )
+        return False
+    if current != match["userrating"]:
+        # Rated in Kodi after the snapshot, during this sync: newer, so it
+        # wins, and the next push sends it. Narrows the window to this read
+        # and the write below; doesn't close it.
+        xbmc.log(
+            "MDBList Sync: ratings pull skipped {} '{}' - rated in Kodi during this sync, sent on the next one".format(
+                match["dbtype"], match.get("title")),
+            level=xbmc.LOGDEBUG,
+        )
+        return False
+    if not _set_rating(match, rating):
+        # Not recorded as synced, so nothing is pushed back; the next pull
+        # retries this item alone (an incremental one has moved past it)
+        key = _canonical_key(match)
+        if changes is not None and key:
+            changes["retry"][key] = {"rating": rating, "kodi_rating": match["userrating"]}
+        return False
     # Keep the snapshot current, so a later entry for this item in the same
     # batch (rated, then un-rated) compares against this state
     match["userrating"] = rating
@@ -178,7 +265,7 @@ def _apply_episode_rating(snapshot, show_ids, season, episode, rating, episode_i
 
 
 def _pull_full(snapshot, server_time):
-    changes = _new_pull_changes()
+    changes = _new_pull_changes(sync_state.get_known_items(CATEGORY))
     try:
         return _pull_full_apply(snapshot, server_time, changes)
     finally:
@@ -214,12 +301,15 @@ def _pull_full_apply(snapshot, server_time, changes):
             applied += 1
 
     _persist_pull_changes(changes)
+    # Stored before the cursor moves, so an interrupted run can't move it
+    # without them
+    sync_state.add_retry_items(CATEGORY, changes["retry"])
     sync_state.set_synced_at(CATEGORY, server_time or _now_iso())
     return {"pulled_applied": applied, "mode": "full"}
 
 
 def _pull_incremental(snapshot, entries, server_time):
-    changes = _new_pull_changes()
+    changes = _new_pull_changes(sync_state.get_known_items(CATEGORY))
     try:
         return _pull_incremental_apply(snapshot, entries, server_time, changes)
     finally:
@@ -255,8 +345,62 @@ def _pull_incremental_apply(snapshot, entries, server_time, changes):
         )
 
     _persist_pull_changes(changes)
+    # The cursor moves past a rating Kodi refused to save: the next pull
+    # retries that item alone. Stored first, so an interrupted run can't move
+    # the cursor without it.
+    sync_state.add_retry_items(CATEGORY, changes["retry"])
     sync_state.set_synced_at(CATEGORY, server_time or _now_iso())
     return {"pulled_applied": applied, "mode": "incremental"}
+
+
+def _records_by_key(snapshot):
+    records = {}
+    for record in list(library_snapshot.iter_movies(snapshot)) + list(library_snapshot.iter_episodes(snapshot)):
+        key = _canonical_key(record)
+        if key:
+            records[key] = record
+    return records
+
+
+def _pull_retry(snapshot, retry):
+    """Retries the ratings Kodi refused in an earlier pull, and only them:
+    reads MDBList's ratings and applies the entry for each stored item whose
+    Kodi rating is still the one it had then (anything else is a change made
+    in Kodi since, which the push sends), or the un-rate for one the list no
+    longer has. No other rating is touched. A second refusal isn't kept: one
+    rating Kodi always refuses would otherwise be fetched for on every pull.
+    Returns how many it applied."""
+    data = mdblist_api.fetch_sync_items("/sync/ratings", extended=None)
+    remote = {}
+    for entry in data.get("movies", []):
+        ids = (entry.get("movie") or {}).get("ids") or {}
+        match = library_snapshot.find_movie_match(snapshot, ids) if ids else None
+        if match:
+            remote[_canonical_key(match)] = entry.get("rating") or 0
+    for entry in data.get("episodes", []):
+        episode = entry.get("episode") or {}
+        show_ids = (episode.get("show") or {}).get("ids") or {}
+        match = library_snapshot.find_episode_match(
+            snapshot, show_ids, episode.get("season"), episode.get("number"), episode.get("ids"),
+        ) if show_ids else None
+        if match:
+            remote[_canonical_key(match)] = entry.get("rating") or 0
+
+    changes = _new_pull_changes(sync_state.get_known_items(CATEGORY))
+    applied = 0
+    records = _records_by_key(snapshot)
+    try:
+        for key, item in retry.items():
+            record = records.get(key)
+            if not record or record["userrating"] != item.get("kodi_rating"):
+                continue
+            if _apply_rating(record, remote.get(key, 0), changes):
+                applied += 1
+    finally:
+        _persist_pull_changes(changes)
+    sync_state.remove_retry_items(CATEGORY, retry.keys())
+    xbmc.log("MDBList Sync: ratings pull retried {} items, applied {}".format(len(retry), applied), level=xbmc.LOGDEBUG)
+    return applied
 
 
 def pull(snapshot, server_time):
@@ -267,19 +411,32 @@ def pull(snapshot, server_time):
         xbmc.log("MDBList Sync: ratings pull has no cursor - running full pull", level=xbmc.LOGDEBUG)
         return _pull_full(snapshot, server_time)
 
+    # 1.3.18 asked for a full pull to retry a refused rating; the item is
+    # retried alone now, and a full pull isn't needed for it
+    if sync_state.get_full_reconcile_pending(CATEGORY):
+        sync_state.set_full_reconcile_pending(CATEGORY, False)
+
+    retried = 0
+    retry = sync_state.get_retry_items(CATEGORY)
+    if retry:
+        retried = _pull_retry(snapshot, retry)
+
     journal = mdblist_api.fetch_journal(since=since)
     if journal.get("requires_full_sync"):
         xbmc.log(
             "MDBList Sync: ratings pull cursor {} is outside journal retention - running full pull".format(since),
             level=xbmc.LOGDEBUG,
         )
-        return _pull_full(snapshot, server_time)
-
-    entries = journal.get("entries", [])
-    xbmc.log(
-        "MDBList Sync: ratings pull cursor {} - running incremental pull ({} journal entries)".format(
-            since, len(entries)
-        ),
-        level=xbmc.LOGDEBUG,
-    )
-    return _pull_incremental(snapshot, entries, server_time)
+        result = _pull_full(snapshot, server_time)
+    else:
+        entries = journal.get("entries", [])
+        xbmc.log(
+            "MDBList Sync: ratings pull cursor {} - running incremental pull ({} journal entries)".format(
+                since, len(entries)
+            ),
+            level=xbmc.LOGDEBUG,
+        )
+        result = _pull_incremental(snapshot, entries, server_time)
+    if retried:
+        result["pulled_applied"] = result.get("pulled_applied", 0) + retried
+    return result

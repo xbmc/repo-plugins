@@ -4,11 +4,11 @@ from resources.lib import media_info
 from resources.lib.utils import fix_unique_ids, jsonrpc_request
 
 
-MOVIE_PROPERTIES = ["title", "year", "uniqueid", "playcount", "lastplayed", "userrating", "dateadded", "file"]
+MOVIE_PROPERTIES = ["title", "year", "uniqueid", "playcount", "lastplayed", "resume", "userrating", "dateadded", "file"]
 TVSHOW_PROPERTIES = ["title", "uniqueid"]
 EPISODE_PROPERTIES = [
     "title", "season", "episode", "tvshowid", "uniqueid",
-    "playcount", "lastplayed", "userrating", "dateadded", "file",
+    "playcount", "lastplayed", "resume", "userrating", "dateadded", "file",
 ]
 # The collection push's media info (see media_info.py) comes from a separate,
 # paged streamdetails query: stream lists make every row much bigger, and a
@@ -26,6 +26,17 @@ PROVIDER_PRIORITY = ("tmdb", "imdb", "tvdb", "trakt", "mdblist")
 # episode_tmdb_id/episode_tvdb_id in /sync/journal rows) -- no imdb/trakt/
 # mdblist episode id exists in either API shape.
 EPISODE_ID_PROVIDER_PRIORITY = ("tmdb", "tvdb")
+
+
+def resume_position(details):
+    """The item's resume point in seconds, from its "resume" property: above
+    0 when its last play stopped partway (Kodi then moves lastplayed but
+    leaves playcount as it was)."""
+    resume = details.get("resume") or {}
+    try:
+        return float(resume.get("position") or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _movies():
@@ -101,6 +112,7 @@ def build_snapshot(include_media=False):
             "ids": ids,
             "playcount": movie.get("playcount") or 0,
             "lastplayed": movie.get("lastplayed") or None,
+            "resume_position": resume_position(movie),
             "userrating": movie.get("userrating") or 0,
             "dateadded": movie.get("dateadded") or None,
             "file": movie.get("file") or None,
@@ -134,6 +146,7 @@ def build_snapshot(include_media=False):
             "episode": episode_number,
             "playcount": episode.get("playcount") or 0,
             "lastplayed": episode.get("lastplayed") or None,
+            "resume_position": resume_position(episode),
             "userrating": episode.get("userrating") or 0,
             "dateadded": episode.get("dateadded") or None,
             "file": episode.get("file") or None,
@@ -152,7 +165,7 @@ def build_snapshot(include_media=False):
 
 
 MOVIE_RATING_PROPERTIES = ["uniqueid", "userrating"]
-EPISODE_RATING_PROPERTIES = ["season", "episode", "tvshowid", "userrating"]
+EPISODE_RATING_PROPERTIES = ["season", "episode", "tvshowid", "uniqueid", "userrating"]
 
 
 def build_ratings_snapshot():
@@ -193,6 +206,7 @@ def build_ratings_snapshot():
             "dbtype": "episode",
             "dbid": episode.get("episodeid"),
             "show_ids": show_ids,
+            "episode_ids": fix_unique_ids(episode.get("uniqueid", {}), "episode"),
             "season": season,
             "episode": episode_number,
             "userrating": episode.get("userrating") or 0,
@@ -271,6 +285,15 @@ def find_episode_match(snapshot, show_ids, season, episode, episode_ids=None):
         if match:
             return match
     return None
+
+
+def find_known_item(snapshot, item):
+    """The library record of an item remembered in sync state, or None if
+    it's no longer in the library."""
+    if item.get("type") == "movie":
+        return find_movie_match(snapshot, item.get("ids") or {})
+    return find_episode_match(
+        snapshot, item.get("show_ids") or {}, item.get("season"), item.get("episode"), item.get("episode_ids"))
 
 
 def iter_movies(snapshot):

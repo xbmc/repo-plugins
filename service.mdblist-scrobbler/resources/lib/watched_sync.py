@@ -3,7 +3,7 @@ import datetime
 import xbmc
 
 from resources.lib import library_snapshot, mdblist_api, sync_payload, sync_state
-from resources.lib.utils import jsonrpc_request, local_time_to_utc_iso, parse_datetime, utc_iso_to_local_time
+from resources.lib.utils import JSONRPCError, jsonrpc_request, local_time_to_utc_iso, parse_datetime, utc_iso_to_local_time
 
 CATEGORY = "watched"
 
@@ -50,23 +50,42 @@ def _canonical_key(record):
     return library_snapshot.canonical_episode_key(record["show_ids"], record["season"], record["episode"])
 
 
-def _current_watched_items(snapshot):
+def _rewatch_in_progress(record, item, known_item):
+    """Whether a title MDBList has as watched was started again and stopped
+    partway: still watched (playcount > 0), with a resume point, and a
+    lastplayed after the synced watch. Kodi moves lastplayed when a play
+    stops partway and leaves playcount as it was, so the push would send
+    that stop as a new watch. The synced watch stands until the play
+    finishes (which clears the resume point) or the item is unwatched."""
+    if not known_item or record["playcount"] <= 0 or (record.get("resume_position") or 0) <= 0:
+        return False
+    known, current = known_item.get("watched_at"), item.get("watched_at")
+    if not current:
+        return False
+    return not known or (current[:19] > known[:19] and _watched_at_changed(known_item, item))
+
+
+def _current_watched_items(snapshot, known=None):
+    """The items to have as watched on MDBList: each one with a playcount, at
+    its lastplayed -- or, started again and stopped partway, at the watch last
+    synced for it (see _rewatch_in_progress). known: the synced items."""
+    known = known or {}
     items = {}
-    for movie in library_snapshot.iter_movies(snapshot):
-        if movie["playcount"] > 0:
-            key = library_snapshot.canonical_movie_key(movie["ids"])
-            if key:
-                items[key] = _movie_item(movie)
-    for episode in library_snapshot.iter_episodes(snapshot):
-        if episode["playcount"] > 0:
-            key = library_snapshot.canonical_episode_key(episode["show_ids"], episode["season"], episode["episode"])
-            if key:
-                items[key] = _episode_item(episode)
+    for record in list(library_snapshot.iter_movies(snapshot)) + list(library_snapshot.iter_episodes(snapshot)):
+        if record["playcount"] <= 0:
+            continue
+        key = _canonical_key(record)
+        if not key:
+            continue
+        item = _movie_item(record) if record["dbtype"] == "movie" else _episode_item(record)
+        items[key] = known[key] if _rewatch_in_progress(record, item, known.get(key)) else item
     return items
 
 
 def _push_add(items):
-    sync_payload.push_items(CATEGORY, "/sync/watched", "watched_at", items)
+    # Tracks what MDBList couldn't identify: a full pull mustn't take its
+    # absence from MDBList's list for an unwatch
+    sync_payload.push_items(CATEGORY, "/sync/watched", "watched_at", items, track_unmatched=True)
 
 
 def _push_remove(items):
@@ -103,13 +122,14 @@ def push(snapshot, allow_remove=False):
     the full diff, not just by the live push from /scrobble/stop.
 
     allow_remove: see sync_payload.diff_and_reconcile."""
-    current = _current_watched_items(snapshot)
+    current = _current_watched_items(snapshot, sync_state.get_known_items(CATEGORY))
     return sync_payload.diff_and_reconcile(
         CATEGORY, current, _push_add, _push_remove, value_changed=_watched_at_changed, allow_remove=allow_remove,
+        find_in_library=lambda item: library_snapshot.find_known_item(snapshot, item), keep_deleted=True,
     )
 
 
-def push_single(record):
+def push_single(record, added=False):
     """Immediate push for one item, triggered by a live VideoLibrary.OnUpdate
     notification (Kodi's native "mark as watched"/"mark as unwatched", not
     just our own scrobble flow). _push_add/_push_remove persist sync_state
@@ -119,7 +139,11 @@ def push_single(record):
     Returns False only when the item genuinely couldn't be pushed (no id this
     addon can map to a provider). Returns {} for "nothing to do, already in
     sync" and a populated dict when something was actually pushed -- see
-    ratings_sync.push_single, same contract, fixed for the same reason."""
+    ratings_sync.push_single, same contract, fixed for the same reason.
+
+    added: the item was just added to the library, e.g. a replaced file. Kodi
+    starts it unwatched, which isn't the user unwatching it: the synced watch
+    is dropped from sync state and MDBList keeps it."""
     key = _canonical_key(record)
     if not key:
         return False
@@ -131,11 +155,17 @@ def push_single(record):
         item = _movie_item(record) if record["dbtype"] == "movie" else _episode_item(record)
         if known_item and not _watched_at_changed(known_item, item):
             return {}
+        if _rewatch_in_progress(record, item, known_item):
+            # Started again and stopped partway: still the watch MDBList has
+            return {}
         _push_add([item])
         xbmc.log("MDBList Sync: live push marked {} watched".format(_describe(record)), level=xbmc.LOGDEBUG)
         return {"pushed_add": 1}
 
     if not known_item:
+        return {}
+    if added:
+        sync_state.merge_known_items(CATEGORY, {}, [key])
         return {}
     _push_remove([known_item])
     xbmc.log("MDBList Sync: live push marked {} unwatched".format(_describe(record)), level=xbmc.LOGDEBUG)
@@ -144,23 +174,141 @@ def push_single(record):
 
 # --- pull: MDBList -> Kodi -------------------------------------------------
 
-def _set_watched(record, playcount, lastplayed=None):
+def _same_second(a, b):
+    """Kodi's lastplayed strings ("YYYY-MM-DD HH:MM:SS", naive local time --
+    compared as Kodi returns them, no timezone conversion) to the second;
+    empty and missing are the same."""
+    return (a or "")[:19] == (b or "")[:19]
+
+
+def _changed_since(expected, current):
+    """Whether an item's watched state in Kodi, as (playcount, lastplayed),
+    differs from what a pull decided on -- e.g. re-watched, or marked
+    unwatched, after the snapshot."""
+    return (expected[0] or 0) != (current[0] or 0) or not _same_second(expected[1], current[1])
+
+
+def _read_watch_state(record):
+    """The item's current (playcount, lastplayed) in Kodi, or None if Kodi no
+    longer has it. Raises JSONRPCError if the query itself fails."""
+    if record["dbtype"] == "movie":
+        details = jsonrpc_request(
+            "VideoLibrary.GetMovieDetails",
+            {"movieid": record["dbid"], "properties": ["playcount", "lastplayed"]},
+        ).get("moviedetails")
+    else:
+        details = jsonrpc_request(
+            "VideoLibrary.GetEpisodeDetails",
+            {"episodeid": record["dbid"], "properties": ["playcount", "lastplayed"]},
+        ).get("episodedetails")
+    if not details:
+        return None
+    return details.get("playcount") or 0, details.get("lastplayed") or None
+
+
+def _set_watched(record, playcount, lastplayed=None, changes=None):
     # Only send lastplayed when we have a real value -- e.g. on removal this
     # leaves it untouched, matching Kodi's own "mark unwatched" behavior
     # rather than forcing an empty/invalid date onto the library row.
     params = {"playcount": playcount}
     if lastplayed:
         params["lastplayed"] = lastplayed
-    if record["dbtype"] == "movie":
-        jsonrpc_request("VideoLibrary.SetMovieDetails", dict(params, movieid=record["dbid"]))
-    else:
-        jsonrpc_request("VideoLibrary.SetEpisodeDetails", dict(params, episodeid=record["dbid"]))
+    # Returns whether Kodi saved it. One item Kodi refuses (e.g. removed from
+    # the library since the snapshot) is logged and skipped, not left to
+    # fail the whole sync.
+    current = None
+    try:
+        # The decision was made against the snapshot (or this pull's own
+        # earlier write, kept in record); a change in Kodi since then is
+        # newer, so it wins over the remote one. Its live push was skipped
+        # while this sync held the lock; skipping here leaves the item out of
+        # the synced state too, so the next sync's push diff sends it -- a
+        # watch or a new lastplayed (the diff compares dates), or an unwatch.
+        # The one change no push carries is a remote watch skipped for an item
+        # still unwatched here, whose lastplayed only moved: that item is noted
+        # in changes, and the next trusted run retries it alone (see
+        # _pull_retry), where a playcount of 0 lets the remote watch apply.
+        # Retrying would get the others wrong -- a remote unwatch comes back
+        # dated by the server, newer than the local play -- and so would
+        # deciding again on the fresh state here: an older remote watch would
+        # undo an unwatch, which carries no timestamp to win with.
+        # Narrows the window to this read and the write below; doesn't close it.
+        current = _read_watch_state(record)
+        if current is None:
+            xbmc.log("MDBList Sync: watched pull skipped {} - no longer in the library".format(_describe(record)), level=xbmc.LOGDEBUG)
+            return False
+        if _changed_since((record["playcount"], record.get("lastplayed")), current):
+            xbmc.log(
+                "MDBList Sync: watched pull skipped {} - changed in Kodi since the library snapshot".format(_describe(record)),
+                level=xbmc.LOGDEBUG,
+            )
+            still_unwatched = playcount > 0 and not record["playcount"] and not current[0]
+            if still_unwatched:
+                _note_retry(changes, record, unwatch=False, reason="skipped", state=current)
+            return False
+        if record["dbtype"] == "movie":
+            jsonrpc_request("VideoLibrary.SetMovieDetails", dict(params, movieid=record["dbid"]))
+        else:
+            jsonrpc_request("VideoLibrary.SetEpisodeDetails", dict(params, episodeid=record["dbid"]))
+    except JSONRPCError as exception:
+        xbmc.log(
+            "MDBList Sync: Kodi couldn't save watched state for {} (dbid {}), skipped - {}".format(
+                _describe(record), record["dbid"], exception),
+            level=xbmc.LOGWARNING,
+        )
+        # The cursor moves on: the next trusted run retries this item alone
+        state = current or (record["playcount"], record.get("lastplayed"))
+        _note_retry(changes, record, unwatch=playcount == 0, reason="refused", state=state)
+        return False
+    return True
+
+
+def _note_retry(changes, record, unwatch, reason, state):
+    """Notes an item this pull couldn't apply, for the next trusted run to
+    retry on its own (see _pull_retry). unwatch: the change was an unwatch,
+    which the retry applies when MDBList's list no longer has the item.
+    state: Kodi's (playcount, lastplayed) for the item then, which the retry
+    applies against (see _retry_still_applies)."""
+    if changes is None:
+        return
+    key = _canonical_key(record)
+    if key:
+        changes["retry"][key] = {
+            "unwatch": unwatch, "reason": reason, "playcount": state[0] or 0, "lastplayed": state[1] or None,
+        }
+
+
+def _retry_still_applies(record, item):
+    """Whether Kodi still has the item as it was when the pulled change was
+    stored for a retry. A change since -- a rewatch, an unwatch -- is newer
+    than the stored one, and the push sends it. Without this check, a
+    retried unwatch, dated by the server at the retry, would clear a rewatch
+    MDBList's list doesn't show (not sent, or listed under ids the library
+    doesn't match). An entry stored before the state was recorded can't be
+    checked: its watch is retried as before (the remote date still loses to
+    a newer local play), its unwatch is dropped."""
+    if "playcount" not in item:
+        return not item.get("unwatch")
+    return not _changed_since((item["playcount"], item.get("lastplayed")), (record["playcount"], record.get("lastplayed")))
+
+
+def _lastplayed_after_write(record):
+    """The item's lastplayed as Kodi stored it, read back after a write; the
+    record's own value if that read fails."""
+    try:
+        current = _read_watch_state(record)
+    except JSONRPCError:
+        current = None
+    return current[1] if current else record.get("lastplayed")
 
 
 def _new_pull_changes():
     """Known-items changes from one pull run: what it made watched (upserts)
-    and unwatched (removed) in Kodi -- see _record_pulled."""
-    return {"upserts": {}, "removed": set()}
+    and unwatched (removed) in Kodi -- see _record_pulled -- and the items it
+    left for the next trusted run to retry (retry, by key): a write Kodi
+    refused, or a remote watch skipped for an item still unwatched (see
+    _set_watched)."""
+    return {"upserts": {}, "removed": set(), "retry": {}}
 
 
 def _record_pulled(changes, record, watched, lastplayed=None):
@@ -214,10 +362,17 @@ def _apply_watched(record, status, remote_at, changes=None):
             return False
         if local_ts and remote_ts and local_ts > remote_ts:
             return False
-        _set_watched(record, playcount=0)
+        # A write Kodi refused (logged) leaves both sides as they were: not
+        # recorded as synced, so nothing is pushed back; the next trusted run
+        # retries it (an incremental pull has moved past it)
+        if not _set_watched(record, playcount=0, changes=changes):
+            return False
         # Keep the snapshot current, so a later entry for this item in the
         # same batch (watched, then unwatched) compares against this state
         record["playcount"] = 0
+        # Kodi may keep or clear lastplayed on unwatch: take what it kept, so
+        # a later entry for this item compares against Kodi's actual state
+        record["lastplayed"] = _lastplayed_after_write(record)
         _record_pulled(changes, record, watched=False)
         return True
 
@@ -230,7 +385,8 @@ def _apply_watched(record, status, remote_at, changes=None):
         # rewrites the whole library (thousands of rows in a shared MySQL DB)
         _record_pulled(changes, record, watched=True, lastplayed=new_lastplayed)
         return False
-    _set_watched(record, playcount=max(record["playcount"], 1), lastplayed=new_lastplayed)
+    if not _set_watched(record, playcount=max(record["playcount"], 1), lastplayed=new_lastplayed, changes=changes):
+        return False
     record["playcount"] = max(record["playcount"], 1)
     record["lastplayed"] = new_lastplayed
     _record_pulled(changes, record, watched=True, lastplayed=new_lastplayed)
@@ -260,7 +416,33 @@ def _apply_episode_entry(snapshot, show_ids, season, episode, status, remote_at,
         )
         return False, None
     key = library_snapshot.canonical_episode_key(match["show_ids"], match["season"], match["episode"])
-    return _apply_watched(match, status, remote_at, changes), key
+    applied = _apply_watched(match, status, remote_at, changes)
+    if applied:
+        _copy_to_file_siblings(snapshot, match)
+    return applied, key
+
+
+def _copy_to_file_siblings(snapshot, record):
+    """Kodi keeps playcount and lastplayed per file, so a write to one episode
+    of a multi-episode file (e.g. "S10E17-18") changes the others too. Copies
+    the written state onto their snapshot records, or a later entry for E18
+    in this pull sees Kodi differ from its record, takes that for a local
+    change and is skipped -- and the next push sends E18 again with E17's
+    date."""
+    file = record.get("file")
+    if not file:
+        return
+    by_file = snapshot.get("_episodes_by_file")
+    if by_file is None:
+        by_file = {}
+        for episode in snapshot.get("episode_records") or ():
+            if episode.get("file"):
+                by_file.setdefault(episode["file"], []).append(episode)
+        snapshot["_episodes_by_file"] = by_file
+    for sibling in by_file.get(file, ()):
+        if sibling is not record:
+            sibling["playcount"] = record["playcount"]
+            sibling["lastplayed"] = record.get("lastplayed")
 
 
 def _pull_full(snapshot, server_time, trusted=False, seed=False):
@@ -288,11 +470,13 @@ def _pull_full_apply(snapshot, server_time, trusted, seed, changes):
 
     applied = 0
     matched_keys = set()
+    remote_ids = set()
 
     for entry in data.get("movies", []):
         ids = (entry.get("movie") or {}).get("ids") or {}
         if not ids:
             continue
+        remote_ids.update(_movie_id_keys(ids))
         applied_ok, key = _apply_movie_entry(snapshot, ids, "active", entry.get("last_watched_at"), changes)
         if key:
             matched_keys.add(key)
@@ -304,6 +488,7 @@ def _pull_full_apply(snapshot, server_time, trusted, seed, changes):
         show_ids = (episode.get("show") or {}).get("ids") or {}
         if not show_ids:
             continue
+        remote_ids.update(_episode_id_keys(show_ids, episode.get("season"), episode.get("number"), episode.get("ids")))
         applied_ok, key = _apply_episode_entry(
             snapshot, show_ids, episode.get("season"), episode.get("number"),
             "active", entry.get("last_watched_at"), episode.get("ids"), changes,
@@ -349,9 +534,16 @@ def _pull_full_apply(snapshot, server_time, trusted, seed, changes):
     for episode in library_snapshot.iter_episodes(snapshot):
         if episode.get("file"):
             episodes_per_file[episode["file"]] = episodes_per_file.get(episode["file"], 0) + 1
+    # A title in the library twice (e.g. one entry with only a TMDb id, one
+    # with only an IMDb id) is matched to just one of them above: any of its
+    # ids on the list counts it as listed, so the other isn't unwatched.
+    # A title MDBList answered not_found for when it was pushed isn't on the
+    # list because MDBList can't list it, not because it was unwatched.
+    unmatched = sync_state.get_unmatched(CATEGORY)
     candidate_removals = [
         (record, key) for record, key in locally_watched
-        if key not in matched_keys and episodes_per_file.get(record.get("file"), 0) <= 1
+        if key not in matched_keys and not _listed_remotely(record, remote_ids)
+        and key not in unmatched and episodes_per_file.get(record.get("file"), 0) <= 1
     ]
     remote_count = len(data.get("movies", [])) + len(data.get("episodes", []))
     hold_removals = bool(candidate_removals) and _should_hold_pull_removals(
@@ -386,12 +578,43 @@ def _pull_full_apply(snapshot, server_time, trusted, seed, changes):
     # hold again) until a trusted run came along. The held removals aren't
     # dropped -- the pending flag makes the next trusted run (see pull())
     # redo this full reconcile.
-    sync_state.set_synced_at(CATEGORY, server_time or _now_iso())
+    #
+    # Set before the cursor moves, so an interrupted run can't leave the
+    # cursor past what still needs deciding. Only held removals need another
+    # full pull; an item this pull couldn't apply is retried alone.
+    sync_state.add_retry_items(CATEGORY, changes["retry"])
     sync_state.set_full_reconcile_pending(CATEGORY, hold_removals)
+    sync_state.set_synced_at(CATEGORY, server_time or _now_iso())
 
     if hold_removals:
         return {"pulled_applied": applied, "mode": "full", "skipped_remove": len(candidate_removals)}
     return {"pulled_applied": applied, "mode": "full"}
+
+
+def _movie_id_keys(ids):
+    return {"movie:{}:{}".format(provider, value) for provider, value in ids.items() if value not in (None, "")}
+
+
+def _episode_id_keys(show_ids, season, episode, episode_ids=None):
+    keys = {
+        "episode:{}:{}:{}:{}".format(provider, value, season, episode)
+        for provider, value in show_ids.items() if value not in (None, "")
+    }
+    keys.update(
+        "episode-id:{}:{}".format(provider, value)
+        for provider, value in (episode_ids or {}).items() if value not in (None, "")
+    )
+    return keys
+
+
+def _listed_remotely(record, remote_ids):
+    """Whether any of the record's ids is on MDBList's list -- not just the
+    one the list was matched to the library by."""
+    if record["dbtype"] == "movie":
+        keys = _movie_id_keys(record["ids"])
+    else:
+        keys = _episode_id_keys(record["show_ids"], record["season"], record["episode"], record.get("episode_ids"))
+    return not keys.isdisjoint(remote_ids)
 
 
 def _should_hold_pull_removals(remote_count, candidate_count, known_count, trusted):
@@ -487,8 +710,79 @@ def _pull_incremental_apply(snapshot, entries, server_time, changes):
         )
 
     _persist_pull_changes(changes)
+    # The cursor moves past entries left unapplied (a refused write, or a
+    # remote watch no push makes up for): the next trusted run retries just
+    # those items. Stored first, so an interrupted run can't move the cursor
+    # without them.
+    sync_state.add_retry_items(CATEGORY, changes["retry"])
     sync_state.set_synced_at(CATEGORY, server_time or _now_iso())
     return {"pulled_applied": applied, "mode": "incremental"}
+
+
+def _records_by_key(snapshot):
+    records = {}
+    for record in library_snapshot.iter_movies(snapshot):
+        key = _canonical_key(record)
+        if key:
+            records[key] = record
+    for record in library_snapshot.iter_episodes(snapshot):
+        key = _canonical_key(record)
+        if key:
+            records[key] = record
+    return records
+
+
+def _pull_retry(snapshot, server_time, retry):
+    """Retries the items an earlier pull couldn't apply, and only them: reads
+    MDBList's watched list and applies the entries that match one, plus an
+    unwatch for an item whose unwatch was refused and that the list no longer
+    has. No other item is touched, nor one changed in Kodi since it was
+    stored (see _retry_still_applies). A second refusal isn't kept: one item Kodi
+    always refuses would otherwise be fetched for on every trusted run.
+    Returns how many changes it applied."""
+    data = mdblist_api.fetch_sync_items("/sync/watched", extended=None)
+    changes = _new_pull_changes()
+    applied = 0
+    listed = set()
+    try:
+        for entry in data.get("movies", []):
+            ids = (entry.get("movie") or {}).get("ids") or {}
+            match = library_snapshot.find_movie_match(snapshot, ids) if ids else None
+            key = _canonical_key(match) if match else None
+            if key in retry:
+                listed.add(key)
+                if _retry_still_applies(match, retry[key]) and \
+                        _apply_watched(match, "active", entry.get("last_watched_at"), changes):
+                    applied += 1
+
+        for entry in data.get("episodes", []):
+            episode = entry.get("episode") or {}
+            show_ids = (episode.get("show") or {}).get("ids") or {}
+            match = library_snapshot.find_episode_match(
+                snapshot, show_ids, episode.get("season"), episode.get("number"), episode.get("ids"),
+            ) if show_ids else None
+            key = _canonical_key(match) if match else None
+            if key in retry:
+                listed.add(key)
+                if _retry_still_applies(match, retry[key]) and \
+                        _apply_watched(match, "active", entry.get("last_watched_at"), changes):
+                    _copy_to_file_siblings(snapshot, match)
+                    applied += 1
+
+        records = _records_by_key(snapshot)
+        for key, item in retry.items():
+            record = records.get(key)
+            if not item.get("unwatch") or key in listed or not record or not _retry_still_applies(record, item):
+                continue
+            if _apply_watched(record, "removed", server_time or _now_iso(), changes):
+                if record["dbtype"] == "episode":
+                    _copy_to_file_siblings(snapshot, record)
+                applied += 1
+    finally:
+        _persist_pull_changes(changes)
+    sync_state.remove_retry_items(CATEGORY, retry.keys())
+    xbmc.log("MDBList Sync: watched pull retried {} items, applied {}".format(len(retry), applied), level=xbmc.LOGDEBUG)
+    return applied
 
 
 def pull(snapshot, server_time, trusted=False, seed=False):
@@ -521,26 +815,34 @@ def pull(snapshot, server_time, trusted=False, seed=False):
         xbmc.log("MDBList Sync: watched pull has no cursor - running full pull", level=xbmc.LOGDEBUG)
         return _pull_full(snapshot, server_time, seed=True)
 
+    retried = 0
+    retry = sync_state.get_retry_items(CATEGORY) if trusted else {}
+    if retry:
+        retried = _pull_retry(snapshot, server_time, retry)
+
     if trusted and sync_state.get_full_reconcile_pending(CATEGORY):
         xbmc.log(
             "MDBList Sync: watched pull has held removals from an earlier run - running full pull",
             level=xbmc.LOGDEBUG,
         )
-        return _pull_full(snapshot, server_time, trusted)
-
-    journal = mdblist_api.fetch_journal(since=since)
-    if journal.get("requires_full_sync"):
-        xbmc.log(
-            "MDBList Sync: watched pull cursor {} is outside journal retention - running full pull".format(since),
-            level=xbmc.LOGDEBUG,
-        )
-        return _pull_full(snapshot, server_time, trusted)
-
-    entries = journal.get("entries", [])
-    xbmc.log(
-        "MDBList Sync: watched pull cursor {} - running incremental pull ({} journal entries)".format(
-            since, len(entries)
-        ),
-        level=xbmc.LOGDEBUG,
-    )
-    return _pull_incremental(snapshot, entries, server_time)
+        result = _pull_full(snapshot, server_time, trusted)
+    else:
+        journal = mdblist_api.fetch_journal(since=since)
+        if journal.get("requires_full_sync"):
+            xbmc.log(
+                "MDBList Sync: watched pull cursor {} is outside journal retention - running full pull".format(since),
+                level=xbmc.LOGDEBUG,
+            )
+            result = _pull_full(snapshot, server_time, trusted)
+        else:
+            entries = journal.get("entries", [])
+            xbmc.log(
+                "MDBList Sync: watched pull cursor {} - running incremental pull ({} journal entries)".format(
+                    since, len(entries)
+                ),
+                level=xbmc.LOGDEBUG,
+            )
+            result = _pull_incremental(snapshot, entries, server_time)
+    if retried:
+        result["pulled_applied"] = result.get("pulled_applied", 0) + retried
+    return result

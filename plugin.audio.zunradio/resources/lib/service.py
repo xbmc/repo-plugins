@@ -102,7 +102,7 @@ def run():
         apply=lambda now_playing: apply_now_playing(player, addon, now_playing),
         log=kodiutils.log,
     )
-    scene = scena.Scene(addon)
+    scene = scena.Scene(addon, monitor)
     home = xbmcgui.Window(kodiutils.HOME_WINDOW)
     kodiutils.log('Service started')
     active = False

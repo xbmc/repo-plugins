@@ -55,8 +55,9 @@ class SceneWindow(xbmcgui.WindowXML):
 
 
 class Scene:
-    def __init__(self, addon):
+    def __init__(self, addon, monitor=None):
         self._addon = addon
+        self._monitor = monitor or xbmc.Monitor()
         self._window = None
         self._window_id = 0
         self._shown = {}
@@ -89,34 +90,47 @@ class Scene:
         # devices longer). Wait for it, check that the window is active, try again if not.
         # Windows of add-ons have ids from 13000 (WINDOW_PYTHON_START); the id is kept to notice
         # when the user leaves the scene another way (Home key).
-        self._window_id = 0
+        self._window_id = self._activate()
+        kodiutils.log('Scene open (window {}, visualisation {})'.format(self._window_id, with_vis))
+        if not self._window_id:
+            if not self._monitor.abortRequested():
+                kodiutils.log('The scene window did not open', xbmc.LOGWARNING)
+            self.close()
+
+    def _activate(self):
+        """Show the window and return its id; 0 when it did not open or Kodi is exiting.
+
+        The waits end at once when Kodi asks the add-on to stop (Monitor.waitForAbort).
+        """
         for _ in range(3):
-            self._wait_for_modal_dialogs()
+            if not self._wait_for_modal_dialogs():
+                return 0
             before = xbmcgui.getCurrentWindowId()
             self._window.show()
             for _ in range(40):
                 current = xbmcgui.getCurrentWindowId()
                 if current != before and current >= 13000:
-                    self._window_id = current
-                    break
-                xbmc.sleep(50)
-            if self._window_id:
-                break
-        kodiutils.log('Scene open (window {}, visualisation {})'.format(self._window_id, with_vis))
-        if not self._window_id:
-            kodiutils.log('The scene window did not open', xbmc.LOGWARNING)
-            self.close()
+                    return current
+                if self._monitor.waitForAbort(0.05):
+                    return 0
+        return 0
 
-    @staticmethod
-    def _wait_for_modal_dialogs(timeout=5.0):
+    def _wait_for_modal_dialogs(self, timeout=5.0):
+        """False when Kodi is exiting; True once no modal dialog is open, or after `timeout`."""
         for _ in range(int(timeout * 10)):
             if not xbmc.getCondVisibility('System.HasActiveModalDialog'):
-                return
-            xbmc.sleep(100)
+                return True
+            if self._monitor.waitForAbort(0.1):
+                return False
+        return True
 
     def close(self):
         if self._window is not None:
-            if not self._window.closed:
+            # Close only the scene on screen: Window.close() takes Kodi one window back from
+            # whatever window is active, and it waits for the main loop of Kodi, which does not
+            # run while a modal dialog is open (a scene that did not open, the user elsewhere).
+            if (not self._window.closed and self._window_id
+                    and xbmcgui.getCurrentWindowId() == self._window_id):
                 self._window.close()
             self._window = None
             self._window_id = 0

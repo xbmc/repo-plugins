@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.zunradio" name="ZUN rádio" version="1.0.1" provider-name="Underground Media Management s.r.o.">
+<addon id="plugin.audio.zunradio" name="ZUN rádio" version="1.0.2" provider-name="Underground Media Management s.r.o.">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
     </requires>
@@ -32,7 +32,11 @@ Máte vkus!</description>
         <website>https://zunradio.cz/</website>
         <source>https://github.com/undergroundmm/plugin.audio.zunradio</source>
         <email>info@undergroundmediamanagement.cz</email>
-        <news>1.0.1 (2026-11-14)
+        <news>1.0.2 (2026-12-26)
+- Opening the scene no longer delays Kodi when it exits
+- A scene that did not open no longer takes Kodi one window back
+
+1.0.1 (2026-11-14)
 - The add-on no longer installs the visualisation and no longer changes the Kodi settings
 - The scene shows visualization.zunradio when you choose it in Player > Music > Visualisation
 

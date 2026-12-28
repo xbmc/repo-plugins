@@ -40,8 +40,9 @@ def _phone_login(client, timeout):
     receiver = loginserver.LoginReceiver(client.login_url(), texts, xbmc.getLanguage(xbmc.ISO_639_1))
     url = receiver.phone_url(xbmc.getIPAddress())
     # Kodi on the phone itself can't scan its own QR code: the address opens in its browser, over
-    # loopback, which works whatever address Kodi reports for the LAN.
-    own_url = receiver.phone_url("127.0.0.1") if kodiutil.phone_or_tablet() else None
+    # loopback, which works whatever address Kodi reports for the LAN. Every Android gets it: Kodi cannot tell a
+    # phone from a TV (it has no condition for it, and add-ons may not run system programs), and on a TV it does nothing.
+    own_url = receiver.phone_url("127.0.0.1") if kodiutil.android() else None
     hint = kodiutil.string(30268 if own_url else 30028)
     qr_png = os.path.join(kodiutil.PROFILE, "login_qr.png")
     qrwindow.make_qr_png(url, qr_png)

@@ -9,6 +9,7 @@ from resources.lib.provider import guide
 from resources.lib.provider import personal
 from resources.lib.provider import playback
 from resources.lib.provider import statefile
+from resources.lib.provider import store
 from resources.lib.util import sharedfile
 
 
@@ -45,8 +46,8 @@ class Client:
     """The provider's client for the add-on.
 
     Its parts: `auth` the login, the account and its devices; `channels` the channel lists;
-    `personal` the account's own lists and settings; `guide` the guide and info pages; `playback`
-    stream sessions; `state` what they keep (session.json), shared with every other client of the
+    `personal` the account's own lists and settings; `store` the on-demand store; `guide` the guide
+    and info pages; `playback` stream sessions; `state` what they keep (session.json), shared with every other client of the
     profile. The add-on uses the client's own attributes below, each one of a part's.
 
     :param profile_dir: where its state (session.json) and channel lists (channels.json) are kept
@@ -69,6 +70,7 @@ class Client:
     remove_device = _Part("auth")
     # The channel lists.
     channel_list = _Part("channels", "list")
+    synthetic_channels = _Part("channels", "synthetic")
     channel_of = _Part("channels")
     station_of = _Part("channels")
     subscribed_ids = _Part("channels")
@@ -85,7 +87,20 @@ class Client:
     offers = _Part("personal")
     bookmarks = _Part("personal")
     set_bookmark = _Part("personal")
+    set_vod_bookmark = _Part("personal")
+    watch_action = _Part("personal")
+    title_offers = _Part("personal")
+    trailer_action = _Part("personal")
     delete_bookmarks = _Part("personal")
+    # The on-demand store.
+    store_categories = _Part("store", "categories")
+    store_rails = _Part("store", "rails")
+    store_titles = _Part("store", "titles")
+    store_featured = _Part("store", "featured")
+    rented_titles = _Part("store", "rented")
+    search_films = _Part("store")
+    watch_actions = _Part("store")
+    with_trailers = _Part("store")
     # The guide and the info pages.
     now_and_next = _Part("guide")
     programme_at = _Part("guide")
@@ -93,6 +108,7 @@ class Client:
     details = _Part("guide")
     # Stream sessions.
     play_live = _Part("playback")
+    play_vod = _Part("playback")
     licence_headers = _Part("playback")
     beacon = _Part("playback")
     close_stale_sessions = _Part("playback")
@@ -109,12 +125,15 @@ class Client:
         self.channels.drop_state_copy()
         self.personal = personal.Personal(self.state, self._api, self.auth, self.channels)
         self.guide = guide.Guide(self._api, self.auth)
+        kept_store = sharedfile.SharedJson(os.path.join(profile_dir, core.STORE_FILE), self.state.lock)
+        self.store = store.Store(self.auth, kept_store, self.personal.title_videos)
         self.playback = playback.Playback(self.state, self._api, self.auth, self.channels)
 
     def logout(self):
-        """Forget the login (see auth.Auth.logout) and the account's channel lists."""
+        """Forget the login (see auth.Auth.logout), the account's channel lists and what it may watch in the store."""
         self.auth.logout()
         self.channels.forget_all()
+        self.store.forget()
 
     @property
     def ca_bundle(self):

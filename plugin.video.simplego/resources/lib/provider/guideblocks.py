@@ -17,13 +17,14 @@ DAY_SECONDS = 24 * 3600
 BLOCK_HOURS = 3
 BLOCK_SECONDS = BLOCK_HOURS * 3600
 BLOCK_OFFSETS = range(0, 24, BLOCK_HOURS)
-# An ended block never changes; a later one is refetched after BLOCK_FRESH.
-BLOCK_FRESH = 15 * 60
-# Blocks beyond NEAR rarely change; refreshing them was most of an export (~100 of ~130 blocks).
+# An ended block never changes; a later one is refetched once the provider's max-age is over
+# (see store_block). Blocks beyond NEAR rarely change, yet the provider gives them the same
+# max-age (15 minutes, measured 2026-12-14); refreshing them was most of an export (~100 of
+# ~130 blocks), so they are kept for FAR_BLOCK_FRESH.
 NEAR = 2 * DAY_SECONDS
 FAR_BLOCK_FRESH = 12 * 3600
-# In the kept block's file name: blocks of an older layout are ignored.
-BLOCK_VERSION = 5
+# In the kept block's file name: blocks of an older layout are ignored (6: with the synthetic channels).
+BLOCK_VERSION = 6
 # How many days back the provider's archive goes.
 ARCHIVE_DAYS = 7
 # Parsed blocks kept in memory (see read_channels): live lookups reread the same block, and
@@ -78,24 +79,24 @@ class GuideBlock:
 
 
 def block_header(path, stations, date, offset, any_stations=False, fresh=None):
-    """Return a kept block's header ({"stations", "programmes"}) if still good for these stations; else None.
+    """Return a kept block's header ({"stations", "programmes", "max_age"}) if still good for these stations; else None.
 
     :param any_stations: accept whatever stations it was kept for (the caller checks)
-    :param fresh: how long a block not over yet stays good (default: by distance, see NEAR)
+    :param fresh: how long a block not over yet stays good (default: FAR_BLOCK_FRESH beyond NEAR, else the
+        provider's max-age kept with it; none kept: fetched again)
     """
     try:
         fetched = os.path.getmtime(path)
-    except (OSError, TypeError):
-        return None
-    start = calendar.timegm(time.strptime(date, "%Y-%m-%d")) + offset * 3600
-    fresh = fresh or (FAR_BLOCK_FRESH if start - time.time() > NEAR else BLOCK_FRESH)
-    if fetched < start + BLOCK_SECONDS and time.time() - fetched > fresh:
-        return None
-    try:
         with gzip.open(path, "rt", encoding="utf-8") as f:
             header = json.loads(f.readline())
-    except (OSError, EOFError, ValueError):
+    except (OSError, TypeError, EOFError, ValueError):
         return None
+    start = calendar.timegm(time.strptime(date, "%Y-%m-%d")) + offset * 3600
+    if fetched < start + BLOCK_SECONDS:  # not over when fetched
+        # None: the provider's answer named no max-age (or the block was kept before it was noted).
+        fresh = fresh or (FAR_BLOCK_FRESH if start - time.time() > NEAR else header.get("max_age"))
+        if fresh is None or time.time() - fetched > fresh:
+            return None
     if not any_stations and header["stations"] is not None and (stations is None or not stations <= set(header["stations"])):
         return None  # kept for fewer channels than wanted now
     return header
@@ -143,10 +144,17 @@ def drop_old_blocks(cache_dir):
                 os.remove(os.path.join(cache_dir, name))
 
 
-def store_block(path, stations, channels):
-    """Keep a block at `path`: a header line (its stations, how many programmes), then the programmes."""
+def store_block(path, stations, channels, max_age=None):
+    """Keep a block at `path`: a header line (its stations, how many programmes, max_age), then the programmes.
+
+    :param max_age: how many seconds the provider's answer stays good (see block_header); None: not said
+    """
     # Header line first so block_header need not parse the programmes.
-    header = {"stations": None if stations is None else sorted(stations), "programmes": sum(map(len, channels.values()))}
+    header = {
+        "stations": None if stations is None else sorted(stations),
+        "programmes": sum(map(len, channels.values())),
+        "max_age": max_age,
+    }
     with contextlib.suppress(OSError):  # fetched again next time
         # dumps+write: json.dump() into a file is much slower.
         atomicfile.write(path, json.dumps(header) + "\n" + json.dumps(channels))

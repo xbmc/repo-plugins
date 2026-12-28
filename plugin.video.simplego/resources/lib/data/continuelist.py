@@ -47,6 +47,19 @@ def catchup(marks):
     return [m for m in marks if m.get("bookmark_type", "Catchup") == "Catchup" and guidedata.from_bookmark_id(m.get("id"))]
 
 
+def on_demand(marks):
+    """Return the account's positions in on-demand titles, such as a synthetic channel's programmes (see client.bookmarks)."""
+    return [m for m in marks if is_on_demand(m)]
+
+
+def is_on_demand(mark):
+    """Return whether a position is an on-demand title's, not an airing's.
+
+    Such positions are of type "Video" (seen 2026-12-20: FilmKlub titles and the provider's help video).
+    """
+    return mark.get("bookmark_type") == "Video" and bool(mark.get("program_id"))
+
+
 def rows(marks, now=None):
     """Return the rows to list as [(mark, state)]: the account's positions first, in its order, then the greyed ones.
 

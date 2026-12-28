@@ -43,13 +43,15 @@ class Plugin:
             if call.handle >= 0:  # whatever it was, Kodi waits for a listing's end
                 xbmcplugin.endOfDirectory(call.handle, succeeded=False)
             return
-        if route.category and call.handle >= 0:
-            xbmcplugin.setPluginCategory(call.handle, " / ".join(_s(i) for i in route.category))
+        if route.listing and call.handle >= 0:  # the main menu too: its breadcrumb the add-on's name alone
+            from resources.lib.views import rows
+
+            rows.set_category(call.handle, [_s(i) for i in route.category], route.typed)
         view = getattr(importlib.import_module("resources.lib.views." + route.module), route.view)(call)
         try:
             getattr(view, "do_" + action)()
         except provider.ApiError as e:
-            tell(e, call.base)
+            tell(e, call.base, call.params.get("title"))
             call.end(False)  # as the action it ended in: a play reached from a picker resolves (see Call.redirect)
         steps = (", %s" % call.laps) if call.laps.steps else ""
         # "start" is Python's start and the imports; "imports" the plugin's own modules of it.
@@ -60,13 +62,17 @@ class Plugin:
         )
 
 
-def tell(e, base):
+def tell(e, base, title=None):
     """Log a provider error and tell the user, as the play service's answer does (see quickplay).
 
     :param base: the plugin's address, for what the message offers to do (see playmessages.offer_instead)
+    :param title: what was to play, if the call names it (an on-demand title's)
     """
     if e.kind in playmessages.SILENT:
         _log(str(e))
+    elif e.kind in playmessages.KODI_WORDED:
+        _log(str(e), xbmc.LOGWARNING)
+        playmessages.tell_unplayable(title)
     elif e.kind == "licence":
         from resources.lib.stream import streamsession
 

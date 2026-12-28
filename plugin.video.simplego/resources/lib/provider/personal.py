@@ -17,6 +17,8 @@ KEPT_MAX_AGE = max(core.LIST_TTL, core.POSITIONS_TTL)
 # The kept positions lists' keys: this prefix and the list's type, "" for all positions with details.
 BOOKMARKS_PREFIX = "bookmarks:"
 ALL_BOOKMARKS = ""
+# An on-demand title's offers, by their kind in its actions (see Personal.title_offers).
+TITLE_OFFERS = ("rent", "purchase", "subscribe")
 
 
 def _slim(actions):
@@ -156,8 +158,31 @@ class Personal:
         :param info: id, program_id, media_id, start_time, end_time and station_id (see streamsession.bookmark_info)
         :return: the provider's answer
         """
-        body = dict(info, time_seconds=round(seconds, 3), runtime_seconds=int(runtime))
+        runtime = int(runtime)
+        # At the end the player's time passes its total time, which the provider refuses (HTTP 400,
+        # "Time seconds should not be greater than Run time seconds", seen 2026-12-14).
+        body = dict(info, time_seconds=round(min(seconds, runtime), 3), runtime_seconds=runtime)
         answer = self._auth.call("/details/bookmarks/CATCHUP/v3", "PLAYER", "SET_BOOKMARK", method="PUT", body=body)
+        self._forget(BOOKMARKS_PREFIX)
+        return answer
+
+    def set_vod_bookmark(self, title, seconds):
+        """Save an on-demand title's resume position, as the web player does.
+
+        :param title: its watch action (see watch_action)
+        :return: the provider's answer
+        """
+        video = title["video"]
+        runtime = int(title["runtime_seconds"])
+        body = {
+            # Not past its end, as for a programme (see set_bookmark).
+            "time_seconds": round(min(seconds, runtime), 3),
+            "id": video["video_id"],
+            "runtime_seconds": runtime,
+            "program_id": title["program_id"],
+            "media_id": video["id"],
+        }
+        answer = self._auth.call("/details/bookmarks/VOD/v3", "PLAYER", "SET_BOOKMARK", method="PUT", body=body)
         self._forget(BOOKMARKS_PREFIX)
         return answer
 
@@ -185,14 +210,26 @@ class Personal:
         self._forget("watchlist")
 
     def season(self, series_id, season_id, number):
-        """Return a season's episodes: id (the programme's), number, name (its title), actions (see _slim)."""
+        """Return a season's episodes: id (the programme's), number, name (its title), actions (see _slim).
+
+        With what an on-demand one's row shows (see storetitles.from_episode): poster, plot, year, ratings.
+        """
         path = "/details/series/%s/season/%s/v2" % (quote(series_id, safe=""), quote(season_id, safe=""))
         params = {"interacted_with_nPVR": "false", "season_number": str(number)}
         return self._kept(
             "season:%s" % season_id,
             core.LIST_TTL,
             lambda: [
-                {"id": e.get("id"), "number": e.get("number"), "name": e.get("name"), "actions": _slim(e.get("actions"))}
+                {
+                    "id": e.get("id"),
+                    "number": e.get("number"),
+                    "name": e.get("name"),
+                    "actions": _slim(e.get("actions")),
+                    "poster": e.get("poster_image_url"),
+                    "plot": (e.get("details") or {}).get("description") or "",
+                    "year": e.get("release_year"),
+                    "ratings": e.get("ratings"),
+                }
                 for e in self._auth.call(path, "SERIES_DETAIL", "SEASON_DETAIL", params=params).get("episodes") or []
             ],
         )
@@ -203,9 +240,46 @@ class Personal:
         Each has package_name, price and currency ("Telekom TV M csomag", 6990, "HUF"); none if the
         channel plays already. The channel list does not say: only a programme's actions do.
         """
-        path = "/details/program/%s/actions/v2" % quote(program_id, safe="")
-        actions = self._auth.call(path, "SINGLE_PROGRAM_DETAIL", "PROGRAM_WATCH_ACTION").get("actions") or {}
+        actions = self._actions(program_id)
         return [offer for channel in actions.get("channel_subscribe") or [] for offer in channel.get("channel_subscribe") or []]
+
+    def title_offers(self, program_id):
+        """Return the offers that would make an on-demand title play: renting, buying, a package's subscription.
+
+        Each has transaction_type ("Rent", "Purchase", "Subscription"), price, currency and quality; a
+        rental its content_expiry_message (how long it plays, "2 nap"), a subscription its package_name
+        ("FilmKlub"). Seen 2026-12-23: a Filmpremier film's rental 699 HUF for 2 days, FilmKlub 1500 HUF.
+        """
+        actions = self._actions(program_id)
+        return [offer for kind in TITLE_OFFERS for offer in actions.get(kind) or []]
+
+    def watch_action(self, program_id):
+        """Return an on-demand title's watch action: "video", "runtime_seconds" and "end".
+
+        "video" has "id", the media to play, and "video_id", the id its position is saved under.
+
+        Of a title with an HD and an SD video, the HD one: the provider lists it first (seen 2026-12-23).
+
+        :return: None if it has none: it cannot be watched now
+        """
+        return _first_video(self._actions(program_id), "watch")
+
+    def trailer_action(self, program_id):
+        """Return an on-demand title's trailer, as watch_action's (its video's id the media); None without one.
+
+        Played as the title itself (seen 2026-12-23: "Kódjátszma", 145 s in SD), rented or not.
+        """
+        return _first_video(self._actions(program_id), "trailer")
+
+    def title_videos(self, program_id):
+        """Return an on-demand title's {"watch": watch_action's, "trailer": trailer_action's}, of one call."""
+        actions = self._actions(program_id)
+        return {"watch": _first_video(actions, "watch"), "trailer": _first_video(actions, "trailer")}
+
+    def _actions(self, program_id):
+        """Return a programme's or title's actions: how it plays, and the offers that would make it."""
+        path = "/details/program/%s/actions/v2" % quote(program_id, safe="")
+        return self._auth.call(path, "SINGLE_PROGRAM_DETAIL", "PROGRAM_WATCH_ACTION").get("actions") or {}
 
     def airings(self, item_id, kind="series"):
         """Return (catch-up, upcoming) airings of a series or a programme, each with AIRING_FIELDS.
@@ -223,3 +297,9 @@ class Personal:
             lambda: _slim(self._auth.call(path, flow, step).get("actions")),
         )
         return actions.get("catchup_schedules") or [], actions.get("schedules") or []
+
+
+def _first_video(actions, kind):
+    """Return a title's first action of a kind ("watch", "trailer") that has a video to play; None without one."""
+    action = next(iter(actions.get(kind) or []), None)
+    return action if action and (action.get("video") or {}).get("id") else None

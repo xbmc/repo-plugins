@@ -1,5 +1,6 @@
 """Local dates and times as Kodi's region setting writes them, with Kodi's own day and month names."""
 
+import datetime
 import re
 import time
 
@@ -34,7 +35,7 @@ def local_date(stamp):
 
     Day and month names are Kodi's (in its language): strftime's would be the C locale's English ones.
     """
-    moment = time.localtime(stamp)
+    moment = _local(stamp)
     names = {
         "%A": kodiutil.kodi_string(WEEKDAY_NAMES + moment.tm_wday),
         "%a": kodiutil.kodi_string(WEEKDAY_ABBREVS + moment.tm_wday),
@@ -49,13 +50,28 @@ def local_date(stamp):
 
 def local_clock(stamp):
     """Format a timestamp's local time of day as Kodi's region setting says, without seconds."""
-    return _strftime(region("time").replace(":%S", ""), time.localtime(stamp))
+    return _strftime(region("time").replace(":%S", ""), _local(stamp))
 
 
 def local_time(iso, date=True):
     """Format an ISO UTC time ("2026-10-26T22:00:00Z") as Kodi's short date and time (or the time only), in local time."""
     stamp = isotime.stamp(iso)
     return "%s %s" % (local_date(stamp), local_clock(stamp)) if date else local_clock(stamp)
+
+
+def _local(stamp):
+    """Return a timestamp's local time (time.localtime's struct), also past what the platform's time_t holds.
+
+    The TV's Android has a 32-bit time_t: a title playable "until 2050-12-29" (the provider's "4K teszt",
+    seen 2026-12-23) is past 2038. There it is the UTC time plus today's offset: the date is right, the
+    clock may be an hour out if summer time differs then.
+    """
+    try:
+        return time.localtime(stamp)
+    except (OverflowError, OSError, ValueError):
+        offset = time.localtime().tm_gmtoff
+        moment = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=stamp + offset)
+        return moment.timetuple()
 
 
 def _strftime(form, moment):

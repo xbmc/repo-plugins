@@ -242,6 +242,11 @@ class LicenceProxy:
             return _passed_on(r)
         return localserver.Response(503, b"", "text/plain")
 
+    def relay_anew(self):
+        """Forget the stream it relays to (closed now, see sleep): the next request opens it again."""
+        with self._relay_lock:
+            self._target = None
+
     def stop(self):
         """Stop serving and close the HTTP connections."""
         localserver.stop(self._server)

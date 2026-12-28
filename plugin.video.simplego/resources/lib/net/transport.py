@@ -149,7 +149,9 @@ class Session:
                 connection.close()
                 if kept and method in IDEMPOTENT and not isinstance(e, TimeoutError):
                     continue
-                raise self._error("network: %s" % e) from e
+                # Never the address itself: its query may carry a token, and errors end up in the log.
+                reason = "invalid address for %s" % parts.netloc if isinstance(e, http.client.InvalidURL) else e
+                raise self._error("network: %s" % reason) from e
             if raw.will_close:
                 connection.close()
             else:
@@ -159,7 +161,7 @@ class Session:
                 try:
                     content = gzip.decompress(content)
                 except (OSError, EOFError) as e:
-                    raise self._error("network: broken gzip body from %s: %s" % (url, e)) from e
+                    raise self._error("network: broken gzip body from %s: %s" % (parts.netloc, e)) from e
             return Response(raw.status, raw.headers, content, url, self._error)
         raise self._error("network: no connection")  # not reached: the second try raises
 

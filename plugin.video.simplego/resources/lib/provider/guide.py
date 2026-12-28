@@ -5,6 +5,8 @@ import os
 import time
 from urllib.parse import quote
 
+from resources.lib.provider import channels
+from resources.lib.provider import core
 from resources.lib.provider import errors
 from resources.lib.provider import guideblocks
 from resources.lib.util import isotime
@@ -32,7 +34,7 @@ GUIDE_FIELDS = (
     "has_audio_description",
     "has_sign_language",
 )
-# Freshness for "what is on" lookups (see _any_block): with guideblocks.BLOCK_FRESH the live stream's
+# Freshness for "what is on" lookups (see _any_block): with the provider's max-age the live stream's
 # manifest request kept waiting for a whole block to be refetched.
 LOOKUP_FRESH = 2 * 3600
 
@@ -49,17 +51,22 @@ class Guide:
         self._auth = auth
 
     def _schedule_block(self, day, hour_offset):
-        """Return the programmes of all channels for one 3-hour UTC block, keyed by station_id.
+        """Return the programmes of all channels for one 3-hour UTC block, keyed by station_id, and how long it stays good.
 
         :param day: a "YYYY-MM-DD" UTC date
         :param hour_offset: a UTC hour (0, 3, ... 21)
+        :return: ({station_id: [programme, ...]}, seconds; None if the answer does not say, see core.max_age)
         """
         params = {"date": day, "hour_offset": str(hour_offset), "hour_range": str(guideblocks.BLOCK_HOURS), "filler": "true"}
         params["isFullDescriptionRequired"] = "true"
+        # The synthetic channels' programmes too (see channels._synthetic).
+        params.update(channels.SYNTHETIC_PARAMS)
         if self._auth.authed:
             # Without a login the server answers with the public channel map anyway.
             params["channelMap_id"] = self._auth.channel_map()
-        return self._auth.call_as_account("/epg/channel/schedules", "EPG", "EPG_SCHEDULES", params).get("channels") or {}
+        path = "/epg/channel/schedules"
+        r = self._auth.send_as_account(path, "EPG", "EPG_SCHEDULES", params)
+        return core.answer(r, "GET", path).get("channels") or {}, core.max_age(r)
 
     def now_and_next(self, cache_dir=None):
         """Return {station_id: (programme on air now, the next one or None)}.
@@ -178,19 +185,19 @@ class Guide:
     def _fetch_block(self, date, offset, path, stations):
         """Return a block's programmes by station, fetched (and kept at `path`)."""
         try:
-            fetched = self._schedule_block(date, offset)
+            fetched, max_age = self._schedule_block(date, offset)
         except errors.ApiError as e:
             # A day out of range is refused (400), not empty; only today must exist.
             if e.status != 400 or date == time.strftime("%Y-%m-%d", time.gmtime()):
                 raise
-            fetched = {}
+            fetched, max_age = {}, None
         channels = {
             station: [_guide_entry(p) for p in progs if p.get("slot_type") == "schedule" and p.get("start_time")]
             for station, progs in fetched.items()
             if stations is None or station in stations
         }
         if path:
-            guideblocks.store_block(path, stations, channels)
+            guideblocks.store_block(path, stations, channels, max_age)
         return channels
 
     def details(self, kind, item_id):

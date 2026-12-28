@@ -13,6 +13,8 @@ from resources.lib.util import atomicfile
 INFO_CACHE = "info.json"
 # Info page roles Kodi has a place for (IPTV Simple passes on actors, directors and writers).
 CREDIT_ROLES = {"Színész": "actor", "Rendező": "director", "Forgatókönyvíró": "writer", "Író": "writer"}
+# An info page's genres: its details' metadata of this type ({"name": "Műfaj", "value": "Életrajzi"}, seen 2026-12-23).
+GENRES = "GENRES"
 INFO_WORKERS = 3  # as provider.guide.EPG_WORKERS
 PAGE_CACHE = "pages.json"
 # A kept page not asked for this long is dropped.
@@ -69,8 +71,8 @@ def _write_info(path, cache):
 def pages_for(client, keys, out_dir, full=True):
     """Return {(kind, id): page} for the plugin's lists, fetching the missing ones.
 
-    A page: "plot", "type" ("movie", "series" or "other"), "year", "season", "episode" and the
-    roles (see CREDIT_ROLES).
+    A page: "plot", "type" ("movie", "series" or "other"), "year", "season", "episode", "genres"
+    and the roles (see CREDIT_ROLES).
 
     :param client: the provider's client, or a function returning it (called only if a page is missing)
     :param full: False when only a plot is wanted: one kept by keep_plot is enough
@@ -79,7 +81,8 @@ def pages_for(client, keys, out_dir, full=True):
     kept = _read_pages(path)
     now = time.time()
     wanted = {"/".join(key): key for key in keys if key[1]}
-    missing = [key for name, key in wanted.items() if name not in kept or (full and not kept[name].get("page"))]
+    # A full page has its genres: a plot kept alone (see keep_plot) or an older page is asked again.
+    missing = [key for name, key in wanted.items() if name not in kept or (full and "genres" not in kept[name])]
     changed = False
     if missing:
         fetched = {}
@@ -162,13 +165,14 @@ def _page_of(client, key):
         page = client.details(*key)
     except provider.ApiError:
         return None
+    details = page.get("details") or {}
     info = {
-        "page": True,
-        "plot": ((page.get("details") or {}).get("description") or "").strip(),
+        "plot": (details.get("description") or "").strip(),
         "type": page_kind(page),
         "year": _number(page.get("release_year")),
         "season": _number(page.get("season_number")),
         "episode": _number(page.get("episode_number")),
+        "genres": [m["value"] for m in details.get("metadata") or [] if m.get("type") == GENRES and m.get("value")],
     }
     for r in page.get("roles") or []:
         role = CREDIT_ROLES.get(r.get("role_name"))

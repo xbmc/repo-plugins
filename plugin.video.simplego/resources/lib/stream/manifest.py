@@ -78,6 +78,8 @@ class ManifestRewriter:
         self._label = label
         self._protection = {}  # init segment URL -> (pssh, kid, init's own kid if rotated)
         self._changes = None  # see _key_changes
+        self._fragment_keys = {}  # fragment URL -> (pssh, kid), see _fragment_key
+        self._served = {}  # SegmentTemplate -> it without the closing fragments the CDN lacks, see _served_only
         self._tracks_logged = False  # see _log_tracks
         self._live_last = None  # see _watch_live_keys
         self._live_noticed = None
@@ -99,10 +101,16 @@ class ManifestRewriter:
         What it finds of the keys stays known (change_times, live_changes, found_changes).
         """
         began = time.time()
-        asets = dash.adaptation_sets(mpd)
         static = dash.is_static(mpd)
         from_start = self._from_start or static
-        self._read_keys(asets, mpd_url, from_start)
+        asets = dash.adaptation_sets(mpd)
+        with ThreadPoolExecutor(max_workers=1) as pool:  # a thread only once something is submitted
+            # A static manifest's closing check beside the start's keys: both read fragments, neither needs the other.
+            served = pool.submit(self._served_only, mpd, mpd_url) if static else None
+            self._read_keys(asets, mpd_url, from_start)
+        if served:
+            mpd = served.result()
+            asets = dash.adaptation_sets(mpd)
         keys = self._part_keys(asets, mpd_url) if static else self._protection
         if not static:
             self._watch_live_keys(asets, mpd_url)
@@ -319,6 +327,45 @@ class ManifestRewriter:
             out = out.replace('initialization="%s"' % init, 'initialization="%s"' % proxied)
         return out
 
+    # ------------------------------------------------------- closing fragments
+
+    def _served_only(self, mpd, mpd_url):
+        """Return a static manifest without the closing fragments the CDN lacks.
+
+        The provider lists fragments up to the end of the window asked for, and the recording may
+        end before it (seen 2026-12-14: a programme's last 2 s, HTTP 404). ISA retries such a
+        fragment endlessly: the picture stops instead of the programme ending. Each track is checked
+        once, from its last fragment back (in parallel); what is read stays known for the key search.
+        """
+        timed = (a for a in dash.adaptation_sets(mpd) if dash.SEGMENT_TEMPLATE.search(a))
+        asets = {dash.SEGMENT_TEMPLATE.search(a).group(0): a for a in timed}
+        new = [t for t in asets if t not in self._served]
+        if new:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                self._served.update(zip(new, pool.map(lambda t: self._served_template(asets[t], t, mpd_url), new)))
+        for template in asets:
+            mpd = mpd.replace(template, self._served[template])
+        return mpd
+
+    def _served_template(self, aset, template, mpd_url):
+        """Return a track's SegmentTemplate cut after the last fragment the CDN has (as it is when unsure)."""
+        segments = dash.parse_timeline(template, default_scale=1)[1]
+        tag = dash.smallest(dash.representations(aset))
+        last = len(segments) - 1
+        while last > 0:
+            try:
+                self._fragment_key(dash.media_url(aset, tag, mpd_url, segments[last][0]))
+                break
+            except keychanges.Missing:
+                last -= 1
+            except keychanges.Unknown:
+                return template
+        if last == len(segments) - 1:
+            return template
+        kind = dash.template_value(aset, "contentType")
+        self._debug("closing fragments the CDN lacks, left out: %d of the %s track" % (len(segments) - 1 - last, kind))
+        return dash.SEGMENT_TIMELINE.sub(dash.timeline_xml(segments[: last + 1]), template)
+
     # ------------------------------------------------------- key changes
 
     def _key_changes(self, asets, mpd_url):
@@ -337,13 +384,10 @@ class ManifestRewriter:
         track_groups = keychanges.groups(asets, mpd_url)
         if not track_groups:
             return []
-        keys = {}
+        read_before = len(self._fragment_keys)
 
         def key(group, n):
-            url = dash.media_url(group.aset, group.tag, mpd_url, group.segments[n][0])
-            if url not in keys:
-                keys[url] = self._fragment_key(url)
-            return keys[url]
+            return self._fragment_key(dash.media_url(group.aset, group.tag, mpd_url, group.segments[n][0]))
 
         started = time.time()
         try:
@@ -366,7 +410,8 @@ class ManifestRewriter:
             kids = ", ".join(sorted({p[1] for p in protection.values()}))
             self._debug("key change %.0f s into the stream: %s" % (offset, kids))
         if out:
-            self._debug("key changes found in %.2fs, %d fragment heads read" % (time.time() - started, len(keys)))
+            read = len(self._fragment_keys) - read_before
+            self._debug("key changes found in %.2fs, %d fragment heads read" % (time.time() - started, read))
         return out
 
     def _change(self, track_groups, found, k, key, mpd_url):
@@ -388,18 +433,24 @@ class ManifestRewriter:
         return seconds, starts, protection
 
     def _fragment_key(self, url):
-        """Return (pssh, kid) a fragment names for itself, (None, None) if none (its track's own key).
+        """Return (pssh, kid) a fragment names for itself, (None, None) if none (its track's own key); read once.
 
+        :raises keychanges.Missing: the CDN has no such fragment
         :raises keychanges.Unknown: the fragment cannot be read
         """
+        if url in self._fragment_keys:
+            return self._fragment_keys[url]
         try:
             r = self._http.get(url, headers={"Range": "bytes=0-%d" % (FRAGMENT_HEAD_BYTES - 1)}, timeout=HTTP_TIMEOUT)
             data = r.content
         except transport.Error as e:
             raise keychanges.Unknown("%s: %s" % (url.rsplit("/", 1)[-1], e)) from e
+        if r.status_code == 404:
+            raise keychanges.Missing("%s: HTTP 404" % url.rsplit("/", 1)[-1])
         if r.status_code not in (200, 206):
             raise keychanges.Unknown("%s: HTTP %s" % (url.rsplit("/", 1)[-1], r.status_code))
-        return dash.fragment_protection(data)
+        self._fragment_keys[url] = dash.fragment_protection(data)
+        return self._fragment_keys[url]
 
     @property
     def part(self):

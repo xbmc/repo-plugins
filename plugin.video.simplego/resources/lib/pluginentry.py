@@ -23,7 +23,8 @@ def run(argv, started):
 
 def _handle(argv, started):
     """Play through the service where it can, which is much faster than loading the whole plugin; else load it."""
-    if "action=play" in argv[2]:
+    # The service's play actions (quickplay.ACTIONS), told apart here without loading it.
+    if any("action=%s" % action in argv[2] for action in ("play", "vod", "trailer")):
         from resources.lib.service import quickplay
 
         if quickplay.run(argv, started):

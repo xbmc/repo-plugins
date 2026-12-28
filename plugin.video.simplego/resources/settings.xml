@@ -101,7 +101,7 @@
             </group>
         </category>
         <category id="guide" label="30204">
-            <group id="1">
+            <group id="1" label="30280">
                 <setting id="tv_menu" type="string" label="30224" help="30227">
                     <level>0</level>
                     <default></default>
@@ -109,39 +109,44 @@
                         <allowempty>true</allowempty>
                     </constraints>
                     <control type="button" format="action">
-                        <data>RunPlugin(plugin://plugin.video.simplego/?action=tv_toggle)</data>
+                        <data>RunPlugin(plugin://plugin.video.simplego/?action=tv_setup)</data>
                     </control>
                 </setting>
-                <setting id="pvr_enabled" type="boolean" label="30103">
+                <setting id="pvr_port" type="integer" label="30273" help="30274">
                     <level>0</level>
-                    <default>false</default>
-                    <visible>false</visible>
-                    <control type="toggle"/>
+                    <default>52100</default>
+                    <constraints>
+                        <minimum>1024</minimum>
+                        <maximum>65535</maximum>
+                    </constraints>
+                    <control type="edit" format="integer"/>
                 </setting>
-                <setting id="pvr_last_at" type="string" label="30103">
+                <setting id="pvr_playlist_url" type="string" label="30278">
                     <level>0</level>
                     <default></default>
                     <constraints>
                         <allowempty>true</allowempty>
                     </constraints>
-                    <visible>false</visible>
+                    <enable>false</enable>
                     <control type="edit" format="string"/>
                 </setting>
-                <setting id="logged_in" type="boolean" label="30103">
+                <setting id="pvr_genres_url" type="string" label="30279">
                     <level>0</level>
-                    <default>false</default>
-                    <visible>false</visible>
-                    <control type="toggle"/>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <enable>false</enable>
+                    <control type="edit" format="string"/>
                 </setting>
+            </group>
+            <group id="2" label="30281">
                 <setting id="tv_refresh" type="action" label="30213">
                     <level>2</level>
                     <data>RunPlugin(plugin://plugin.video.simplego/?action=tv_refresh)</data>
                     <constraints>
                         <allowempty>true</allowempty>
                     </constraints>
-                    <dependencies>
-                        <dependency type="visible" setting="pvr_enabled">true</dependency>
-                    </dependencies>
                     <control type="button" format="action"/>
                 </setting>
                 <setting id="pvr_interval" type="integer" label="30120">
@@ -156,9 +161,6 @@
                             <option label="30124">24</option>
                         </options>
                     </constraints>
-                    <dependencies>
-                        <dependency type="visible" setting="pvr_enabled">true</dependency>
-                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="epg_days_info" type="string" label="30132">
@@ -168,9 +170,6 @@
                         <allowempty>true</allowempty>
                     </constraints>
                     <enable>false</enable>
-                    <dependencies>
-                        <dependency type="visible" setting="pvr_enabled">true</dependency>
-                    </dependencies>
                     <control type="edit" format="string"/>
                 </setting>
                 <setting id="pvr_last" type="string" label="30125">
@@ -180,10 +179,31 @@
                         <allowempty>true</allowempty>
                     </constraints>
                     <enable>false</enable>
-                    <dependencies>
-                        <dependency type="visible" setting="pvr_enabled">true</dependency>
-                    </dependencies>
                     <control type="edit" format="string"/>
+                </setting>
+                <setting id="pvr_last_at" type="string" label="30103">
+                    <level>0</level>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <visible>false</visible>
+                    <control type="edit" format="string"/>
+                </setting>
+                <setting id="pvr_last_version" type="string" label="30103">
+                    <level>0</level>
+                    <default></default>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <visible>false</visible>
+                    <control type="edit" format="string"/>
+                </setting>
+                <setting id="logged_in" type="boolean" label="30103">
+                    <level>0</level>
+                    <default>false</default>
+                    <visible>false</visible>
+                    <control type="toggle"/>
                 </setting>
             </group>
         </category>

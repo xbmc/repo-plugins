@@ -8,11 +8,11 @@ import os
 import time
 
 from resources.lib import kodiutil
+from resources.lib.tv import tvfiles
 from resources.lib.util import isotime
 
-# The guide blocks every part reads, where the Kodi TV export keeps them ("iptv" is
-# iptvfiles.OUT_DIR, repeated here to keep this module's imports light).
-BLOCKS = os.path.join(kodiutil.PROFILE, "iptv", "blocks")
+# The guide blocks every part reads, where the Kodi TV export keeps them.
+BLOCKS = os.path.join(kodiutil.PROFILE, tvfiles.OUT_DIR, "blocks")
 # What on_air answered a moment ago, by (station, when): a channel start asks the same
 # programme three times, each a guide block read and parsed otherwise.
 RECENT = 10

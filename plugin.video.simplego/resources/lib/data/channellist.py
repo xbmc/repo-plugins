@@ -53,7 +53,8 @@ def view(client, scope=None):
 
     {"channels" (in the lists' default order, see grouped), "now"/"next" (programmes by
     station), "subscribed" (channel ids; None: all can play), "favourites" (channel ids; None
-    without a login), "deactivated" (channel ids), "ordered" (own order set)}.
+    without a login), "deactivated" (channel ids), "ordered" (own order set), "synthetic"
+    (the synthetic channels, see provider.channels._synthetic; listed last, none in My channels)}.
 
     :param scope: MANAGE for My channels (no guide); else Live channels
     :raises provider.AuthError: the login was refused
@@ -63,6 +64,7 @@ def view(client, scope=None):
     favourites = [c["id"] for c in client.channel_list(scope="favourite")] if client.authed else None
     off = deactivated() if client.authed else set()
     channels = grouped(channels, subscribed, favourites, off)
+    synthetic = client.synthetic_channels() if scope != MANAGE else []
     on_air = {}
     if scope != MANAGE:
         try:
@@ -71,7 +73,7 @@ def view(client, scope=None):
             kodiutil.log("EPG unavailable: %s" % e, xbmc.LOGWARNING)
         # A deactivated channel's row has no programme, nor one outside the subscription.
         plays = [c for c in channels if not is_deactivated(c["id"], off) and (subscribed is None or c["id"] in subscribed)]
-        shown = {c["station_id"] for c in plays}
+        shown = {c["station_id"] for c in plays + synthetic}
         on_air = {station: pair for station, pair in on_air.items() if station in shown}
     return {
         "channels": channels,
@@ -81,6 +83,7 @@ def view(client, scope=None):
         "favourites": favourites,
         "deactivated": sorted(off),
         "ordered": bool(client.authed and client.channel_order()),
+        "synthetic": synthetic,
     }
 
 
@@ -139,12 +142,15 @@ def set_deactivated(channel_id, on):
 
 
 def for_kodi_tv(client):
-    """Return Kodi TV's channels: the subscribed ones, favourites marked; without a login the public list."""
+    """Return Kodi TV's channels: the subscribed ones, favourites marked, then the synthetic ones.
+
+    Without a login: the public list, then the synthetic ones.
+    """
     channels = listed(client, "subscribed")
     if client.authed:
         favourites = {c["id"] for c in client.channel_list(scope="favourite")}
         channels = [dict(c, favourite=c["id"] in favourites) for c in channels]
-    return channels
+    return channels + client.synthetic_channels()
 
 
 def by_station(client):

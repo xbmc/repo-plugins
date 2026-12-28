@@ -55,9 +55,17 @@ class Auth:
     # ------------------------------------------------------------- calls
 
     def call(self, path, flow, step=None, params=None, method="GET", body=None, readd=True):
-        """Make a bifrost call with the login and return its JSON answer.
+        """Make a bifrost call with the login and return its JSON answer (see send).
 
-        A refused token is renewed and a removed device attached again, once each, then the call repeated.
+        :param readd: False does not attach a removed device again (the call that does it, a removal)
+        :raises errors.AuthError: the login is refused even so
+        """
+        return core.answer(self.send(path, flow, step, params, method, body, readd), method, path)
+
+    def send(self, path, flow, step=None, params=None, method="GET", body=None, readd=True):
+        """Make a bifrost request with the login and return its response, whatever its status (see core.answer).
+
+        A refused token is renewed and a removed device attached again, once each, then the request repeated.
 
         :param readd: False does not attach a removed device again (the call that does it, a removal)
         :raises errors.AuthError: the login is refused even so
@@ -75,13 +83,13 @@ class Auth:
                 break
         if r.status_code == 401:
             raise errors.AuthError("bifrost rejected the access token")
-        return core.answer(r, method, path)
+        return r
 
-    def call_as_account(self, path, flow, step=None, params=None):
-        """Make a GET with the login when logged in, else a guest one (the public answer)."""
+    def send_as_account(self, path, flow, step=None, params=None):
+        """Make a GET with the login when logged in, else a guest one (the public answer); return its response."""
         if self.authed:
-            return self.call(path, flow, step, params)
-        return self._api.call(path, flow, step, params)
+            return self.send(path, flow, step, params)
+        return self._api.send(path, flow, step, params)
 
     # ------------------------------------------------------------- login
 

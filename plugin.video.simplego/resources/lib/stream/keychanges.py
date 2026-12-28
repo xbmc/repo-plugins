@@ -3,9 +3,10 @@
 Such a programme plays in parts, one per key (see manifest.ManifestRewriter._key_changes).
 
 Keys are taken to change once per run, never back: a track's first and last
-fragment say whether its key changes, and a binary search finds where (a dozen
-fragment heads for a film). Other tracks change at the same moments, so two
-heads around each of the video's changes usually settle them.
+fragment (the last one the server has) say whether its key changes, and a
+binary search finds where (a dozen fragment heads for a film). Other tracks
+change at the same moments, so two heads around each of the video's changes
+usually settle them.
 """
 
 from collections import namedtuple
@@ -20,6 +21,10 @@ Group = namedtuple("Group", "aset tag scale segments")
 
 class Unknown(Exception):
     """A fragment needed to find a key change could not be read."""
+
+
+class Missing(Unknown):
+    """The server has no such fragment (HTTP 404)."""
 
 
 def groups(asets, mpd_url):

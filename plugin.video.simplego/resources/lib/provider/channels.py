@@ -5,6 +5,8 @@ import time
 from resources.lib.provider import core
 from resources.lib.provider import errors
 
+# The whole map's list (and the guide's blocks, see guide) has the synthetic channels only when asked.
+SYNTHETIC_PARAMS = {"includeSyntheticChannels": "true"}
 # Non-subscribed channels of the map ("all") list but do not play.
 SCOPES = {
     "subscribed": ("/epg/channel/subscriptions", "EPG", "SUBSCRIBED_CHANNELS"),
@@ -13,6 +15,8 @@ SCOPES = {
 }
 # Above every channel number, so a channel without one sorts last.
 NO_NUMBER = 9999
+# In each kept list; one of another layout is fetched again (2: synthetic channels, see _synthetic).
+LIST_LAYOUT = 2
 
 
 class Channels:
@@ -40,16 +44,27 @@ class Channels:
         :param fetch: False takes the kept list however old, fetched only if none is kept: for a
             summary (the main menu's counts), which a list shown renews
         """
+        listed = self._listed(scope, fetch)
+        return [c for c in listed if not c.get("synthetic") and (kind == "all" or c["radio"] == (kind == "radio"))]
+
+    def synthetic(self):
+        """Return the channel map's synthetic channels: a schedule of on-demand titles, no live stream (see _synthetic)."""
+        return [c for c in self._listed("all", True) if c.get("synthetic")]
+
+    def _listed(self, scope, fetch):
+        """Return a scope's kept list, fetched again when old (see list)."""
         if not self._auth.authed:
             scope = "guest"
         entry = self._kept.read().get(scope)
-        if fetch or not entry:
+        if fetch or not entry or entry.get("layout") != LIST_LAYOUT:
             acc = self._auth.valid_account() if self._auth.authed else {}
             ttl = core.FAVOURITES_TTL if scope == "favourite" else core.LINEUP_TTL
-            if not entry or entry["at"] + ttl < time.time() or entry["map"] != acc.get("channelMap_id"):
-                entry = {"at": time.time(), "map": acc.get("channelMap_id"), "list": self._fetch_channels(scope)}
+            old = not entry or entry.get("layout") != LIST_LAYOUT or entry["at"] + ttl < time.time()
+            if old or entry["map"] != acc.get("channelMap_id"):
+                listed = self._fetch_channels(scope)
+                entry = {"at": time.time(), "map": acc.get("channelMap_id"), "layout": LIST_LAYOUT, "list": listed}
                 self._kept.change(lambda kept: kept.update({scope: entry}))
-        return [c for c in entry["list"] if kind == "all" or c["radio"] == (kind == "radio")]
+        return entry["list"]
 
     def forget(self, scope):
         """Drop a kept channel list (it changed on the account): the next ask fetches it again."""
@@ -103,15 +118,20 @@ class Channels:
     def _fetch_channels(self, scope):
         if scope == "guest":
             path, flow, step = SCOPES["all"]
-            data = self._api.call(path, flow, step, params={"includeVirtualChannels": "false"})
+            data = self._api.call(path, flow, step, params=dict(SYNTHETIC_PARAMS, includeVirtualChannels="false"))
         else:
             path, flow, step = SCOPES[scope]
             params = {"channelMap_id": self._auth.channel_map(), "includeVirtualChannels": "false"}
+            if scope == "all":
+                params.update(SYNTHETIC_PARAMS)
             data = self._auth.call(path, flow, step, params=params)
         collections = data.get("serviceCollection_service_map") or {}
         services = data.get("services_map") or {}
         out = []
         for c in data.get("channels", []):
+            if c.get("type") == "synthetic":
+                out.append(_synthetic(c))
+                continue
             radio = bool(c.get("is_audio"))
             coll = collections.get(str(c.get("service_collection_id"))) or {}
             media_ids = [
@@ -139,6 +159,26 @@ class Channels:
             )
         out.sort(key=sort_key)
         return out
+
+
+def _synthetic(c):
+    """Return a synthetic channel's entry: no stream of its own, its guide's titles play on demand.
+
+    Seen 2026-12-20: "Telekom FilmKlub" (station SYNTHETIC_12), FilmKlub titles free for a while.
+    """
+    return {
+        "id": str(c.get("station_id")),
+        "station_id": str(c.get("station_id")),
+        "name": c.get("title", ""),
+        "number": c.get("channel_number"),
+        "logo": c.get("channel_logo", ""),
+        "media_id": "",
+        "catchup": False,
+        "adult": bool(c.get("is_adult")),
+        "radio": False,
+        "genres": [],
+        "synthetic": True,
+    }
 
 
 def sort_key(channel):

@@ -44,6 +44,16 @@ class NotSubscribedError(ApiError):
     kind = "subscription"
 
 
+class UnplayableError(ApiError):
+    """The video cannot play: a trailer the title has no more, say."""
+
+    kind = "unplayable"
+
+
+class DeviceUnsupportedError(UnplayableError):
+    """The video is not for this device (the provider has no DRM set up for it): it plays on others only."""
+
+
 class LicenceRefusedError(ApiError):
     """The licence server refuses this device's Widevine module; retrying is futile.
 

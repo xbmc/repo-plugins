@@ -42,20 +42,16 @@ msgctxt "#30023"
 msgid "Log out? This device is also removed from the account's devices, freeing its slot."
 msgstr ""
 
-msgctxt "#30031"
-msgid "IPTV Simple Client is not installed or not enabled."
-msgstr ""
-
-msgctxt "#30032"
-msgid "Downloading channel list and guide..."
-msgstr ""
-
 msgctxt "#30027"
 msgid "Log in from a phone (QR code)"
 msgstr ""
 
 msgctxt "#30028"
 msgid "Scan the QR code with your phone's camera (the phone on the same Wi-Fi as Kodi). On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgstr ""
+
+msgctxt "#30031"
+msgid "PVR IPTV Simple Client is not installed or not enabled. Install it from Add-ons › Install from repository › PVR clients, or enable it under My add-ons."
 msgstr ""
 
 msgctxt "#30034"
@@ -180,10 +176,6 @@ msgstr ""
 
 msgctxt "#30142"
 msgid "This programme is not available in the archive."
-msgstr ""
-
-msgctxt "#30144"
-msgid "%d channels, %d programmes exported. IPTV Simple Client takes them at its next refresh of the \"Simple GO\" configuration."
 msgstr ""
 
 msgctxt "#30148"
@@ -370,20 +362,8 @@ msgctxt "#30205"
 msgid "Cast"
 msgstr ""
 
-msgctxt "#30206"
-msgid "Show in the TV menu – switch on…"
-msgstr ""
-
-msgctxt "#30207"
-msgid "Show in the TV menu – switch off…"
-msgstr ""
-
 msgctxt "#30208"
-msgid "Add the channels and the guide to Kodi's TV? In IPTV Simple Client's configurations that open, enable \"Simple GO\"."
-msgstr ""
-
-msgctxt "#30209"
-msgid "Remove the channels and the guide from Kodi's TV? In IPTV Simple Client's configurations that open, remove \"Simple GO\"."
+msgid "In IPTV Simple Client's add-on configurations, which open when you close this, add one with these settings:[CR][CR][B]General[/B][CR]• Location: Remote path (Internet address)[CR]• M3U playlist URL: %s[CR]• Auto refresh mode: Repeated refresh[CR]• Refresh interval: 60[CR][CR][B]Catchup[/B][CR]• Enable catchup: on[CR][CR][B]Genres[/B] (optional: the guide's colours and Hungarian genre names)[CR]• Use genre text from XMLTV when mapping genres: on[CR]• Location: Remote path (Internet address)[CR]• Genres URL: %s"
 msgstr ""
 
 msgctxt "#30212"
@@ -420,32 +400,24 @@ msgstr ""
 
 
 
+msgctxt "#30222"
+msgid "Further airings"
+msgstr ""
+
 msgctxt "#30223"
 msgid "No airing known"
 msgstr ""
 
 msgctxt "#30224"
-msgid "Show in the TV menu"
-msgstr ""
-
-msgctxt "#30225"
-msgid "On"
-msgstr ""
-
-msgctxt "#30226"
-msgid "Off"
+msgid "Set up the TV menu…"
 msgstr ""
 
 msgctxt "#30227"
-msgid "Add the channels and the guide to Kodi's TV as an IPTV Simple Client configuration, or remove them."
+msgid "What to set in IPTV Simple Client for the channels and the guide in Kodi's TV, then its add-on configurations open. On the right: when it last read the channels."
 msgstr ""
 
 msgctxt "#30228"
 msgid "Not on yet"
-msgstr ""
-
-msgctxt "#30222"
-msgid "Further airings"
 msgstr ""
 
 msgctxt "#30229"
@@ -581,7 +553,7 @@ msgid "Where the service offers it. Off: 720p."
 msgstr ""
 
 msgctxt "#30268"
-msgid "Tap the address to log in on this device, or scan the QR code with another phone on the same Wi-Fi. On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
+msgid "Scan the QR code with your phone on the same Wi-Fi as Kodi, or, with Kodi on a phone or tablet, tap the address to log in on it. On the page that opens, log in with your Telekom TV GO e-mail address and password, then copy the address of the page you land on from the address bar, paste it and send it. This window closes by itself. Back = cancel."
 msgstr ""
 
 msgctxt "#30269"
@@ -598,4 +570,80 @@ msgstr ""
 
 msgctxt "#30272"
 msgid "Telekom TV GO no longer accepts the add-on's requests, likely after a change to its web player. Update the add-on, or wait for its update."
+msgstr ""
+
+msgctxt "#30273"
+msgid "Port"
+msgstr ""
+
+msgctxt "#30274"
+msgid "The port the channels and the guide are served on, on this device only. After a change, change the addresses in IPTV Simple Client too."
+msgstr ""
+
+msgctxt "#30275"
+msgid "Read by IPTV Simple Client at %s"
+msgstr ""
+
+msgctxt "#30276"
+msgid "Not read by IPTV Simple Client since Kodi started"
+msgstr ""
+
+msgctxt "#30277"
+msgid "Port %d is taken: choose another"
+msgstr ""
+
+msgctxt "#30278"
+msgid "Playlist address"
+msgstr ""
+
+msgctxt "#30279"
+msgid "Genres address"
+msgstr ""
+
+msgctxt "#30280"
+msgid "IPTV Simple Client"
+msgstr ""
+
+msgctxt "#30281"
+msgid "Guide refresh"
+msgstr ""
+
+msgctxt "#30282"
+msgid "Filmpremier"
+msgstr ""
+
+msgctxt "#30283"
+msgid "Rented titles"
+msgstr ""
+
+msgctxt "#30284"
+msgid "Next page"
+msgstr ""
+
+msgctxt "#30285"
+msgid "Available on the Telekom TV GO website:"
+msgstr ""
+
+msgctxt "#30286"
+msgid "Until %s"
+msgstr ""
+
+msgctxt "#30287"
+msgid "On the channels"
+msgstr ""
+
+msgctxt "#30288"
+msgid "Rent: %s"
+msgstr ""
+
+msgctxt "#30289"
+msgid "Purchase: %s"
+msgstr ""
+
+msgctxt "#30290"
+msgid "%s subscription: %s/month"
+msgstr ""
+
+msgctxt "#30291"
+msgid "My content"
 msgstr ""

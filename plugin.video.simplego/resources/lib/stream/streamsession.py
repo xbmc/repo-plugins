@@ -49,11 +49,7 @@ def start_stream(client, channel, programme=None, laps=None, ask_resume=None):
     :return: (stream, proxy): the session's details and its licproxy.LicenceProxy
     """
     laps = laps or (lambda step: None)
-    if kodiutil.untrusted_widevine():
-        raise provider.LicenceRefusedError()
-    refused = kodiutil.home().getProperty(LICENCE_REFUSED)
-    if refused:
-        raise provider.LicenceRefusedError(refused)
+    _refuse_untrusted()
     unlocked = parental.gate(client, channel, programme)
     laps("parental")
     ahead = _positions_ahead(client, programme)
@@ -64,6 +60,125 @@ def start_stream(client, channel, programme=None, laps=None, ask_resume=None):
     proxy = make_proxy(client, stream, start_at=start_at, unlocked=unlocked)
     laps("proxy")
     return stream, proxy
+
+
+def scheduled_title(client, station, when=None):
+    """Return a synthetic channel's programme (see provider.channels._synthetic), to play with start_vod.
+
+    :param when: its start ("...Z"); None: the one on now
+    :raises provider.ApiError: the guide has none then
+    """
+    entry = onair.on_air(client, station, when or time.time())[0]
+    if not entry or not entry.get("program_id"):
+        raise provider.ApiError("%s has no programme at %s" % (station, when or "this time"))
+    return entry
+
+
+def open_title(client, params, laps=None, reopened_at=None):
+    """Open the on-demand title a play address names (see views.store.title_url, tv.iptvfiles), or its trailer.
+
+    :param params: the address's parameters, one of:
+        "program", "title": a title alone (a store row's, Continue watching's); "then" says where it starts
+        (see guidedata.resume_flags), "trailer" plays its trailer instead;
+        "station", "start": a synthetic channel's programme; without "start" the one on now
+    :param reopened_at: the start of Kodi's item (see stream["programme"]): the title is opened again for Kodi
+        playing on (see playservice.PlayService._sleep), resumed without asking
+    :return: see start_stream
+    """
+    station = params.get("station")
+    if station:
+        entry = scheduled_title(client, station, reopened_at or params.get("start"))
+    else:
+        entry = {"program_id": params["program"], "description": params.get("title", "")}
+        entry["then"] = guidedata.resume_flags(params.get("then"))
+    if reopened_at:
+        entry = dict(entry, start_time=reopened_at, then={"resume": True})
+    if params.get("trailer"):
+        entry["description"] = "%s – %s" % (entry["description"], kodiutil.kodi_string(20410))
+        return start_trailer(client, entry, laps)
+    return start_vod(client, entry, station, laps)
+
+
+def start_vod(client, entry, station=None, laps=None, ask_resume=None):
+    """Open an on-demand title's stream session and proxy: a synthetic channel's programme, a store or Continue watching title.
+
+    :param entry: the title's guide entry (see scheduled_title), or for a title alone its program_id, description
+        (its title) and where to start, "then" (as a play's tail sets it, see guidedata.resume_flags)
+    :param station: the synthetic channel's station it is on, if any
+    :return: see start_stream
+    :raises provider.errors.CatchupExpiredError: it cannot be watched now
+    """
+    _refuse_untrusted()
+    watch = client.watch_action(entry["program_id"])
+    if not watch:
+        raise provider.errors.CatchupExpiredError("%s cannot be watched now" % entry["program_id"])
+    stream, proxy = _start_title(client, entry, watch, station, laps, ask_resume, kept_position=client.authed)
+    infopages.keep_plot(watch["program_id"], stream["details"]["plot"], kodiutil.PROFILE)
+    return stream, proxy
+
+
+def start_trailer(client, entry, laps=None):
+    """Open the stream session and proxy of an on-demand title's trailer: from its start, its position neither asked nor kept.
+
+    :param entry: the title's program_id and description (its title, see start_vod)
+    :raises provider.errors.UnplayableError: it has no trailer (any more)
+    """
+    _refuse_untrusted()
+    trailer = client.trailer_action(entry["program_id"])
+    if not trailer:
+        raise provider.errors.UnplayableError("%s has no trailer" % entry["program_id"])
+    return _start_title(client, entry, trailer, None, laps, None, kept_position=False)
+
+
+def _start_title(client, entry, watch, station, laps, ask_resume, kept_position):
+    """Open an on-demand title's video (its watch action or its trailer, see start_vod) and its proxy.
+
+    :param kept_position: whether its position is resumed from and kept (a trailer's is not)
+    """
+    laps = laps or (lambda step: None)
+    runtime = float(watch.get("runtime_seconds") or 0)
+    # As a programme played from its beginning that lasts the title's runtime (see playitem).
+    start = entry.get("start_time") or isotime.iso(time.time())
+    programme = dict(entry.get("then") or {}, start=start, end=isotime.stamp(start) + runtime)
+    shown = (client.channel_of(station) or {}) if station else {}
+    channel = {"id": station or entry["program_id"], "media_id": watch["video"]["id"], "name": shown.get("name")}
+    unlocked = parental.gate(client, channel, dict(programme, age=_title_age(client, entry)))
+    laps("parental")
+    stream = client.play_vod(watch, laps)
+    stream.update(channel=channel, programme=programme, vod=True, logo=shown.get("logo"))
+    stream["details"] = guidedata.details(entry)
+    stream["bookmark"] = watch if kept_position else None
+    start_at = _start_position(client, stream, None, ask_resume)
+    laps("position")
+    proxy = make_proxy(client, stream, start_at=start_at, unlocked=unlocked)
+    laps("proxy")
+    return stream, proxy
+
+
+def _title_age(client, entry):
+    """Return the age an on-demand title is rated for (see guidedata.rating_age); None: unrated.
+
+    A guide entry has its rating; a title alone (a store row's, Continue watching's) is looked up on its info
+    page, with a parental lock only (about 0.1 s, seen 2026-12-23). A failed lookup counts as unrated, logged.
+    """
+    if "ratings" not in entry:
+        if not parental.lock_on(client):
+            return None
+        try:
+            entry = client.details("program", entry["program_id"])
+        except provider.ApiError as e:
+            kodiutil.log("rating unavailable, taken as unrated: %s" % e, xbmc.LOGWARNING)
+            return None
+    return guidedata.rating_age(entry.get("ratings"))
+
+
+def _refuse_untrusted():
+    """Raise LicenceRefusedError where the licence would be refused anyway (see licence_refused)."""
+    if kodiutil.untrusted_widevine():
+        raise provider.LicenceRefusedError()
+    refused = kodiutil.home().getProperty(LICENCE_REFUSED)
+    if refused:
+        raise provider.LicenceRefusedError(refused)
 
 
 def _open(client, channel, programme, laps):
@@ -85,7 +200,7 @@ def _open(client, channel, programme, laps):
 
 
 def _start_position(client, stream, ahead, ask_resume):
-    """Set the stream's start_offset (where the add-on seeks to) and return where playback starts (seconds).
+    """Set the stream's start_offset (where Kodi starts it, see playitem) and return where playback starts (seconds).
 
     :param ahead: the thread fetching the saved positions (see _positions_ahead), or None
     :param ask_resume: see resume_offset
@@ -194,8 +309,9 @@ def make_proxy(client, stream, start_at=None, part=None, unlocked=None):
     proxy = licproxy.LicenceProxy(
         http,
         stream["license_url"],
-        # Asked again for each licence: the access token in them expires after about an hour.
-        lambda: client.licence_headers(channel["id"]),
+        # Asked again for each licence: the access token in them expires after about an hour. A title's
+        # headers name no channel (see provider.playback.Playback.play_vod).
+        lambda: client.licence_headers(None if stream.get("vod") else channel["id"]),
         kodiutil.log,
         on_refused=licence_refused,
         manifest_url=stream["manifest"],
@@ -264,7 +380,10 @@ def saved_position(client, info):
     if not info:
         return 0
     try:
-        saved = next((b for b in client.bookmarks() if b.get("id") == info["id"]), None)
+        if info.get("video"):  # an on-demand title's (see start_vod): in the list of every kind
+            saved = next((b for b in client.bookmarks(details=True) if b.get("id") == info["video"]["video_id"]), None)
+        else:
+            saved = next((b for b in client.bookmarks() if b.get("id") == info["id"]), None)
     except provider.ApiError as e:
         kodiutil.log("bookmarks unavailable: %s" % e, xbmc.LOGWARNING)
         return 0
@@ -283,11 +402,14 @@ def save_bookmark(client, info, seconds, runtime):
     if not info or not runtime or seconds < BOOKMARK_MARGIN:
         return
     try:
-        answer = client.set_bookmark(info, seconds, runtime)
+        if info.get("video"):  # an on-demand title's (see start_vod)
+            answer, name = client.set_vod_bookmark(info, seconds), info["program_id"]
+        else:
+            answer, name = client.set_bookmark(info, seconds, runtime), info["id"]
     except provider.ApiError as e:
         kodiutil.log("saving the position failed: %s" % e, xbmc.LOGWARNING)
         return
-    kodiutil.log("position saved: %s at %d of %d s, answer %s" % (info["id"], seconds, runtime, str(answer)[:200]), xbmc.LOGDEBUG)
+    kodiutil.log("position saved: %s at %d of %d s, answer %s" % (name, seconds, runtime, str(answer)[:200]), xbmc.LOGDEBUG)
 
 
 class Session:
@@ -307,7 +429,6 @@ class Session:
         self.stream = stream
         self.session = stream["session"]
         self.bookmark = stream.get("bookmark")
-        self.start_offset = stream.get("start_offset") or 0
         self.created = time.time()
         self.started = False
         self.last_beacon = self.saved = self.created
@@ -423,11 +544,6 @@ class Session:
             except RuntimeError:
                 pass
         self._key_follower.follow(self.position, player, now)
-
-    def seek_to_start(self, player):
-        """Seek to where playback should start (where it was left off); its part's keys are already declared."""
-        if self.start_offset:
-            player.seekTime(self.start_offset)
 
     def close(self, keep_proxy=False):
         """Stop the proxies, save the last position, release the session (best effort).

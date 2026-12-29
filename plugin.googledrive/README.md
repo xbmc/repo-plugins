@@ -1,11 +1,9 @@
 # Google Drive for Kodi
 
-> **Google is blocking new sign-ins until it verifies the add-on.**
-> On October 31, 2026, accounts added before the new sign-in server (drive-login.herokuapp.com) stopped working: they were linked to the add-on's old Google app, which has been retired.
-> * Until Google verifies the add-on's new app, it shows "This app is blocked" to new users of that app. We're working on the verification and will announce it in [this issue](https://github.com/cguZZman/plugin.googledrive/issues/357).
-> * The verification requires a security review that costs $675 every year. If you'd like to help make it happen, you can support the project on **[GitHub Sponsors](https://github.com/sponsors/cguZZman)**.
-> * Meanwhile, you can sign in with a Google app of your own: see **[Signing in with your own Google app](#signing-in-with-your-own-google-app)** (version 1.6.13 or later, about 10 minutes).
-> * Accounts already added through https://drive.signinserver.com keep working; you don't need to do anything.
+> **To add a Google Drive account, sign in with a Google app of your own.** It's free and takes about 10 minutes: see **[Signing in with your own Google app](#signing-in-with-your-own-google-app)** (version 1.6.13 or later).
+> * The add-on's shared Google app doesn't take new sign-ins: Google shows "This app is blocked". There are no plans to change that.
+> * Accounts already added through https://drive.signinserver.com don't need to do anything for now. If Kodi asks you to sign in again, use your own Google app.
+> * Accounts added before October 31, 2026 through the old sign-in server (drive-login.herokuapp.com) no longer work: add them again with your own Google app.
 > * **Kodi 17 or 18:** no longer supported. Please update Kodi to version 19 or later.
 
 Play the videos, music and pictures in your Google Drive on Kodi.
@@ -20,7 +18,7 @@ Play the videos, music and pictures in your Google Drive on Kodi.
 * Use Google Drive as a source in Kodi's file manager (add `http://localhost:8587/source/` as a source)
 * Read-only: the add-on never changes or deletes your files
 * Sign in from your phone or computer with a short code shown in Kodi: your password is only entered on Google's pages
-* Optionally, sign in with your own Google Cloud app
+* Your sign-in depends only on you: new accounts use [a Google app of your own](#signing-in-with-your-own-google-app)
 
 This program is not affiliated with or sponsored by Google.
 
@@ -32,7 +30,7 @@ Videos play in their original quality: Google's API only gives access to the ori
 
 ## Signing in with your own Google app
 
-Instead of the add-on's Google app, you can sign in with one of your own, created in a Google Cloud project. Your sign-in then doesn't depend on the add-on's app: use it while Google blocks new sign-ins to the add-on's app, or if you prefer your own. It's free, takes about 10 minutes, and needs Google Drive 1.6.13 or later.
+New accounts sign in with a Google app of your own, created in a Google Cloud project, because the add-on's shared app doesn't take new sign-ins. Your sign-in then depends only on you. It's free, takes about 10 minutes, and needs Google Drive 1.6.13 or later.
 
 1. Open the [Google Cloud console](https://console.cloud.google.com) with any Google account and create a project (for example "My Kodi").
 2. In **APIs & Services → Library**, find **Google Drive API** and select **Enable**.
@@ -50,7 +48,7 @@ Instead of the add-on's Google app, you can sign in with one of your own, create
    * Application type: **Web application**.
    * Authorized redirect URIs: `https://drive.signinserver.com/callback`
    * Select **Create**, and copy the **Client ID** and **Client secret**, or download the JSON: Google doesn't show the secret again. A new client can take a few minutes to start working.
-8. In Kodi, add an account in the Google Drive add-on. On https://drive.signinserver.com, enter the code, open **Google Drive: sign in with your own Google app (advanced)**, paste the client ID and secret, and select **Continue**.
+8. In Kodi, add an account in the Google Drive add-on. On https://drive.signinserver.com, enter the code, select **Continue**, paste the client ID and secret, and select **Continue** again. The code lasts 3 minutes, so have both ready first.
 9. Google says it hasn't verified the app: it's yours. Select **Advanced**, then **Go to (your app's name)**, and allow access.
 
 Kodi keeps your app's client ID and secret with the account and renews the sign-in with Google directly, without the sign-in server. The sign-in server only holds them in memory during the sign-in, and never stores them. You can use the same app on all your Kodi devices. Removing the account in Kodi can revoke its access; deleting the project ends it for every device.
@@ -67,4 +65,4 @@ New versions reach [my repository](https://github.com/cguZZman/repository.plugin
 
 ## Support this project
 
-The add-ons and the sign-in service are free and open source, and run by one developer for everyone using Google Drive, OneDrive and Dropbox in Kodi. Keeping the service online, and the add-ons working as the services change, takes time and money. This year's goal is **$840**: the security review Google requires every year so the Google Drive add-on can keep signing in ($675), plus domains, hosting, payment fees and taxes. If you find them useful, you can support the project on **[GitHub Sponsors](https://github.com/sponsors/cguZZman)**, monthly or once.
+The add-ons and the sign-in service are free and open source, and run by one developer for everyone using Google Drive, OneDrive, Dropbox and pCloud in Kodi. Keeping the service online, and the add-ons working as the services change, takes time and money. If you find them useful, you can support the project on **[GitHub Sponsors](https://github.com/sponsors/cguZZman)**, monthly or once.

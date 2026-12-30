@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.francetv" name="france.tv" provider-name="melmorabity" version="3.0.0">
+  <requires>
+    <import addon="xbmc.python" version="3.0.1"></import>
+    <import addon="inputstream.adaptive" version="21.5.0"></import>
+    <import addon="script.module.beautifulsoup4" version="4.8.2"></import>
+    <import addon="script.module.inputstreamhelper" version="0.8.6"></import>
+    <import addon="script.module.requests" version="2.22.0"></import>
+  </requires>
+  <extension library="main.py" point="xbmc.python.pluginsource">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <reuselanguageinvoker>true</reuselanguageinvoker>
+    <summary lang="en_GB">france.tv</summary>
+    <summary lang="fr_FR">france.tv</summary>
+    <description lang="en_GB">Live and catchup TV for France Télévisions channels</description>
+    <description lang="fr_FR">Direct et replay TV des chaînes France Télévisions</description>
+    <disclaimer lang="en_GB">Some streams may be georestricted to France</disclaimer>
+    <disclaimer lang="fr_FR">Certains contenus ne sont disponibles que depuis la France</disclaimer>
+    <language>fr</language>
+    <license>GPL-2.0-or-later</license>
+    <website>https://www.france.tv/</website>
+    <source>https://github.com/melmorabity/plugin.video.francetv/</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.png</fanart>
+    </assets>
+    <news>v3.0.0 (2026-12-30)
+  - Complete rewrite, for Kodi 21 and later
+  - Add partner channels (Arte, France 24, TV5MONDE...) in channel list
+  - Fix live TV for partner channels
+  - Add support for videos protected by Widevine
+
+v2.0.4+matrix.1 (2024-04-28)
+  - Add France TV Documentaire in channel list
+  - Fix playback with Kodi >= 21 and inputstream.adaptive
+
+v2.0.3+matrix.1 (2024-03-05)
+  - Fix for API change
+  - Add France TV Série in channel list
+  - Fix artwork for live TV
+
+v2.0.2+matrix.1 (2022-12-18)
+  - Fix for Kodi 20
+  - Enable artwork for special live event channels
+
+v2.0.1+matrix.1 (2021-02-22)
+  - Bump version
+
+v2.0.1 (2021-02-16)
+  - Fix live TV
+  - Add Culturebox in channel list
+
+v2.0.0 (2020-11-27)
+  - Complete rewrite for france.tv mobile API switch
+  - Addon now follows the france.tv mobile application clickstream in terms of ergonomy
+
+v1.1.0 (2019-11-18)
+  - Fixes for Python 3 support
+  - Update Slash icon
+
+v1.0.0 (2018-04-14)
+  - Initial version</news>
+  </extension>
+</addon>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32000">
+        <setting id="test_connection" type="action" label="32007" help="32008" option="close" action="RunPlugin(plugin://plugin.video.ted.talks/?action=test_connection)" />
+        <setting id="use_isa" type="bool" label="32001" default="true" />
+        <setting id="speaker_in_label" type="bool" label="32003" default="true" />
+        <setting id="own_language" type="bool" label="32004" default="false" />
+        <setting id="prefer_dubbed" type="bool" label="32005" default="false" />
+        <setting id="ask_dubbed" type="bool" label="32006" default="true" enable="eq(-1,false)" />
+        <setting id="debug_log" type="bool" label="32002" default="false" />
+    </category>
+</settings>

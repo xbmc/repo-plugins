@@ -1,0 +1,131 @@
+# Kodi Media Center language file
+# Addon Name: TED Talks
+# Addon id: plugin.video.ted.talks
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Play with InputStream Adaptive (HD, every subtitle language)"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Show the speaker's name before the title"
+msgstr ""
+
+msgctxt "#32004"
+msgid "List newest talks in Kodi's language when TED has them"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Next page..."
+msgstr ""
+
+msgctxt "#32101"
+msgid "Newest talks"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Topics"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Playlists"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Speakers"
+msgstr ""
+
+msgctxt "#32105"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32111"
+msgid "The latest talks published on TED.com."
+msgstr ""
+
+msgctxt "#32112"
+msgid "Every TED topic, A to Z."
+msgstr ""
+
+msgctxt "#32113"
+msgid "TED's curated playlists."
+msgstr ""
+
+msgctxt "#32114"
+msgid "TED's speaker directory."
+msgstr ""
+
+msgctxt "#32120"
+msgid "Talks by %s"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Nothing found"
+msgstr ""
+
+msgctxt "#32122"
+msgid "Could not load from TED.com"
+msgstr ""
+
+msgctxt "#32005"
+msgid "Play talks dubbed into Kodi's language when TED has that version"
+msgstr ""
+
+msgctxt "#32123"
+msgid "More like this"
+msgstr ""
+
+msgctxt "#32125"
+msgid "Play in another language..."
+msgstr ""
+
+msgctxt "#32127"
+msgid "Recorded %s"
+msgstr ""
+
+msgctxt "#32128"
+msgid "%s views"
+msgstr ""
+
+msgctxt "#32129"
+msgid "audio only"
+msgstr ""
+
+msgctxt "#32130"
+msgid "Speaker"
+msgstr ""
+
+msgctxt "#32006"
+msgid "Ask which language to play when TED has a talk dubbed"
+msgstr ""
+
+msgctxt "#32007"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32008"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32009"
+msgid "Also play a talk for a few seconds, muted, to check that it plays on this device? Nothing is saved."
+msgstr ""
+
+msgctxt "#32131"
+msgid "Original (%s)"
+msgstr ""
+
+msgctxt "#32132"
+msgid "This talk is only on YouTube for now: install the YouTube add-on to play it"
+msgstr ""

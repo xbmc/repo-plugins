@@ -38,6 +38,14 @@ installing or updating** so the background service starts.
   (client-side VMAP). This add-on plays the programme stream only.
 - **Region:** Fawesome is US-centric; outside the US the catalogue may differ.
 
+## Reporting a problem
+
+Run **Settings → Test connection** first. It checks the steps the add-on needs
+(the site, a row, a title's details and its stream, live TV and the guide) and shows a short
+report with counts and status codes only, no titles or addresses. Add that
+report to the bug report. Kodi's log has the full errors: read it before you
+share it.
+
 ## How it works
 
 Fawesome publishes no API. The add-on uses the calls the fawesome.tv web player

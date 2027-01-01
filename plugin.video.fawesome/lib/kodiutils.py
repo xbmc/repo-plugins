@@ -23,6 +23,15 @@ def addon():
 
 ADDON_ID = addon().getAddonInfo("id")
 ADDON_NAME = addon().getAddonInfo("name")
+# Set on the home window while Test connection plays a title (lib/selftest.py,
+# check_playback): the play route and service.py then hand nothing to Skip
+# Buttons and never queue or play a next episode.
+SELFTEST_PROP = ADDON_ID + ".selftest_play"
+
+
+def selftest_playing():
+    """True while Test connection's test play runs."""
+    return bool(xbmcgui.Window(10000).getProperty(SELFTEST_PROP))
 
 
 def log(message, level=xbmc.LOGINFO):

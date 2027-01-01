@@ -15,6 +15,7 @@ import xbmcplugin
 
 from lib import iptv
 from lib import kodiutils as ku
+from lib import selftest
 from lib.live import LiveApi, LiveError, now_on
 from lib.api import (FawesomeApi, FawesomeError, LICENSE_URL, cast_names, coming_soon, is_episode, kind,
                      skip_markers, stream_for, subtitle_tracks, trailer)
@@ -500,7 +501,16 @@ def play(api, nid):
         subs = fetch_subtitles(api, item)
         if subs:
             li.setSubtitles(subs)
-    pending = hand_off(nid, item, url)
+    if ku.selftest_playing():
+        # Test connection's test play (lib/selftest.py): nothing for
+        # service.py -- no Skip intro, no countdown, no next episode looked
+        # up, queued or played.
+        home = xbmcgui.Window(10000)
+        home.clearProperty(PLAYING_PROP)
+        home.clearProperty(NEXT_PROP)
+        pending = False
+    else:
+        pending = hand_off(nid, item, url)
     ku.log("play %s (%s) %s" % (nid, how, url))
     xbmcplugin.setResolvedUrl(HANDLE, True, li)
     if pending:
@@ -584,6 +594,34 @@ def fetch_subtitles(api, item):
         return [p for p in pool.map(fetch, first) if p]
 
 
+def test_connection():
+    """Settings > Test connection: check the service and show a report without private data."""
+    name = ku.localize(32014)
+    # Asked first: the test play takes over the screen for a few seconds.
+    # Cancelling the question is a No.
+    with_playback = bool(xbmcgui.Dialog().yesno(name, ku.localize(32159)))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 10), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, get_api, get_live, with_playback, stopped)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    ku.log("test, %d failed:\n%s" % (failed, report))
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
+
+
 def reset_device():
     ku.set_setting("device_id", str(uuid.uuid4()))
     ku.delete_file(STATE_FILE)
@@ -599,6 +637,8 @@ def main():
     action = params.get("action")
     if action == "reset_device":
         return reset_device()
+    if action == "test_connection":
+        return test_connection()  # RunPlugin from the settings: no directory, no saved state
     # queue_add / queue_remove are invoked via RunPlugin (no directory handle),
     # so they must not end a directory; the rest build one under HANDLE.
     directory = action in (None, "section", "open", "search", "mylist", "live", "popular", "similar")

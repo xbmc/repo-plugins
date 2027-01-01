@@ -7,6 +7,7 @@ import threading
 import os
 import json
 from datetime import datetime
+from library_service import redact
 
 
 # Constants
@@ -78,7 +79,7 @@ class SyncManager:
                     xbmc.log(f"[SYNC_MGR] Loaded {len(data)} progress entries", xbmc.LOGDEBUG)
                     return data
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Error loading progress: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Error loading progress: {redact(e)}", xbmc.LOGERROR)
         return {}
     
     def _save_progress(self):
@@ -96,7 +97,7 @@ class SyncManager:
                 os.replace(tmp, self.progress_file)
                 self._progress_data = data
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Error saving progress: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Error saving progress: {redact(e)}", xbmc.LOGERROR)
     
     def _load_sync_state(self):
         """Load sync state (last sync times, etc.)"""
@@ -105,7 +106,7 @@ class SyncManager:
                 with open(self.sync_state_file, 'r') as f:
                     return json.load(f)
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Error loading sync state: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Error loading sync state: {redact(e)}", xbmc.LOGERROR)
         return {
             'last_full_sync': 0,
             'last_server_poll': 0,
@@ -119,7 +120,7 @@ class SyncManager:
             with open(self.sync_state_file, 'w') as f:
                 json.dump(self._sync_state, f, indent=2)
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Error saving sync state: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Error saving sync state: {redact(e)}", xbmc.LOGERROR)
     
     def _migrate_old_progress(self):
         """Migrate progress from old format files"""
@@ -144,7 +145,7 @@ class SyncManager:
                         os.rename(old_path, backup_path)
                         xbmc.log(f"[SYNC_MGR] Migrated {count} entries from {filename}", xbmc.LOGINFO)
                 except Exception as e:
-                    xbmc.log(f"[SYNC_MGR] Error migrating {filename}: {e}", xbmc.LOGERROR)
+                    xbmc.log(f"[SYNC_MGR] Error migrating {filename}: {redact(e)}", xbmc.LOGERROR)
         
         if migrated > 0:
             self._dirty.update(self._progress_data.keys())
@@ -352,7 +353,7 @@ class SyncManager:
                         f"finished={progress.get('isFinished', False)}", xbmc.LOGINFO)
             return progress
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Error getting server progress: {e}", xbmc.LOGDEBUG)
+            xbmc.log(f"[SYNC_MGR] Error getting server progress: {redact(e)}", xbmc.LOGDEBUG)
             return None
     
     def upload_progress_to_server(self, item_id, episode_id, current_time, duration, is_finished=False,
@@ -382,7 +383,7 @@ class SyncManager:
                 return False
                 
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Upload error: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Upload error: {redact(e)}", xbmc.LOGERROR)
             return False
     
     # =========================================================================
@@ -489,7 +490,7 @@ class SyncManager:
                                                FINISHED_THRESHOLD_DEFAULT)
                 uploaded += bool(pushed)
             except Exception as e:
-                xbmc.log(f"[SYNC_MGR] Error syncing {key}: {e}", xbmc.LOGERROR)
+                xbmc.log(f"[SYNC_MGR] Error syncing {key}: {redact(e)}", xbmc.LOGERROR)
 
         xbmc.log(f"[SYNC_MGR] Uploaded {uploaded}/{len(pending)} pending items", xbmc.LOGINFO)
         return uploaded
@@ -499,7 +500,7 @@ class SyncManager:
         try:
             self.sync_on_reconnect()
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Reconnect sync error: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[SYNC_MGR] Reconnect sync error: {redact(e)}", xbmc.LOGERROR)
     
     def sync_on_reconnect(self):
         """
@@ -529,7 +530,7 @@ class SyncManager:
                 if synced:
                     downloaded += 1
             except Exception as e:
-                xbmc.log(f"[SYNC_MGR] Error syncing {key}: {e}", xbmc.LOGERROR)
+                xbmc.log(f"[SYNC_MGR] Error syncing {key}: {redact(e)}", xbmc.LOGERROR)
         
         self._sync_state['last_full_sync'] = time.time()
         self._save_sync_state()
@@ -586,7 +587,7 @@ class SyncManager:
                     downloaded += 1
                 # uploaded already counted
             except Exception as e:
-                xbmc.log(f"[SYNC_MGR] Startup sync error for {key}: {e}", xbmc.LOGERROR)
+                xbmc.log(f"[SYNC_MGR] Startup sync error for {key}: {redact(e)}", xbmc.LOGERROR)
         
         self._sync_state['last_full_sync'] = time.time()
         self._save_sync_state()
@@ -602,7 +603,7 @@ class SyncManager:
             if self._library_service and hasattr(self._library_service, 'prefetch_progress'):
                 self._library_service.prefetch_progress()
         except Exception as e:
-            xbmc.log(f"[SYNC_MGR] Progress prefetch failed: {e}", xbmc.LOGDEBUG)
+            xbmc.log(f"[SYNC_MGR] Progress prefetch failed: {redact(e)}", xbmc.LOGDEBUG)
 
     # =========================================================================
     # PLAYBACK INTEGRATION

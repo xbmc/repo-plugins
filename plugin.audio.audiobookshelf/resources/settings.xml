@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="30000">
+        <setting id="test_connection" type="action" label="30035" help="30036" option="close" action="RunPlugin(plugin://plugin.audio.audiobookshelf/?action=test_connection)" />
         <setting id="ipaddress" type="text" label="30001" default="" />
         <setting id="port" type="text" label="30002" default="13378" />
         <setting id="username" type="text" label="30003" default="" />

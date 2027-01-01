@@ -9,10 +9,12 @@ import xbmcvfs
 from urllib.parse import urlencode, parse_qsl, quote, unquote
 from library_service import AudioBookShelfLibraryService, redact
 from playback_monitor import (PlaybackMonitor, get_best_resume_position, chapter_title,
-                              sync_all_to_server, get_local_progress, save_local_progress)
+                              sync_all_to_server, get_local_progress, save_local_progress,
+                              selftest_playing)
 from sync_manager import (get_sync_manager, startup_sync, on_network_reconnect,
                           mark_offline, reached_finish)
 from download_manager import DownloadManager, Progress, is_network_available, is_local_path
+import re
 import requests
 
 ADDON = xbmcaddon.Addon()
@@ -100,7 +102,7 @@ def prefetch_progress(library_service):
     try:
         library_service.prefetch_progress()
     except Exception as e:
-        xbmc.log(f"Progress prefetch failed, falling back to per-item requests: {e}", xbmc.LOGDEBUG)
+        xbmc.log(f"Progress prefetch failed, falling back to per-item requests: {redact(e)}", xbmc.LOGDEBUG)
 
 
 def get_sync_interval(is_podcast=False):
@@ -137,6 +139,9 @@ def has_downloads():
 def build_server_url(address, port):
     """Server base URL. A full URL (e.g. https://abs.example.com) is used as-is."""
     address = (address or '').strip().rstrip('/')
+    # A login in the address would end up in logs and messages, and is of no
+    # use: requests carry the add-on's own token.
+    address = re.sub(r'^(\w+://)?[^/]*@', lambda m: m.group(1) or '', address)
     port = (port or '').strip()
     if not address:
         return ''
@@ -181,7 +186,7 @@ def get_library_service():
         try:
             get_sync_manager().set_library_service(lib_service)
         except Exception as e:
-            xbmc.log(f"Sync manager setup error: {e}", xbmc.LOGDEBUG)
+            xbmc.log(f"Sync manager setup error: {redact(e)}", xbmc.LOGDEBUG)
         return lib_service, url, api_key, False
 
     token_cache = load_token_cache()
@@ -195,7 +200,7 @@ def get_library_service():
         try:
             get_sync_manager().set_library_service(lib_service)
         except Exception as e:
-            xbmc.log(f"Sync manager setup error: {e}", xbmc.LOGDEBUG)
+            xbmc.log(f"Sync manager setup error: {redact(e)}", xbmc.LOGDEBUG)
 
         return lib_service, url, token_cache['access_token'], False
 
@@ -215,7 +220,7 @@ def get_library_service():
                 access_token = refreshed['accessToken']
                 refresh_token = refreshed['refreshToken']
             except Exception as e:
-                xbmc.log(f"Refresh failed, falling back to login: {e}", xbmc.LOGWARNING)
+                xbmc.log(f"Refresh failed, falling back to login: {redact(e)}", xbmc.LOGWARNING)
 
         if not access_token:
             username = get_setting('username')
@@ -240,7 +245,8 @@ def get_library_service():
         lib_service = AudioBookShelfLibraryService(url, access_token)
         
         # Perform startup sync - uploads pending local progress, downloads newer server progress
-        if get_setting_bool('offline_sync_on_connect', True):
+        # (not for Test connection's play: it changes no progress)
+        if get_setting_bool('offline_sync_on_connect', True) and not selftest_playing():
             try:
                 uploaded, downloaded = startup_sync(lib_service)
                 total = uploaded + downloaded
@@ -248,7 +254,7 @@ def get_library_service():
                     xbmcgui.Dialog().notification('Synced', f'{total} positions synced', 
                                                  xbmcgui.NOTIFICATION_INFO, 2000)
             except Exception as e:
-                xbmc.log(f"Startup sync error: {e}", xbmc.LOGERROR)
+                xbmc.log(f"Startup sync error: {redact(e)}", xbmc.LOGERROR)
         
         return lib_service, url, access_token, False
 
@@ -429,7 +435,7 @@ def clear_progress(item_id, episode_id=None):
                 sync_mgr.mark_uploaded(item_id, episode_id)
             xbmc.log(f"[PROGRESS] Cleared progress on server: {key}", xbmc.LOGINFO)
         except Exception as e:
-            xbmc.log(f"[PROGRESS] Error clearing server progress: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[PROGRESS] Error clearing server progress: {redact(e)}", xbmc.LOGERROR)
     
     xbmcgui.Dialog().notification('Progress Cleared', 'Reset to beginning', xbmcgui.NOTIFICATION_INFO, 2000)
     xbmc.executebuiltin('Container.Refresh')
@@ -467,7 +473,7 @@ def mark_as_finished(item_id, episode_id=None, finished=True):
                 sync_mgr.mark_uploaded(item_id, episode_id)
             xbmc.log(f"[PROGRESS] Marked {'finished' if finished else 'unfinished'} on server: {key}", xbmc.LOGINFO)
         except Exception as e:
-            xbmc.log(f"[PROGRESS] Error updating server: {e}", xbmc.LOGERROR)
+            xbmc.log(f"[PROGRESS] Error updating server: {redact(e)}", xbmc.LOGERROR)
     
     status = 'Finished' if finished else 'Unfinished'
     xbmcgui.Dialog().notification(f'Marked {status}', 'Progress updated', xbmcgui.NOTIFICATION_INFO, 2000)
@@ -632,7 +638,7 @@ def list_audiobooks_combined(book_libs=None):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -760,7 +766,7 @@ def list_podcasts_combined(podcast_libs=None):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -1079,7 +1085,7 @@ def list_libraries():
         sync_mgr = get_sync_manager()
         sync_mgr.set_library_service(library_service)
     except Exception as e:
-        xbmc.log(f"Sync manager setup error in list_libraries: {e}", xbmc.LOGDEBUG)
+        xbmc.log(f"Sync manager setup error in list_libraries: {redact(e)}", xbmc.LOGDEBUG)
     
     try:
         data = library_service.get_all_libraries()
@@ -1137,7 +1143,7 @@ def list_libraries():
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
 
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -1206,7 +1212,7 @@ def list_library_items(library_id, is_podcast=False):
                             import shutil
                             shutil.copy2(local_cover, offline_cover)
                 except Exception as e:
-                    xbmc.log(f"Failed to save cover for offline: {str(e)}", xbmc.LOGERROR)
+                    xbmc.log(f"Failed to save cover for offline: {redact(e)}", xbmc.LOGERROR)
             
             prefix = ''
             if show_markers:
@@ -1304,7 +1310,7 @@ def list_library_items(library_id, is_podcast=False):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -1479,8 +1485,8 @@ def list_episodes(item_id, sort_by='date'):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -1523,7 +1529,9 @@ def find_new_episodes(item_id):
             rss.raise_for_status()
         except Exception as e:
             progress.close()
-            xbmc.log(f"RSS fetch error: {str(e)}", xbmc.LOGERROR)
+            # Not the text: a paid podcast's feed address holds the listener's key
+            status = getattr(getattr(e, 'response', None), 'status_code', '')
+            xbmc.log(f"RSS fetch error: {type(e).__name__} {status}", xbmc.LOGERROR)
             xbmcgui.Dialog().notification('RSS Error', 'Could not fetch feed', xbmcgui.NOTIFICATION_ERROR)
             xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
             return
@@ -1629,8 +1637,8 @@ def find_new_episodes(item_id):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Find episodes error: {str(e)}", xbmc.LOGERROR)
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmc.log(f"Find episodes error: {redact(e)}", xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -1766,8 +1774,8 @@ def add_new_episode(item_id, episode_index):
 
             
     except Exception as e:
-        xbmc.log(f"Add episode error: {str(e)}", xbmc.LOGERROR)
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmc.log(f"Add episode error: {redact(e)}", xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def batch_add_episodes(item_id):
@@ -1876,7 +1884,7 @@ def batch_add_episodes(item_id):
                         else:
                             xbmc.log(f"Failed to queue batch: {dl_response.status_code}", xbmc.LOGWARNING)
                 except Exception as e:
-                    xbmc.log(f"Download queue error: {str(e)}", xbmc.LOGERROR)
+                    xbmc.log(f"Download queue error: {redact(e)}", xbmc.LOGERROR)
         
         progress.close()
         
@@ -1889,8 +1897,8 @@ def batch_add_episodes(item_id):
             progress.close()
         except:
             pass
-        xbmc.log(f"Batch add error: {str(e)}", xbmc.LOGERROR)
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmc.log(f"Batch add error: {redact(e)}", xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def download_episode_to_server(item_id, episode_id):
@@ -1916,7 +1924,7 @@ def download_episode_to_server(item_id, episode_id):
         library_service.download_podcast_episodes_with_data(item_id, episode_data)
         xbmcgui.Dialog().notification('Download Started', 'Server downloading...', xbmcgui.NOTIFICATION_INFO)
     except Exception as e:
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def list_parts(item_id):
@@ -1987,7 +1995,7 @@ def list_parts(item_id):
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmc.log(f"Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Error: {redact(e)}", xbmc.LOGERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -2041,7 +2049,7 @@ def search_podcasts():
         xbmcplugin.endOfDirectory(ADDON_HANDLE, cacheToDisc=False)
         
     except Exception as e:
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
         xbmcplugin.endOfDirectory(ADDON_HANDLE, succeeded=False)
 
 
@@ -2130,7 +2138,7 @@ def add_podcast_to_library(feed_url, name):
             xbmcgui.Dialog().notification('Failed', f'Error {response.status_code}', xbmcgui.NOTIFICATION_ERROR)
         
     except Exception as e:
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def list_downloads():
@@ -2257,7 +2265,14 @@ def play_audio(play_url, title, duration, library_service, item_id, episode_id=N
                           'fanart': art_source, 'icon': art_source})
 
     xbmcplugin.setResolvedUrl(ADDON_HANDLE, True, list_item)
-    
+    if selftest_playing():
+        # Test connection's play: no PlaybackMonitor (it opens a playback
+        # session on the server, syncs it and the progress, saves local
+        # progress and closes the session), so the server's progress stays
+        # as it was.
+        xbmc.log("[PLAY] Test connection's play: no progress sync", xbmc.LOGINFO)
+        return
+
     sync_enabled = get_setting_bool('sync_podcast_progress' if is_podcast else 'sync_audiobook_progress', True)
     sync_on_stop = get_setting_bool('podcast_sync_on_stop' if is_podcast else 'audiobook_sync_on_stop', True)
     sync_interval = get_sync_interval(is_podcast)
@@ -2321,7 +2336,7 @@ def play_book_from(item_id, position):
                              seek_time=overall - starts[i], overall_time=overall), li)
         xbmc.Player().play(pl, startpos=first)
     except Exception as e:
-        xbmc.log(f"[PLAY] play_book_from error: {e}", xbmc.LOGERROR)
+        xbmc.log(f"[PLAY] play_book_from error: {redact(e)}", xbmc.LOGERROR)
         xbmcgui.Dialog().notification('Error', 'Playback failed', xbmcgui.NOTIFICATION_ERROR)
 
 
@@ -2446,14 +2461,18 @@ def play_at_position(item_id, file_ino, seek_time, overall_time=None):
                   video_player=any((f.get('duration') or 0) > LONG_FILE_SECONDS for f in media.get('audioFiles', [])))
         
     except Exception as e:
-        xbmc.log(f"[PLAY] Error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"[PLAY] Error: {redact(e)}", xbmc.LOGERROR)
         xbmcgui.Dialog().notification('Error', 'Playback failed', xbmcgui.NOTIFICATION_ERROR)
 
 
 def play_item(item_id):
     library_service, url, token, offline = get_library_service()
-    
-    if download_manager.is_downloaded(item_id):
+    # Test connection's play (selftest.check_playback): the server's file, the
+    # one its stream step checked, from 0 -- no resume lookup (it syncs the
+    # item's progress both ways) and no "Resume from" dialog.
+    test_play = selftest_playing()
+
+    if download_manager.is_downloaded(item_id) and not test_play:
         play_offline_item(item_id)
         return
     
@@ -2480,7 +2499,8 @@ def play_item(item_id):
         xbmc.log(f"[PLAY] play_item: item={item_id}, duration={duration}", xbmc.LOGINFO)
         
         # Use unified progress
-        current_time, is_finished, server_duration = get_best_resume_position(library_service, item_id)
+        current_time, is_finished, server_duration = (
+            (0, False, 0) if test_play else get_best_resume_position(library_service, item_id))
         
         # Use server duration if we don't have one
         if duration == 0 and server_duration > 0:
@@ -2494,8 +2514,8 @@ def play_item(item_id):
                   start_position=start_position, artist=author, chapters=media.get('chapters'))
         
     except Exception as e:
-        xbmc.log(f"[PLAY] Error: {str(e)}", xbmc.LOGERROR)
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmc.log(f"[PLAY] Error: {redact(e)}", xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def play_podcast_queue(item_id, start_episode_id):
@@ -2564,7 +2584,7 @@ def play_podcast_queue(item_id, start_episode_id):
         xbmc.Player().play(pl)
 
     except Exception as e:
-        xbmc.log(f"[QUEUE] Failed to build podcast queue: {e}", xbmc.LOGERROR)
+        xbmc.log(f"[QUEUE] Failed to build podcast queue: {redact(e)}", xbmc.LOGERROR)
         # Fall back to single play so the click still does something.
         _play_episode_via_playlist(item_id, start_episode_id)
 
@@ -2625,16 +2645,18 @@ def _play_offline_podcast_queue(item_id, start_episode_id):
         xbmc.Player().play(pl)
         return True
     except Exception as e:
-        xbmc.log(f"[QUEUE] Offline queue build failed: {e}", xbmc.LOGERROR)
+        xbmc.log(f"[QUEUE] Offline queue build failed: {redact(e)}", xbmc.LOGERROR)
         return False
 
 
 def play_episode(item_id, episode_id, queued=False):
     library_service, url, token, offline = get_library_service()
+    # Test connection's play: as in play_item (the server's file, from 0)
+    test_play = selftest_playing()
 
     # Prefer the local copy when the episode is downloaded (works both as a
     # standalone play and as an entry in an auto-play-next queue).
-    if download_manager.is_downloaded(item_id, episode_id):
+    if download_manager.is_downloaded(item_id, episode_id) and not test_play:
         play_offline_item(item_id, episode_id, queued=queued)
         return
 
@@ -2661,7 +2683,8 @@ def play_episode(item_id, episode_id, queued=False):
         creator = podcast_metadata.get('author') or podcast_metadata.get('title', '')
 
         # Use unified progress
-        current_time, is_finished, _ = get_best_resume_position(library_service, item_id, episode_id)
+        current_time, is_finished, _ = (
+            (0, False, 0) if test_play else get_best_resume_position(library_service, item_id, episode_id))
 
         if queued:
             # Part of an auto-advance queue: never pop a modal resume dialog
@@ -2677,7 +2700,7 @@ def play_episode(item_id, episode_id, queued=False):
                   artist=creator, chapters=episode.get('chapters'))
 
     except Exception as e:
-        xbmcgui.Dialog().notification('Error', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Error', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def play_offline_item(item_id, episode_id=None, seek_position=None, queued=False):
@@ -2709,7 +2732,7 @@ def play_offline_item(item_id, episode_id=None, seek_position=None, queued=False
         else:
             xbmc.log("[OFFLINE] No library service (offline mode)", xbmc.LOGINFO)
     except Exception as e:
-        xbmc.log(f"[OFFLINE] Could not get library service: {str(e)}", xbmc.LOGDEBUG)
+        xbmc.log(f"[OFFLINE] Could not get library service: {redact(e)}", xbmc.LOGDEBUG)
     
     # Get best resume position (unified - uses same position as streaming)
     # This is the OVERALL audiobook position
@@ -2837,7 +2860,7 @@ def download_item(item_id, library_id):
             download_manager.download_item(item_id, item_data, library_service)
         
     except Exception as e:
-        xbmcgui.Dialog().notification('Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Failed', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def download_podcast(item_id):
@@ -2934,16 +2957,16 @@ def download_podcast(item_id):
                 download_manager.download_item(item_id, item_data, library_service, episode_id=ep_id, show_progress=False)
                 success += 1
             except Exception as e:
-                xbmc.log(f"Episode download error: {redact(str(e))}", xbmc.LOGERROR)
+                xbmc.log(f"Episode download error: {redact(e)}", xbmc.LOGERROR)
         
         progress.close()
         xbmcgui.Dialog().notification('Complete', f'{success} episodes downloaded', xbmcgui.NOTIFICATION_INFO)
         
     except Exception as e:
-        xbmc.log(f"Download podcast error: {str(e)}", xbmc.LOGERROR)
+        xbmc.log(f"Download podcast error: {redact(e)}", xbmc.LOGERROR)
         if 'progress' in locals():
             progress.close()
-        xbmcgui.Dialog().notification('Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Failed', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def download_episode(item_id, episode_id):
@@ -2978,7 +3001,7 @@ def download_episode(item_id, episode_id):
         download_manager.download_item(item_id, item_data, library_service, episode_id=episode_id)
         
     except Exception as e:
-        xbmcgui.Dialog().notification('Failed', str(e)[:50], xbmcgui.NOTIFICATION_ERROR)
+        xbmcgui.Dialog().notification('Failed', redact(e)[:50], xbmcgui.NOTIFICATION_ERROR)
 
 
 def delete_download(item_id=None, episode_id=None, key=None):
@@ -3019,7 +3042,7 @@ def delete_all_podcast_episodes(item_id):
                 download_manager.delete_download(download_info['item_id'], download_info['episode_id'])
                 deleted_count += 1
             except Exception as e:
-                xbmc.log(f"Error deleting episode {key}: {str(e)}", xbmc.LOGERROR)
+                xbmc.log(f"Error deleting episode {key}: {redact(e)}", xbmc.LOGERROR)
         
         xbmcgui.Dialog().notification('Episodes Deleted', f'Deleted {deleted_count} episodes', xbmcgui.NOTIFICATION_INFO)
         xbmc.executebuiltin('Container.Refresh')
@@ -3063,6 +3086,37 @@ def delete_all_downloads():
                                          xbmcgui.NOTIFICATION_INFO)
         
         xbmc.executebuiltin('Container.Refresh')
+
+
+def test_connection():
+    """Settings > Test connection: checks the server and login in settings
+    and shows a report without private data."""
+    import selftest
+    name = ADDON.getLocalizedString(30035)
+    # Playing an item is asked first (Cancel is No).
+    with_playback = bool(xbmcgui.Dialog().yesno(name, ADDON.getLocalizedString(30037)))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 15), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, build_server_url(get_setting('ipaddress'), get_setting('port', '13378')),
+                                      get_setting, load_token_cache(), save_token_cache, TOKEN_CACHE_DURATION,
+                                      with_playback=with_playback)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    xbmc.log(f'[plugin.audio.audiobookshelf] test, {failed} failed:\n{report}', xbmc.LOGINFO)
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
 
 
 # === ROUTER ===
@@ -3171,8 +3225,8 @@ def router(paramstring):
             xbmc.executebuiltin('Container.Refresh')
             
         except Exception as e:
-            xbmc.log(f"[SYNC] Error syncing from server: {e}", xbmc.LOGERROR)
-            xbmcgui.Dialog().notification('Sync Failed', f'Error: {str(e)[:50]}', xbmcgui.NOTIFICATION_ERROR)
+            xbmc.log(f"[SYNC] Error syncing from server: {redact(e)}", xbmc.LOGERROR)
+            xbmcgui.Dialog().notification('Sync Failed', f'Error: {redact(e)[:50]}', xbmcgui.NOTIFICATION_ERROR)
     # Search and podcast management
     elif action == 'search':
         search_podcasts()
@@ -3198,6 +3252,8 @@ def router(paramstring):
         delete_all_podcast_episodes(params.get('item_id'))
     elif action == 'delete_all_downloads':
         delete_all_downloads()
+    elif action == 'test_connection':
+        test_connection()
     else:
         list_libraries()
 

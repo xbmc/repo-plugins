@@ -152,3 +152,15 @@ msgstr ""
 msgctxt "#30032"
 msgid "Sync when back online"
 msgstr ""
+
+msgctxt "#30035"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#30037"
+msgid "Also play a book or episode for a few seconds, muted, to check that it plays on this device? It starts from the beginning, and nothing is saved to your server: your listening progress stays as it is."
+msgstr ""

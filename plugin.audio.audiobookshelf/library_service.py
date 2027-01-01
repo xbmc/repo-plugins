@@ -8,8 +8,10 @@ TIMEOUT = (5, 30)  # connect, read
 
 
 def redact(url):
-	"""Hide the token in a URL before logging it."""
-	return re.sub(r'token=[^&]+', 'token=***', url)
+	"""Hide what opens the server or a private feed in an error or URL before
+	logging it: a login in the address, and everything after the '?'."""
+	text = re.sub(r'(\w+://)[^/\s@]*@', r'\1', str(url))
+	return re.sub(r'\?[^\s\'")]+', '?***', text)
 
 class AudioBookShelfLibraryService:
 	"""Library service for Audiobookshelf API - Kodi 21 compatible"""
@@ -206,12 +208,12 @@ class AudioBookShelfLibraryService:
 					xbmc.log(f"Using audioTrack URL: {redact(full_content_url)}", xbmc.LOGINFO)
 					return full_content_url
 			except Exception as play_err:
-				xbmc.log(f"Play session API error: {str(play_err)}", xbmc.LOGDEBUG)
+				xbmc.log(f"Play session API error: {redact(play_err)}", xbmc.LOGDEBUG)
 			
 			raise Exception("No audio files found for this item")
 			
 		except Exception as e:
-			xbmc.log(f"Error getting file URL: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error getting file URL: {redact(e)}", xbmc.LOGERROR)
 			raise
 
 	def get_media_progress(self, library_item_id, episode_id=None):
@@ -238,10 +240,9 @@ class AudioBookShelfLibraryService:
 			# Kodi's bundled requests raises its own JSONDecodeError
 			# (ValueError subclass), not stdlib json.JSONDecodeError.
 			xbmc.log("Failed to decode JSON response for media progress", xbmc.LOGERROR)
-			xbmc.log(response.text, xbmc.LOGDEBUG)
 			return None
 		except Exception as e:
-			xbmc.log(f"Error getting media progress: {str(e)}", xbmc.LOGDEBUG)
+			xbmc.log(f"Error getting media progress: {redact(e)}", xbmc.LOGDEBUG)
 			return None
 
 	def update_media_progress(self, library_item_id, current_time, duration, is_finished=False, episode_id=None,
@@ -285,10 +286,10 @@ class AudioBookShelfLibraryService:
 			# Success is usually an empty or non-JSON body.
 			return self._json_or_ok(response)
 		except requests.exceptions.HTTPError as e:
-			xbmc.log(f"[SYNC] HTTP Error: {e.response.status_code} - {e.response.text[:100]}", xbmc.LOGERROR)
+			xbmc.log(f"[SYNC] HTTP Error: {e.response.status_code}", xbmc.LOGERROR)
 			return None
 		except Exception as e:
-			xbmc.log(f"[SYNC] Error updating media progress: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"[SYNC] Error updating media progress: {redact(e)}", xbmc.LOGERROR)
 			return None
 
 	def _remember_progress(self, library_item_id, episode_id, data):
@@ -317,7 +318,7 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Started playback session: {session.get('id')}", xbmc.LOGINFO)
 			return session
 		except Exception as e:
-			xbmc.log(f"Error starting playback session: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error starting playback session: {redact(e)}", xbmc.LOGERROR)
 			return None
 
 	def sync_playback_session(self, session_id, current_time, duration, time_listened=0):
@@ -342,7 +343,7 @@ class AudioBookShelfLibraryService:
 			except ValueError:
 				return {"success": True}
 		except Exception as e:
-			xbmc.log(f"Error syncing playback session: {str(e)}", xbmc.LOGDEBUG)
+			xbmc.log(f"Error syncing playback session: {redact(e)}", xbmc.LOGDEBUG)
 			return None
 
 	def close_playback_session(self, session_id, current_time=None, duration=None, time_listened=0):
@@ -363,7 +364,7 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Closed playback session: {session_id}", xbmc.LOGINFO)
 			return True
 		except Exception as e:
-			xbmc.log(f"Error closing playback session: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error closing playback session: {redact(e)}", xbmc.LOGERROR)
 			return False
 
 	def get_chapters(self, library_item_id):
@@ -373,7 +374,7 @@ class AudioBookShelfLibraryService:
 			chapters = item.get('media', {}).get('chapters', [])
 			return chapters
 		except Exception as e:
-			xbmc.log(f"Error getting chapters: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error getting chapters: {redact(e)}", xbmc.LOGERROR)
 			return []
 
 	# === PODCAST API ENDPOINTS ===
@@ -401,7 +402,7 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Created podcast: {podcast_metadata.get('title', 'Unknown')}", xbmc.LOGINFO)
 			return result
 		except Exception as e:
-			xbmc.log(f"Error creating podcast: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error creating podcast: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def get_podcast_feed(self, rss_feed, podcast_id=None):
@@ -417,10 +418,10 @@ class AudioBookShelfLibraryService:
 			response = requests.post(url, headers=self.headers, json=payload, timeout=30)
 			response.raise_for_status()
 			result = response.json()
-			xbmc.log(f"Retrieved podcast feed: {rss_feed}", xbmc.LOGINFO)
+			xbmc.log("Retrieved podcast feed", xbmc.LOGINFO)
 			return result
 		except Exception as e:
-			xbmc.log(f"Error getting podcast feed: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error getting podcast feed: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def download_podcast_episodes(self, podcast_id, episode_ids):
@@ -435,7 +436,7 @@ class AudioBookShelfLibraryService:
 			# Success body is "OK", not JSON.
 			return self._json_or_ok(response)
 		except Exception as e:
-			xbmc.log(f"Error downloading podcast episodes: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error downloading podcast episodes: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def check_new_podcast_episodes(self, podcast_id):
@@ -448,7 +449,7 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Checked for new episodes: {result}", xbmc.LOGINFO)
 			return result
 		except Exception as e:
-			xbmc.log(f"Error checking new podcast episodes: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error checking new podcast episodes: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def get_podcast_episode(self, podcast_id, episode_id):
@@ -461,7 +462,7 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Retrieved podcast episode: {episode_id}", xbmc.LOGINFO)
 			return result
 		except Exception as e:
-			xbmc.log(f"Error getting podcast episode: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error getting podcast episode: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def download_podcast_episodes_with_data(self, podcast_id, episode_data):
@@ -477,7 +478,7 @@ class AudioBookShelfLibraryService:
 			# Success body is "OK", not JSON.
 			return self._json_or_ok(response)
 		except Exception as e:
-			xbmc.log(f"Error downloading podcast episodes with data: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error downloading podcast episodes with data: {redact(e)}", xbmc.LOGERROR)
 			raise
 	
 	def create_podcast_episode(self, podcast_id, episode_data):
@@ -489,5 +490,5 @@ class AudioBookShelfLibraryService:
 			xbmc.log(f"Direct episode creation not supported - use feed API instead", xbmc.LOGWARNING)
 			return None
 		except Exception as e:
-			xbmc.log(f"Error in create_podcast_episode: {str(e)}", xbmc.LOGERROR)
+			xbmc.log(f"Error in create_podcast_episode: {redact(e)}", xbmc.LOGERROR)
 			raise

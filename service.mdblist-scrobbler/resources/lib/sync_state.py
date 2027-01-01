@@ -1,9 +1,13 @@
 import json
 import os
 import threading
+import time
+import uuid
 
 import xbmcaddon
 import xbmcvfs
+
+from resources.lib import sync_core
 
 
 _lock = threading.Lock()
@@ -18,26 +22,72 @@ def _state_path():
     return os.path.join(profile, "sync_state.json")
 
 
+# How many times a read that fails (not for a missing file) is tried
+_READ_ATTEMPTS = 3
+_READ_RETRY_SECONDS = 0.2
+
+
+class SyncStateError(Exception):
+    """The state file couldn't be read or written. Callers catch this one."""
+
+
+class SyncStateUnreadable(SyncStateError):
+    """The state file is there but couldn't be read. Starting over from an
+    empty state instead would be written over the real one by the next
+    change, losing what was synced: an unwatch or un-rate not sent yet would
+    then come back from MDBList."""
+
+
 def _load():
-    try:
-        with open(_state_path(), "r") as f:
-            data = json.load(f)
-            return data if isinstance(data, dict) else {}
-    except Exception:
+    path = _state_path()
+    for attempt in range(1, _READ_ATTEMPTS + 1):
+        try:
+            with open(path, "r") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            # No file yet: the first sync
+            return {}
+        except ValueError:
+            # Not state at all (json's decode error is a ValueError): kept
+            # aside for a look, and the next sync starts over from MDBList
+            _move_aside(path)
+            return {}
+        except OSError as exception:
+            # E.g. briefly locked by a backup or virus scan: tried again
+            if attempt == _READ_ATTEMPTS:
+                raise SyncStateUnreadable("Couldn't read {}: {}".format(path, exception)) from exception
+            time.sleep(_READ_RETRY_SECONDS)
+            continue
+        if isinstance(data, dict):
+            return _migrate(data)
+        _move_aside(path)
         return {}
+    return {}
+
+
+def _move_aside(path):
+    try:
+        os.replace(path, "{}.corrupt-{}".format(path, time.strftime("%Y%m%d%H%M%S", time.gmtime())))
+    except OSError:
+        # Best effort: it holds nothing usable either way
+        pass
 
 
 def _write(data):
     path = _state_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
     # Write to a temp file then atomically replace -- a reader never sees a
     # partially-written file, even one that doesn't hold _lock (this module's
     # own lock only protects callers within this process; NotifyAll-based
     # "Sync now" keeps every writer in this same process -- see script.py).
     tmp_path = path + ".tmp"
-    with open(tmp_path, "w") as f:
-        json.dump(data, f)
-    os.replace(tmp_path, path)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp_path, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp_path, path)
+    except OSError as exception:
+        # E.g. disk full, or on Windows a file another program holds open
+        raise SyncStateError("Couldn't write {}: {}".format(path, exception)) from exception
 
 
 def _update(mutate):
@@ -53,34 +103,66 @@ def _update(mutate):
         _write(data)
 
 
-def get_synced_at(category: str):
+def get_titles_state(category: str):
+    """Returns what sync_core remembers of watched or ratings -- see there --
+    and which account it's for: (seen, queue, synced_at, link)."""
     with _lock:
-        return _load().get(category, {}).get("synced_at")
+        data = _load()
+    bucket = data.get(category) or {}
+    return bucket.get("seen") or {}, bucket.get("queue") or {}, bucket.get("synced_at"), data.get("link", "")
 
 
-def set_synced_at(category: str, timestamp: str):
+def save_titles_state(category: str, update, link: str):
+    """Applies a sync_core.StateUpdate, unless another account was linked since
+    the state was read."""
     def mutate(data):
-        data.setdefault(category, {})["synced_at"] = timestamp
-    _update(mutate)
-
-
-def get_full_reconcile_pending(category: str):
-    with _lock:
-        return bool(_load().get(category, {}).get("full_reconcile_pending"))
-
-
-def set_full_reconcile_pending(category: str, pending: bool):
-    def mutate(data):
+        if data.get("link", "") != link:
+            raise SyncStateError("The account was disconnected")
         bucket = data.setdefault(category, {})
-        if pending:
-            bucket["full_reconcile_pending"] = True
-        else:
-            bucket.pop("full_reconcile_pending", None)
+        update.apply(bucket.setdefault("seen", {}), bucket.setdefault("queue", {}))
+        if update.synced_at:
+            bucket["synced_at"] = update.synced_at
     _update(mutate)
+
+
+def _migrate(data):
+    """Up to 1.3.21 watched and ratings were kept as known_items: what was last
+    sent or pulled, without which library entry had it. As no entry has their
+    keys, the next sync asks MDBList about all. Removals still to be sent are
+    queued, but not very many: the older version was holding those back."""
+    for category, field in ((sync_core.WATCHED, "watched_at"), (sync_core.RATINGS, "rating")):
+        bucket = data.get(category)
+        if not isinstance(bucket, dict) or "known_items" not in bucket:
+            continue
+        known = bucket["known_items"] or {}
+        synced_at = bucket.get("synced_at")
+        retry = bucket.get("retry_items") or {}
+        removals = sum(1 for item in known.values() if item.get("removal_pending")) <= sync_core.removal_limit(len(known))
+        update = sync_core.StateUpdate()
+        for name, item in known.items():
+            title = {
+                "type": item.get("type"), "ids": item.get("ids") or item.get("show_ids") or {},
+                "season": item.get("season"), "episode": item.get("episode"), "episode_ids": item.get("episode_ids") or {},
+            }
+            key, value = sync_core.title_key(title), item.get(field)
+            if key is None:
+                continue
+            # One Kodi refused to remove still has to be
+            removed = bool((retry.get(name) or {}).get("unwatch"))
+            update.seen[key] = sync_core.seen_copy(
+                key, (value or "")[:19] if category == sync_core.WATCHED else value, removed=removed)
+            if removals and item.get("removal_pending"):
+                update.queued.append(sync_core.queued_change(title, None, (synced_at or "")[:19]))
+        bucket.clear()
+        bucket.update(seen={}, queue={})
+        if synced_at:
+            bucket["synced_at"] = synced_at
+        update.apply(bucket["seen"], bucket["queue"])
+    return data
 
 
 def get_known_items(category: str):
-    """Returns {key: identity_dict} for the last-pushed state of a category.
+    """Returns {key: identity_dict} for the last-pushed state of the collection.
     Storing the identity (not just the key) means a removal payload can still
     be built even after the item has left the Kodi library snapshot entirely
     (e.g. the file was deleted, not just marked unwatched)."""
@@ -96,8 +178,7 @@ def merge_known_items(category: str, upserts: dict, removed_keys=None):
     category's diff. That way, if a later chunk aborts the run (e.g. a rate
     limit that survives its retry budget), the chunks that already pushed
     successfully are not forgotten and re-pushed from scratch on the next
-    attempt. A single-item live push (see push_single in watched_sync.py /
-    ratings_sync.py) is just the one-item case of the same call."""
+    attempt."""
     def mutate(data):
         bucket = data.setdefault(category, {}).setdefault("known_items", {})
         for key, value in (upserts or {}).items():
@@ -130,6 +211,20 @@ def set_last_sync_summary(summary: dict):
     _update(mutate)
 
 
+def get_full_sync_at():
+    """When the last full sync that also removes from the collection finished, 0
+    if never."""
+    with _lock:
+        at = _load().get("full_sync_at")
+        return at if isinstance(at, (int, float)) else 0
+
+
+def set_full_sync_at(at):
+    def mutate(data):
+        data["full_sync_at"] = at
+    _update(mutate)
+
+
 def reset_all():
     """Wipes all persisted sync state (cursors, known_items, the
     last_activities_seen watermark, and the last-run summary) -- port of
@@ -140,13 +235,24 @@ def reset_all():
     which MDBList account is linked. Called on disconnect so a later
     reconnect (same or a different MDBList account) starts from a clean
     full resync instead of diffing/pulling against the previous account's
-    leftover baseline."""
-    def mutate(data):
+    leftover baseline.
+
+    Unlike every other change, this one starts from an empty state if the
+    file can't be read: it's a wipe anyway, and keeping the old account's
+    state would keep titles already synced from the next account."""
+    with _lock:
+        try:
+            data = _load()
+        except SyncStateUnreadable:
+            data = {}
         for category in ("watched", "ratings", "collection"):
             data.pop(category, None)
         data.pop("last_activities_seen", None)
         data.pop("last_run", None)
-    _update(mutate)
+        data.pop("full_sync_at", None)
+        # A sync still running doesn't save what it read for the old account
+        data["link"] = uuid.uuid4().hex
+        _write(data)
 
 
 def get_migration_done(name: str):

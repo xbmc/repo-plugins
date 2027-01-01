@@ -1,14 +1,15 @@
 import xbmc
 
 from resources.lib import media_info
+from resources.lib.sync_core import KEY_ORDER as PROVIDER_PRIORITY
 from resources.lib.utils import fix_unique_ids, jsonrpc_request
 
 
-MOVIE_PROPERTIES = ["title", "year", "uniqueid", "playcount", "lastplayed", "userrating", "dateadded", "file"]
+MOVIE_PROPERTIES = ["title", "year", "uniqueid", "playcount", "lastplayed", "resume", "userrating", "dateadded", "file"]
 TVSHOW_PROPERTIES = ["title", "uniqueid"]
 EPISODE_PROPERTIES = [
     "title", "season", "episode", "tvshowid", "uniqueid",
-    "playcount", "lastplayed", "userrating", "dateadded", "file",
+    "playcount", "lastplayed", "resume", "userrating", "dateadded", "file",
 ]
 # The collection push's media info (see media_info.py) comes from a separate,
 # paged streamdetails query: stream lists make every row much bigger, and a
@@ -16,16 +17,75 @@ EPISODE_PROPERTIES = [
 # that watched/ratings sync share.
 MEDIA_PAGE_SIZE = 500
 
-# Order in which a match is attempted when an item carries more than one
-# canonical id -- mirrors the preference already used by find_library_match
-# in utils.py for the watchlist browser.
-PROVIDER_PRIORITY = ("tmdb", "imdb", "tvdb", "trakt", "mdblist")
-
 # MDBList only ever sends tmdb/tvdb for an episode's own id (nested "ids"
 # under /sync/watched's full-pull "episode" object, or flat
 # episode_tmdb_id/episode_tvdb_id in /sync/journal rows) -- no imdb/trakt/
 # mdblist episode id exists in either API shape.
 EPISODE_ID_PROVIDER_PRIORITY = ("tmdb", "tvdb")
+
+
+def resume_position(details):
+    """The item's resume point in seconds, from its "resume" property: above
+    0 when its last play stopped partway (Kodi then moves lastplayed but
+    leaves playcount as it was)."""
+    resume = details.get("resume") or {}
+    try:
+        return float(resume.get("position") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def movie_record(movie):
+    """A movie as JSON-RPC gives it, as a record; None without a usable id."""
+    ids = fix_unique_ids(movie.get("uniqueid", {}), "movie")
+    if not ids:
+        return None
+    return dict({"dbtype": "movie", "dbid": movie.get("movieid"), "ids": ids}, **_record_fields(movie))
+
+
+def episode_record(episode, show_ids):
+    # The episode's own id (if any) describes this one specific episode --
+    # tried before falling back to show id + season/episode number, since it's
+    # immune to shows that renumber seasons/episodes differently across
+    # metadata scrapers (common for anime).
+    return dict({
+        "dbtype": "episode", "dbid": episode.get("episodeid"), "show_ids": show_ids,
+        "episode_ids": fix_unique_ids(episode.get("uniqueid", {}), "episode"),
+        "season": episode.get("season"), "episode": episode.get("episode"),
+    }, **_record_fields(episode))
+
+
+def _record_fields(details):
+    return {
+        "title": details.get("title"),
+        "playcount": details.get("playcount") or 0,
+        "lastplayed": details.get("lastplayed") or None,
+        "resume_position": resume_position(details),
+        "userrating": details.get("userrating") or 0,
+        "dateadded": details.get("dateadded") or None,
+        "file": details.get("file") or None,
+    }
+
+
+def read_movie(dbid):
+    details = jsonrpc_request("VideoLibrary.GetMovieDetails", {"movieid": dbid, "properties": MOVIE_PROPERTIES}).get("moviedetails")
+    return movie_record(details) if details else None
+
+
+def read_show_of(episode_dbid):
+    """The dbid of an episode's show."""
+    details = jsonrpc_request("VideoLibrary.GetEpisodeDetails", {"episodeid": episode_dbid, "properties": ["tvshowid"]})
+    return (details.get("episodedetails") or {}).get("tvshowid")
+
+
+def read_episodes(show_dbid):
+    """The records of a show's episodes, none if it has no usable id."""
+    show = jsonrpc_request("VideoLibrary.GetTVShowDetails", {"tvshowid": show_dbid, "properties": ["uniqueid"]}).get("tvshowdetails") or {}
+    show_ids = fix_unique_ids(show.get("uniqueid", {}), "show")
+    if not show_ids:
+        return []
+    episodes = jsonrpc_request("VideoLibrary.GetEpisodes", {"tvshowid": show_dbid, "properties": EPISODE_PROPERTIES}).get("episodes") or []
+    return [episode_record(episode, show_ids) for episode in episodes]
 
 
 def _movies():
@@ -91,21 +151,11 @@ def build_snapshot(include_media=False):
 
     movie_media = _media_by_dbid("VideoLibrary.GetMovies", "movies", "movieid") if include_media else {}
     for movie in _movies():
-        ids = fix_unique_ids(movie.get("uniqueid", {}), "movie")
-        if not ids:
+        record = movie_record(movie)
+        if not record:
             continue
-        record = {
-            "dbtype": "movie",
-            "dbid": movie.get("movieid"),
-            "title": movie.get("title"),
-            "ids": ids,
-            "playcount": movie.get("playcount") or 0,
-            "lastplayed": movie.get("lastplayed") or None,
-            "userrating": movie.get("userrating") or 0,
-            "dateadded": movie.get("dateadded") or None,
-            "file": movie.get("file") or None,
-            "media": movie_media.get(movie.get("movieid")) or {},
-        }
+        ids = record["ids"]
+        record["media"] = movie_media.get(movie.get("movieid")) or {}
         snapshot["movie_records"].append(record)
         for provider, value in ids.items():
             snapshot["movie"]["{}:{}".format(provider, value)] = record
@@ -117,28 +167,9 @@ def build_snapshot(include_media=False):
         show_ids = show_ids_by_dbid.get(episode.get("tvshowid"))
         if not show_ids:
             continue
-        season = episode.get("season")
-        episode_number = episode.get("episode")
-        # The episode's own id (if any) describes this one specific episode
-        # -- tried before falling back to show id + season/episode number,
-        # since it's immune to shows that renumber seasons/episodes
-        # differently across metadata scrapers (common for anime).
-        episode_ids = fix_unique_ids(episode.get("uniqueid", {}), "episode")
-        record = {
-            "dbtype": "episode",
-            "dbid": episode.get("episodeid"),
-            "title": episode.get("title"),
-            "show_ids": show_ids,
-            "episode_ids": episode_ids,
-            "season": season,
-            "episode": episode_number,
-            "playcount": episode.get("playcount") or 0,
-            "lastplayed": episode.get("lastplayed") or None,
-            "userrating": episode.get("userrating") or 0,
-            "dateadded": episode.get("dateadded") or None,
-            "file": episode.get("file") or None,
-            "media": episode_media.get(episode.get("episodeid")) or {},
-        }
+        record = episode_record(episode, show_ids)
+        season, episode_number, episode_ids = record["season"], record["episode"], record["episode_ids"]
+        record["media"] = episode_media.get(episode.get("episodeid")) or {}
         snapshot["episode_records"].append(record)
         for provider, value in show_ids.items():
             key = "{}:{}:{}:{}".format(provider, value, season, episode_number)
@@ -151,8 +182,8 @@ def build_snapshot(include_media=False):
     return snapshot
 
 
-MOVIE_RATING_PROPERTIES = ["uniqueid", "userrating"]
-EPISODE_RATING_PROPERTIES = ["season", "episode", "tvshowid", "userrating"]
+MOVIE_RATING_PROPERTIES = ["title", "uniqueid", "userrating", "dateadded", "file"]
+EPISODE_RATING_PROPERTIES = ["title", "season", "episode", "tvshowid", "uniqueid", "userrating", "dateadded", "file"]
 
 
 def build_ratings_snapshot():
@@ -160,62 +191,20 @@ def build_ratings_snapshot():
     poll (see sync_orchestrator.check_ratings_local): Kodi's native "Rate" UI
     doesn't reliably announce VideoLibrary.OnUpdate the way marking watched
     does (confirmed -- no notification arrives when rating through the video
-    info dialog), so there's no event to react to and this has to poll.
-    Skips playcount/lastplayed/dateadded/file entirely since ratings_sync
-    doesn't need them, keeping a frequent poll cheap. Same record/bucket
-    shape as build_snapshot() so it's a drop-in for ratings_sync.push()."""
-    snapshot = {"movie": {}, "episode": {}}
-
-    movies = jsonrpc_request("VideoLibrary.GetMovies", {"properties": MOVIE_RATING_PROPERTIES}).get("movies") or []
-    for movie in movies:
-        ids = fix_unique_ids(movie.get("uniqueid", {}), "movie")
-        if not ids:
-            continue
-        record = {
-            "dbtype": "movie",
-            "dbid": movie.get("movieid"),
-            "ids": ids,
-            "userrating": movie.get("userrating") or 0,
-        }
-        for provider, value in ids.items():
-            snapshot["movie"]["{}:{}".format(provider, value)] = record
+    info dialog), so there's no event to react to and this has to poll."""
+    snapshot = {"movie_records": [], "episode_records": []}
+    for movie in jsonrpc_request("VideoLibrary.GetMovies", {"properties": MOVIE_RATING_PROPERTIES}).get("movies") or []:
+        record = movie_record(movie)
+        if record:
+            snapshot["movie_records"].append(record)
 
     show_ids_by_dbid = _tvshow_ids_by_dbid()
-
     episodes = jsonrpc_request("VideoLibrary.GetEpisodes", {"properties": EPISODE_RATING_PROPERTIES}).get("episodes") or []
     for episode in episodes:
         show_ids = show_ids_by_dbid.get(episode.get("tvshowid"))
-        if not show_ids:
-            continue
-        season = episode.get("season")
-        episode_number = episode.get("episode")
-        record = {
-            "dbtype": "episode",
-            "dbid": episode.get("episodeid"),
-            "show_ids": show_ids,
-            "season": season,
-            "episode": episode_number,
-            "userrating": episode.get("userrating") or 0,
-        }
-        for provider, value in show_ids.items():
-            key = "{}:{}:{}:{}".format(provider, value, season, episode_number)
-            snapshot["episode"][key] = record
-
+        if show_ids:
+            snapshot["episode_records"].append(episode_record(episode, show_ids))
     return snapshot
-
-
-def journal_episode_ids(entry):
-    """Combines a /sync/journal episode row's flat episode_tmdb_id/
-    episode_tvdb_id fields into a dict find_episode_match can use -- that
-    API shape carries the episode's own id as separate top-level fields
-    rather than nested under "ids" (unlike the /sync/watched full-pull
-    shape's episode["ids"]), verified against a live call, not documented
-    anywhere. Returns None if the row carries neither."""
-    tmdb = entry.get("episode_tmdb_id")
-    tvdb = entry.get("episode_tvdb_id")
-    if tmdb is None and tvdb is None:
-        return None
-    return {"tmdb": tmdb, "tvdb": tvdb}
 
 
 def canonical_movie_key(ids):
@@ -271,6 +260,15 @@ def find_episode_match(snapshot, show_ids, season, episode, episode_ids=None):
         if match:
             return match
     return None
+
+
+def find_known_item(snapshot, item):
+    """The library record of an item remembered in sync state, or None if
+    it's no longer in the library."""
+    if item.get("type") == "movie":
+        return find_movie_match(snapshot, item.get("ids") or {})
+    return find_episode_match(
+        snapshot, item.get("show_ids") or {}, item.get("season"), item.get("episode"), item.get("episode_ids"))
 
 
 def iter_movies(snapshot):

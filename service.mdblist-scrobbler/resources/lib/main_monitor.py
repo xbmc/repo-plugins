@@ -12,13 +12,13 @@ from resources.lib.timer import Timer
 # load on both the Kodi library JSON-RPC calls and the MDBList API), and there's
 # a single correct answer for "how often should this poll" that doesn't benefit
 # from being exposed as a setting.
-SYNC_INTERVAL_MINUTES = 1440
+# Also does the full sync once a day, see sync_orchestrator.check_activity
 ACTIVITY_CHECK_INTERVAL_MINUTES = 10
-# Kodi's native "Rate" UI doesn't reliably announce VideoLibrary.OnUpdate the
-# way marking watched does (confirmed by log inspection), so ratings have no
+# Kodi doesn't announce ratings the way it does marking watched, so they have no
 # event to react to and need an actual poll -- kept cheap via
 # library_snapshot.build_ratings_snapshot(), which only fetches uniqueid+userrating.
-RATINGS_CHECK_INTERVAL_MINUTES = 2
+# Also syncs a scanned library that had to wait.
+LOCAL_CHECK_INTERVAL_MINUTES = 2
 
 ADDON_ID = "service.mdblist-scrobbler"
 
@@ -29,15 +29,11 @@ class MainMonitor(xbmc.Monitor):
 
         self.player_monitor = PlayerMonitor()
         self._timers = {}
-        # (name, interval_minutes, callback) -- one table instead of three
+        # (name, interval_minutes, callback) -- one table instead of
         # near-identical start/stop/on-timer method trios.
         self._timer_specs = (
-            # allow_remove=True: the deliberate 24h reconciliation backstop,
-            # trusted to actually remove things from MDBList (still subject
-            # to sync_payload's magnitude circuit-breaker).
-            ("sync", SYNC_INTERVAL_MINUTES, lambda: sync_orchestrator.run_async(allow_remove=True)),
             ("activity", ACTIVITY_CHECK_INTERVAL_MINUTES, lambda: sync_orchestrator.check_activity_async()),
-            ("ratings", RATINGS_CHECK_INTERVAL_MINUTES, lambda: sync_orchestrator.check_ratings_local_async()),
+            ("local", LOCAL_CHECK_INTERVAL_MINUTES, lambda: sync_orchestrator.check_local_async()),
         )
 
         try:
@@ -54,8 +50,8 @@ class MainMonitor(xbmc.Monitor):
         # allow_remove=False (the default): this is the riskiest possible
         # moment to trust an empty-looking Kodi library -- the video library
         # backend may not have finished loading yet, especially right after
-        # a crash-triggered restart. Additions still push immediately;
-        # removals wait for the 24h timer or manual "Sync now".
+        # a crash-triggered restart. Everything else still syncs; collection
+        # removals wait for the daily full sync or manual "Sync now".
         sync_orchestrator.run_async()
 
     def _start_timer(self, name, interval_minutes, callback):
@@ -77,8 +73,8 @@ class MainMonitor(xbmc.Monitor):
 
     def shutdown(self):
         """Called from service.py once waitForAbort() returns. Without this,
-        the sync/activity/ratings Timer threads (each a plain non-daemon
-        threading.Thread sitting in a wait() up to 24h long) are never told
+        the activity/local Timer threads (each a plain non-daemon
+        threading.Thread sitting in a wait() of minutes) are never told
         to stop, so they block clean interpreter exit and Kodi has to
         force-kill the whole service after its 5-second grace period
         (confirmed: "script didn't stop in 5 seconds - let's kill it" in
@@ -108,14 +104,14 @@ class MainMonitor(xbmc.Monitor):
         # is in a trustworthy state (e.g. a scan against a temporarily
         # unavailable network share).
         if library == "video" and self._bool_setting("sync.on_library_scan", True):
-            sync_orchestrator.run_async()
+            sync_orchestrator.library_scanned()
 
     def onCleanFinished(self, library):
         # allow_remove=False (default) -- this is precisely the incident
         # vector: a "Clean Library" run against unavailable sources can strip
         # entries Kodi still actually has, and this fires right after.
         if library == "video" and self._bool_setting("sync.on_library_scan", True):
-            sync_orchestrator.run_async()
+            sync_orchestrator.library_scanned()
 
     def onNotification(self, sender, method, data):
         if method == "VideoLibrary.OnUpdate":
@@ -130,7 +126,7 @@ class MainMonitor(xbmc.Monitor):
             # NotifyAll messages (typically "Other.<message>"), so match on
             # suffix rather than the exact prefix.
             # allow_remove=True: explicit user intent, foreground, user is
-            # watching -- same trust level as the 24h timer.
+            # watching -- same trust level as the daily full sync.
             sync_orchestrator.run_async(notify=True, allow_remove=True)
 
     def _handle_video_library_update(self, data):
@@ -145,7 +141,8 @@ class MainMonitor(xbmc.Monitor):
         if dbtype not in ("movie", "episode") or dbid in (None, -1):
             return
 
-        live_sync.handle_library_update(dbtype, dbid)
+        if not payload.get("added") and "playcount" in payload and self._bool_setting("sync.watched.enabled"):
+            live_sync.handle_playcount(dbtype, dbid, payload["playcount"] or 0)
 
     def onSettingsChanged(self):
         self.player_monitor.load_settings()

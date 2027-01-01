@@ -7,6 +7,7 @@ import xbmc
 import xbmcaddon
 
 from resources.lib import oauth
+from resources.lib.utils import request_error
 
 
 REQUEST_TIMEOUT_SECONDS = 10
@@ -24,6 +25,11 @@ MAX_RATE_LIMIT_RETRIES = 3
 # out the ~300s short-window throttle, but not the daily quota's "retry
 # after midnight UTC" (which can be many hours).
 MAX_AUTO_RETRY_DELAY_SECONDS = 310
+# After reaching the daily limit nothing is synced until it's reset, with one
+# try an hour: a new supporter needn't wait for midnight UTC
+MAX_LIMIT_PAUSE_SECONDS = 3600
+# Doesn't count toward the daily limit
+FREE_ENDPOINT = "/sync/last_activities"
 # Fallback wait for a 429 that, unexpectedly, carries no Retry-After header.
 DEFAULT_RETRY_AFTER_SECONDS = 5
 
@@ -100,6 +106,11 @@ def base_url():
     return DEFAULT_BASE_URL
 
 
+def is_connected():
+    """Whether there's an account to sync with."""
+    return oauth.is_connected() or bool(get_string_setting("apikey"))
+
+
 def auth_params():
     access_token = oauth.ensure_valid_token()
     apikey = "" if access_token else get_string_setting("apikey")
@@ -112,10 +123,41 @@ def auth_params():
     raise MDBListApiError("Not authenticated. Open addon settings to connect.")
 
 
+# Set by the daily limit: whose it is, until when, and what MDBList said
+_limit = None
+
+
+def _limit_left(auth):
+    """How many seconds until the account's next try, and what MDBList said."""
+    limit = _limit
+    if limit is None or limit[0] != auth:
+        return 0, None
+    return max(limit[1] - time.monotonic(), 0), limit[2]
+
+
+def is_limited():
+    """Whether the daily limit was reached, so that syncing now would fail."""
+    try:
+        return _limit_left(auth_params())[0] > 0
+    except MDBListApiError:
+        return False
+
+
+def forget_limit():
+    """For when the user asks for a sync: it's tried whatever was said before."""
+    global _limit
+    _limit = None
+
+
 def request(method: str, endpoint: str, params=None, json_data=None, expected_statuses=()):
     """expected_statuses: error codes the caller handles itself, logged at
     debug rather than as errors (still raised)."""
+    global _limit
     auth = auth_params()
+    counts = endpoint.startswith("/sync/") and endpoint != FREE_ENDPOINT
+    left, message = _limit_left(auth) if counts else (0, None)
+    if left:
+        raise MDBListApiError(message, status_code=429, retry_after=left)
     url = "{}{}".format(base_url(), endpoint)
 
     query = auth["query"]
@@ -145,7 +187,7 @@ def request(method: str, endpoint: str, params=None, json_data=None, expected_st
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         except requests.exceptions.RequestException as exception:
-            raise MDBListApiError(str(exception))
+            raise MDBListApiError("{} {} failed: {}".format(method.upper(), endpoint, request_error(exception)))
 
         if response.status_code == 429:
             retry_after = parse_retry_after(response)
@@ -161,11 +203,10 @@ def request(method: str, endpoint: str, params=None, json_data=None, expected_st
                 "MDBList Scrobbler: API error 429 on {} response={}".format(endpoint, response.text[:200]),
                 level=xbmc.LOGERROR,
             )
-            raise MDBListApiError(
-                "API Error 429: {}".format(response.text[:80]),
-                status_code=429,
-                retry_after=retry_after,
-            )
+            message = "API Error 429: {}".format(response.text[:80])
+            if counts and retry_after > MAX_AUTO_RETRY_DELAY_SECONDS:
+                _limit = (auth, time.monotonic() + min(retry_after, MAX_LIMIT_PAUSE_SECONDS), message)
+            raise MDBListApiError(message, status_code=429, retry_after=retry_after)
 
         if response.status_code >= 400:
             xbmc.log(
@@ -263,6 +304,14 @@ def fetch_sync_items(endpoint: str, mediatype=None, since=None, extended="ids_on
     return merged
 
 
+def fetch_sync_state(kind: str, provider: str, ids: list):
+    """What MDBList has for up to 100 movies or episodes, by their ids from one
+    provider (an episode's its own). Returns those it knows, also if not
+    watched or rated."""
+    data = request("POST", "/sync/state/{}/{}".format(kind, provider), json_data={"ids": ids})
+    return (data.get("items") if isinstance(data, dict) else None) or []
+
+
 def push_sync_items(endpoint: str, payload: dict):
     return request("POST", endpoint, json_data=payload)
 
@@ -312,7 +361,7 @@ def fetch_last_activities():
     # server_time is always present in a real response -- every caller uses
     # it as the next sync watermark, so a response that parsed but doesn't
     # have it (wrong shape, unexpected body) needs to abort the pull rather
-    # than let watched_sync/ratings_sync silently fall back to the device's
+    # than let title_sync silently fall back to the device's
     # own clock.
     if not isinstance(data, dict) or "server_time" not in data:
         raise MDBListApiError("Malformed response from /sync/last_activities")

@@ -6,8 +6,15 @@ import time
 import xbmc
 
 
+def request_error(exception):
+    """What to log or show for a failed HTTP request: the error's type only
+    (e.g. ConnectTimeout). requests puts the full URL in its message, and
+    that holds an API key or the login code, in logs users post publicly."""
+    return type(exception).__name__
+
+
 SUPPORTED_IDS = {
-    "movie": {"imdb", "tmdb", "trakt", "kitsu", "mdblist"},
+    "movie": {"imdb", "tmdb", "trakt", "tvdb", "kitsu", "mdblist"},
     "show": {"imdb", "tmdb", "trakt", "tvdb", "mdblist"},
     "episode": {"imdb", "tmdb", "trakt", "tvdb", "mdblist"},
 }
@@ -52,7 +59,9 @@ def jsonrpc_request(method: str, params=None):
 
     xbmc.log("Sending JSON-RPC request: {}".format(request_json), level=xbmc.LOGDEBUG)
     response_json = xbmc.executeJSONRPC(request_json)
-    xbmc.log("Response from JSON-RPC request: {}".format(response_json), level=xbmc.LOGDEBUG)
+    # Not the reply itself: it holds file paths, and the path of a network share
+    # can hold its user name and password, in logs users post publicly
+    xbmc.log("Response from JSON-RPC request: {} ({} characters)".format(method, len(response_json)), level=xbmc.LOGDEBUG)
 
     response = json.loads(response_json)
     if "error" in response:

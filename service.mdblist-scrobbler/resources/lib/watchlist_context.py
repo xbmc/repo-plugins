@@ -120,6 +120,11 @@ def run():
             notify("No supported IDs found for this item", error=True)
             return
 
+        if mediatype == "movie" and set(ids) - {"tvdb", "kitsu"}:
+            # The watchlist looks for a title with all of these ids, and MDBList
+            # doesn't have a TVDB id for every movie
+            ids.pop("tvdb", None)
+
         modify_watchlist(action, mediatype, ids)
     except MDBListApiError as exception:
         notify(str(exception)[:80], error=True)

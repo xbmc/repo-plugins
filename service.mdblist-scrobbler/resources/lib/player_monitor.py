@@ -1,3 +1,4 @@
+import threading
 import time
 import urllib.parse
 
@@ -6,10 +7,10 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from resources.lib import oauth, ratings_sync, sync_orchestrator
-from resources.lib.mdblist_api import MDBListApiError, parse_retry_after
+from resources.lib import oauth, sync_core, sync_orchestrator, title_sync
+from resources.lib.mdblist_api import MDBListApiError, is_connected, parse_retry_after
 from resources.lib.timer import Timer
-from resources.lib.utils import jsonrpc_request, fix_unique_ids
+from resources.lib.utils import jsonrpc_request, fix_unique_ids, request_error
 
 
 REQUEST_TIMEOUT_SECONDS = 5
@@ -23,7 +24,30 @@ INTERVAL_RATE_LIMIT_PAUSE_SECONDS = 600
 # matter when Kodi dies without sending a stop
 DEFAULT_INTERVAL_MINUTES = 15
 MIN_INTERVAL_MINUTES = 5
+# How often the cached playback position is refreshed while playing -- local
+# only, no request. Kodi can't report the position once playback has stopped
+# or ended, so a stop, an end and the rating prompt all go by this cache; at
+# the interval scrobble's 15 minutes it could be that far behind
+POSITION_REFRESH_SECONDS = 5
+# An end within this many refreshes of the last position read counts as
+# played to the end (timer ticks can run late on a busy device)...
+END_MARGIN_REFRESHES = 6
+# ...or within this share of the runtime, whichever is larger: Kodi can
+# overstate the runtime of a recording or stream without an index
+END_MARGIN_FRACTION = 0.05
+# Skipping through a video is one seek, sent once there's no other for this long
+SEEK_QUIET_SECONDS = 3
 DEFAULT_BASE_URL = "https://api.mdblist.com"
+# Scrobble v2: a start or pause never marks watched; a stop at or past the
+# watched mark records the play at the stop time
+START_ENDPOINT = "/v2/scrobble/start"
+PAUSE_ENDPOINT = "/v2/scrobble/pause"
+STOP_ENDPOINT = "/v2/scrobble/stop"
+# The player name MDBList shows for this add-on's sessions ("Scrobbling from
+# ..."), sent on every call: a start then pauses only what this add-on left
+# playing. Names the add-on too, not just Kodi, so its sessions are told apart
+# from any other Kodi add-on reporting to MDBList
+APP_NAME = "Kodi (MDBList add-on)"
 
 
 class PlayerMonitor(xbmc.Player):
@@ -32,15 +56,24 @@ class PlayerMonitor(xbmc.Player):
 
         self.settings = None
         self.interval_timer = None
+        self.position_timer = None
+        self.seek_timer = None
         self.interval_paused_until = 0.0
         self.interval_skip_title = False
 
+        self.playing_file = None
         self.total_time = None
         self.current_time = None
+        # Bumped when an item opens or the state is reset: a position read
+        # begun before (e.g. a timer tick still running after its timer was
+        # stopped) is then dropped, not written over the new item's state
+        self.playback_generation = 0
+        self.position_lock = threading.Lock()
 
         self.video_info = {}
         self.rating_prompt_shown = False
         self.rating_save_error = None
+        self.rating_sent_later = False
 
         self.load_settings()
 
@@ -89,7 +122,7 @@ class PlayerMonitor(xbmc.Player):
             )
             return default
 
-    def build_payload(self, event: str, use_cached_time: bool = False):
+    def build_payload(self, event: str):
         if not self.video_info:
             return None
 
@@ -108,12 +141,11 @@ class PlayerMonitor(xbmc.Player):
             xbmc.log("MDBList Scrobbler: Scrobbling disabled for media type '{}'".format(media_type), level=xbmc.LOGDEBUG)
             return None
 
-        if use_cached_time:
-            total_time = self.total_time
-            current_time = self.current_time
-        else:
-            total_time = self.getTotalTime() if self.isPlaying() else self.total_time
-            current_time = self.getTime() if self.isPlaying() else self.current_time
+        # The cached position, which every event refreshes before sending
+        # (update_time): it is checked to be this item's. Kodi's own may be
+        # the next playlist item's already, when it opens as this one ends.
+        total_time = self.total_time
+        current_time = self.current_time
 
         if total_time is not None:
             if total_time < 0:
@@ -143,7 +175,7 @@ class PlayerMonitor(xbmc.Player):
             # The episode's own ids (TVDB/TMDb episode id) let MDBList resolve the
             # exact episode even when the library numbers it differently from TMDb
             # (TVDB-ordered anime). Not when they had to stand in for the show ids.
-            episode_ids = fix_unique_ids(self.video_info.get("uniqueid", {}), media_type) if show_ids else {}
+            episode_ids = self.mdblist_episode_ids()
             if not show_ids:
                 show_ids = fix_unique_ids(self.video_info.get("uniqueid", {}), media_type)
             if not show_ids:
@@ -162,11 +194,14 @@ class PlayerMonitor(xbmc.Player):
                     }
                 },
                 "progress": progress_percent,
+                "app_name": APP_NAME,
                 "app_version": xbmcaddon.Addon().getAddonInfo("version")
             }
 
         if media_type == "movie":
             movie_ids = fix_unique_ids(self.video_info.get("uniqueid", {}), media_type)
+            # Unlike the sync, MDBList's scrobbling doesn't know movies by TVDB id
+            movie_ids.pop("tvdb", None)
             if not movie_ids:
                 xbmc.log("MDBList Scrobbler: Skipping movie scrobble, no supported movie IDs found", level=xbmc.LOGWARNING)
                 return None
@@ -176,12 +211,13 @@ class PlayerMonitor(xbmc.Player):
                     "ids": movie_ids
                 },
                 "progress": progress_percent,
+                "app_name": APP_NAME,
                 "app_version": xbmcaddon.Addon().getAddonInfo("version")
             }
 
         return None
 
-    def send_request(self, event: str, use_cached_time: bool = False):
+    def send_request(self, event: str):
         if not self.get_bool_setting("event.{}".format(event), True):
             xbmc.log("MDBList Scrobbler: Event '{}' disabled in settings, skipping".format(event), level=xbmc.LOGDEBUG)
             return
@@ -191,7 +227,7 @@ class PlayerMonitor(xbmc.Player):
             return
 
         video_info = self.video_info
-        json_data = self.build_payload(event, use_cached_time=use_cached_time)
+        json_data = self.build_payload(event)
         if not json_data:
             return
 
@@ -218,6 +254,12 @@ class PlayerMonitor(xbmc.Player):
         if response is None:
             return
 
+        if response.status_code == 409:
+            # Already recorded within 24 hours (e.g. a rewatch, or a second stop
+            # of the same play): nothing was saved, and nothing is wrong
+            xbmc.log("MDBList Scrobbler: '{}' to {} already recorded recently (409)".format(event, endpoint), level=xbmc.LOGDEBUG)
+            return
+
         if response.status_code >= 400:
             if response.status_code == 429:
                 # Daily quota or short-window throttle: every further tick
@@ -226,7 +268,7 @@ class PlayerMonitor(xbmc.Player):
                 self.interval_paused_until = time.monotonic() + (
                     retry_after if retry_after is not None else INTERVAL_RATE_LIMIT_PAUSE_SECONDS
                 )
-            elif response.status_code == 404 and endpoint == "/scrobble/start" and self.video_info is video_info:
+            elif response.status_code == 404 and endpoint == START_ENDPOINT and self.video_info is video_info:
                 # MDBList doesn't know this title; re-sending it every tick
                 # won't change that before the playback ends (unless a newer
                 # playback started while this request was in flight)
@@ -251,7 +293,7 @@ class PlayerMonitor(xbmc.Player):
                 if attempt < REQUEST_RETRY_ATTEMPTS:
                     xbmc.log(
                         "MDBList Scrobbler: Request failed on attempt {}/{} for '{}' - {}".format(
-                            attempt, REQUEST_RETRY_ATTEMPTS, event, str(exception)
+                            attempt, REQUEST_RETRY_ATTEMPTS, event, request_error(exception)
                         ),
                         level=xbmc.LOGWARNING,
                     )
@@ -260,14 +302,14 @@ class PlayerMonitor(xbmc.Player):
 
                 xbmc.log(
                     "MDBList Scrobbler: Request failed after {} attempts for '{}' - {}".format(
-                        REQUEST_RETRY_ATTEMPTS, event, str(exception)
+                        REQUEST_RETRY_ATTEMPTS, event, request_error(exception)
                     ),
                     level=xbmc.LOGWARNING,
                 )
                 return None
             except Exception as exception:
                 xbmc.log(
-                    "MDBList Scrobbler: Unexpected failure for '{}' - {}".format(event, str(exception)),
+                    "MDBList Scrobbler: Unexpected failure for '{}' - {}".format(event, request_error(exception)),
                     level=xbmc.LOGERROR,
                 )
                 return None
@@ -291,11 +333,11 @@ class PlayerMonitor(xbmc.Player):
 
     def event_to_endpoint(self, event: str):
         if event in ["start", "resume", "seek", "interval"]:
-            return "/scrobble/start"
+            return START_ENDPOINT
         if event == "pause":
-            return "/scrobble/pause"
+            return PAUSE_ENDPOINT
         if event in ["stop", "end"]:
-            return "/scrobble/stop"
+            return STOP_ENDPOINT
         return None
 
     def infer_media_type(self, item: dict):
@@ -454,25 +496,108 @@ class PlayerMonitor(xbmc.Player):
         self.interval_timer = timer
         timer.start()
 
+        # Started and stopped with the interval timer, so pause, resume, a new
+        # title and shutdown all handle it too
+        position_timer = Timer(POSITION_REFRESH_SECONDS, lambda: self.update_time(from_timer=True))
+        self.position_timer = position_timer
+        position_timer.start()
+
     def stop_interval_timer(self):
+        # What comes instead of a seek still held has the position too
+        if self.seek_timer:
+            self.seek_timer.stop()
+            self.seek_timer = None
+
+        if self.position_timer:
+            self.position_timer.stop()
+            self.position_timer = None
+
         if not self.interval_timer:
             return
 
         self.interval_timer.stop()
         self.interval_timer = None
 
-    def update_time(self):
-        if self.isPlaying():
-            self.total_time = self.getTotalTime()
-            self.current_time = self.getTime()
+    def update_time(self, from_timer=False, seek_to=None):
+        """Caches the position. from_timer: a periodic read, not one for a
+        player event, which may come before onPlayBackStarted when Kodi
+        restarts the same file (repeat-one, or listed twice in a playlist):
+        a jump from the end back to the start is then the next play, and
+        isn't taken for this one's position. A real seek back is read by
+        onPlayBackSeek.
+
+        seek_to: where a seek goes, in seconds. Kodi says so before its own
+        position has moved."""
+        with self.position_lock:
+            generation = self.playback_generation
+        # Playback can end between the check and the reads (Kodi then raises):
+        # keep the last position read rather than fail
+        try:
+            if not self.isPlaying():
+                return
+            playing_file = self.getPlayingFile()
+            total_time = self.getTotalTime()
+            current_time = self.getTime() if seek_to is None else seek_to
+        except RuntimeError:
+            return
+        with self.position_lock:
+            if generation != self.playback_generation or self.is_another_item(playing_file):
+                return
+            if from_timer and self.is_restart(total_time, current_time):
+                return
+            self.playing_file = playing_file
+            self.total_time, self.current_time = total_time, current_time
+
+    def new_playback_generation(self):
+        """Drops any position read already under way: Timer.stop() doesn't
+        wait for a tick in progress, which would otherwise finish after the
+        reset and pin playing_file to the previous item."""
+        with self.position_lock:
+            self.playback_generation += 1
+
+    def is_another_item(self, playing_file):
+        """Whether a position read is from a different item than the one
+        tracked: Kodi already moved to the next in a playlist, before
+        onAVStarted finalizes this one with its cached position. Told by the
+        file, not the runtime or position: a seek back in a recording whose
+        runtime still grows is the same item."""
+        return bool(self.playing_file) and playing_file != self.playing_file
+
+    def is_restart(self, total_time, current_time):
+        """Whether a read jumps from within the end margin of the cached
+        position back out of it, as a restart of the same file does."""
+        if not self.total_time or self.current_time is None:
+            return False
+        was_at_end = self.total_time - self.current_time <= self.end_margin(self.total_time)
+        return was_at_end and total_time - current_time > self.end_margin(total_time)
+
+    @staticmethod
+    def end_margin(total_time):
+        """How close to the end a position counts as played to the end."""
+        return max(END_MARGIN_REFRESHES * POSITION_REFRESH_SECONDS, total_time * END_MARGIN_FRACTION)
+
+    def mark_played_to_end(self):
+        """Playback reached the end: the position is the whole runtime. Kodi
+        can't be asked any more, and the cached one may be from up to
+        POSITION_REFRESH_SECONDS before the end. Only when it was that close,
+        though: a stream that drops or a file cut short also ends playback,
+        far from the end, and that isn't a watch."""
+        if not self.total_time or self.current_time is None:
+            return
+        if self.total_time - self.current_time <= self.end_margin(self.total_time):
+            self.current_time = self.total_time
 
     def reset_playback_state(self):
-        self.total_time = None
-        self.current_time = None
+        with self.position_lock:
+            self.playback_generation += 1
+            self.playing_file = None
+            self.total_time = None
+            self.current_time = None
         self.video_info = {}
         self.interval_skip_title = False
         self.rating_prompt_shown = False
         self.rating_save_error = None
+        self.rating_sent_later = False
 
     def get_progress_percent(self):
         if not self.total_time or self.current_time is None:
@@ -504,7 +629,7 @@ class PlayerMonitor(xbmc.Player):
             ),
             level=xbmc.LOGDEBUG,
         )
-        self.send_request("stop", use_cached_time=True)
+        self.send_request("stop")
         self.prompt_for_rating("stop")
         self.video_info = {}
 
@@ -579,6 +704,11 @@ class PlayerMonitor(xbmc.Player):
             )
         return {}
 
+    def mdblist_episode_ids(self):
+        """The episode's own ids, when they aren't standing in for the show's."""
+        show_ids = fix_unique_ids(self.video_info.get("tvshow", {}).get("uniqueid", {}), "episode")
+        return fix_unique_ids(self.video_info.get("uniqueid", {}), "episode") if show_ids else {}
+
     def save_kodi_rating(self, rating: int):
         if not self.get_bool_setting("rating.save.kodi", True):
             return False
@@ -613,47 +743,27 @@ class PlayerMonitor(xbmc.Player):
             return False
 
         media_type = self.video_info.get("type")
-
-        if media_type == "movie":
-            movie_ids = self.mdblist_rating_ids()
-            if not movie_ids:
-                xbmc.log("MDBList Scrobbler: Cannot rate movie on MDBList, no supported IDs", level=xbmc.LOGWARNING)
-                self.rating_save_error = "no supported IDs for MDBList"
-                return False
-            record = {"dbtype": "movie", "ids": movie_ids, "userrating": rating}
-        elif media_type == "episode":
-            show_ids = self.mdblist_rating_ids()
-            if not show_ids:
-                xbmc.log("MDBList Scrobbler: Cannot rate episode on MDBList, no supported show IDs", level=xbmc.LOGWARNING)
-                self.rating_save_error = "no supported show IDs for MDBList"
-                return False
-            record = {
-                "dbtype": "episode", "show_ids": show_ids,
-                "season": self.video_info.get("season"), "episode": self.video_info.get("episode"),
-                "userrating": rating,
-            }
-        else:
+        if media_type not in ("movie", "episode"):
+            return False
+        title = {
+            "type": media_type, "ids": self.mdblist_rating_ids(), "season": self.video_info.get("season"), "episode": self.video_info.get("episode"),
+            "episode_ids": self.mdblist_episode_ids() if media_type == "episode" else {},
+        }
+        if not sync_core.title_key(title):
+            xbmc.log("MDBList Scrobbler: Cannot rate on MDBList, no supported IDs", level=xbmc.LOGWARNING)
+            self.rating_save_error = "no supported IDs for MDBList"
             return False
 
-        with sync_orchestrator.try_lock() as acquired:
-            if not acquired:
-                # A sync is in progress -- skip rather than race it. For a
-                # library item, the periodic push() backfill diff will pick
-                # this up later; for a non-library item (e.g. streamed via a
-                # plugin like POV) there is no backfill path at all, so this
-                # rating would otherwise be silently lost -- surface it so
-                # the user knows to rate again.
-                self.rating_save_error = "sync in progress, try again"
-                return False
-            try:
-                result = ratings_sync.push_single(record)
-                if result is False:
-                    self.rating_save_error = "no supported IDs for MDBList"
-                return result is not False
-            except MDBListApiError as exception:
-                xbmc.log("MDBList Scrobbler: MDBList rating request failed - {}".format(str(exception)), level=xbmc.LOGERROR)
-                self.rating_save_error = "MDBList request failed"
-                return False
+        # With ratings synced, one that can't be sent now is by the next sync
+        keep = self.get_bool_setting("sync.ratings.enabled", False) and is_connected()
+        try:
+            with sync_orchestrator.try_lock() as acquired:
+                self.rating_sent_later = not title_sync.rate(title, rating, keep, send=acquired)
+            return True
+        except MDBListApiError as exception:
+            xbmc.log("MDBList Scrobbler: MDBList rating request failed - {}".format(str(exception)), level=xbmc.LOGERROR)
+            self.rating_save_error = "MDBList request failed"
+            return False
 
     def prompt_for_rating(self, playback_event: str):
         if not self.should_prompt_for_rating(playback_event):
@@ -679,11 +789,12 @@ class PlayerMonitor(xbmc.Player):
 
         rating = selection
         self.rating_save_error = None
+        self.rating_sent_later = False
         saved = []
         if self.save_kodi_rating(rating):
             saved.append("Kodi")
         if self.save_mdblist_rating(rating):
-            saved.append("MDBList")
+            saved.append("MDBList" + (" (with the next sync)" if self.rating_sent_later else ""))
 
         xbmc.log(
             "MDBList Scrobbler: Rating prompt result rating={} saved={} error={}".format(
@@ -702,6 +813,13 @@ class PlayerMonitor(xbmc.Player):
             self.show_message("Saved {}/10 to {}".format(rating, " & ".join(saved)))
         elif self.rating_save_error:
             self.show_message("Could not save rating ({})".format(self.rating_save_error), error=True)
+
+    def onPlayBackStarted(self):
+        # A new item is opening (e.g. the next in a playlist): stop reading
+        # the position, so the previous item keeps its own until onAVStarted
+        # finalizes it
+        self.stop_interval_timer()
+        self.new_playback_generation()
 
     def onAVStarted(self):
         xbmc.log("MDBList Scrobbler: onAVStarted", level=xbmc.LOGDEBUG)
@@ -727,6 +845,7 @@ class PlayerMonitor(xbmc.Player):
         if not self.video_info:
             return
 
+        self.update_time()
         self.send_request("resume")
         self.start_interval_timer()
 
@@ -748,22 +867,40 @@ class PlayerMonitor(xbmc.Player):
             return
 
         self.update_time()
+        self.mark_played_to_end()
         self.send_request("end")
         self.prompt_for_rating("end")
         self.video_info = {}
 
     def onPlayBackSeek(self, time: int, seekOffset: int):
-        if not self.video_info:
-            return
-
-        self.update_time()
-        self.send_request("seek")
+        self.hold_seek(time / 1000)
 
     def onPlayBackSeekChapter(self, chapter: int):
+        self.hold_seek()
+
+    def hold_seek(self, seek_to=None):
         if not self.video_info:
             return
 
-        self.update_time()
+        self.update_time(seek_to=seek_to)
+        if self.seek_timer:
+            self.seek_timer.stop()
+            self.seek_timer = None
+        if not self.interval_timer:
+            # Paused: resuming sends the position
+            return
+
+        timer = Timer(SEEK_QUIET_SECONDS, lambda: self.onSeekDone(timer))
+        self.seek_timer = timer
+        timer.start()
+
+    def onSeekDone(self, timer):
+        timer.stop()
+        if timer is not self.seek_timer or not self.video_info:
+            return
+
+        self.seek_timer = None
+        self.update_time(from_timer=True)
         self.send_request("seek")
 
     def onInterval(self, timer=None):
@@ -775,5 +912,5 @@ class PlayerMonitor(xbmc.Player):
         if not self.video_info:
             return
 
-        self.update_time()
+        self.update_time(from_timer=True)
         self.send_request("interval")

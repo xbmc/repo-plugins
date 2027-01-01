@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="service.mdblist-scrobbler" name="MDBList" version="1.3.17" provider-name="MDBList">
+<addon id="service.mdblist-scrobbler" name="MDBList" version="1.3.23" provider-name="MDBList">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
         <import addon="script.module.requests" version="2.22.0"/>
+        <import addon="script.module.pyqrcode" version="1.2.1"/>
     </requires>
     <extension point="xbmc.service" library="service.py"/>
     <extension point="xbmc.python.script" library="script.py"/>
@@ -22,8 +23,22 @@
         <license>MIT</license>
         <summary lang="en_GB">MDBList Scrobbler &amp; Sync</summary>
         <description lang="en_GB">Track watched TV shows and movies with MDBList scrobble endpoints, and two-way sync watched status, ratings, and library/collection with MDBList</description>
+        <news>v1.3.23
+- Fixed the debug log including file paths from your library, which could contain the user name and password of a network share. If you posted a debug log publicly and your share's path has a password in it, change that password.
+- Fixed the sync stopping with an error at a file whose name isn't valid UTF-8.
+- Closing Kodi no longer waits for a watched change that's still being retried.
+
+v1.3.22
+- New option in Settings &gt; Sync, off by default: resume points from MDBList, to continue in Kodi what you paused on another device.
+- Watched and ratings sync is rewritten and simpler. A change that can't be sent is kept, also when Kodi is closed, and sent once MDBList can be reached.
+- Clearing a rating in Kodi no longer removes it from MDBList, as Kodi also loses ratings when a title's information is refreshed. To remove one, clear it on MDBList.
+- Several copies of a title in your library now share the same watched status and rating.
+- A title finished on another device no longer keeps its resume point.
+- Skipping through a video is sent as one seek.
+- The daily full sync also happens on devices that are switched off every night.
+- Fixed a power loss while the login is saved disconnecting the account. The Status setting now shows when the login has expired.</news>
         <website>https://mdblist.com</website>
-        <source>https://github.com/linaspurinis/kodi-mdblist-scrobbler</source>
+        <source>https://github.com/MDBList/kodi-mdblist-scrobbler</source>
         <assets>
             <icon>icon.png</icon>
             <fanart>mdblist-kodi.png</fanart>

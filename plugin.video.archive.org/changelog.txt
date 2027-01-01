@@ -1,4 +1,8 @@
 plugin.video.archive.org:
 ---------------------------
+v1.0.1 (20270101)
+- Fix multi-track live-music (etree) playback via the archive.org metadata API
+- Add "Play All" for audio concerts
+
 v1.0.0 (20240608)
-First Release
+= First Release

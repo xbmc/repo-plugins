@@ -16,15 +16,11 @@
 import gzip
 import json
 import re
-import ssl
 import urllib.request
 import urllib.parse
 import urllib.error
 import xbmc
-import xbmcvfs
 from io import BytesIO
-
-CERT_FILE = xbmcvfs.translatePath('special://xbmc/system/certs/cacert.pem')
 
 
 def request(url, headers=None, params=None, timeout='20'):
@@ -32,17 +28,10 @@ def request(url, headers=None, params=None, timeout='20'):
     if headers:
         _headers.update(headers)
 
-    handlers = []
-    ssl_context = ssl.create_default_context(cafile=CERT_FILE)
-    ssl_context.set_alpn_protocols(['http/1.1'])
-    handlers += [urllib.request.HTTPSHandler(context=ssl_context)]
-    opener = urllib.request.build_opener(*handlers)
-    opener = urllib.request.install_opener(opener)
-
     if 'User-Agent' in _headers:
         pass
     else:
-        _headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36'
+        _headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36'
 
     if params is not None:
         if isinstance(params, dict):

@@ -14,6 +14,7 @@ import xbmcplugin
 from lib import iptv
 from lib import kodiutils as ku
 from lib import live
+from lib import selftest
 from lib.api import ApiError, BadLogin, IHeart, image, logo, stream_url
 
 # Run as a script (RunScript(plugin.audio.iheart)): Lyrics View hands this
@@ -192,7 +193,15 @@ def near(api, offset=0):
     if not market:
         nearby = api.markets(nearby=True)
         if not nearby:
-            raise ApiError("no nearby city")
+            # iHeart could not place this internet address (outside the US,
+            # some VPNs and providers): offer choosing the city instead of
+            # an error and an empty list.
+            li = xbmcgui.ListItem(ku.localize(32009), offscreen=True)
+            li.setArt({"icon": "DefaultCountry.png", "thumb": "DefaultCountry.png", "fanart": FANART})
+            li.getMusicInfoTag().setComment(ku.localize(32149))
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(action="choose_city"), li, False)
+            end("files")
+            return
         market, name = nearby[0]["marketId"], city_label(nearby[0])
         if not offset:
             # Found by internet address, which can be far off (an ISP's or a
@@ -333,6 +342,15 @@ def play(api, sid):
     tag.setArtist(st.get("description") or "")
     li.setMimeType("application/vnd.apple.mpegurl" if ".m3u8" in url else "audio/aac")
     li.setContentLookup(False)
+    if ku.selftest_playing():
+        # Settings > Test connection plays this station for a few seconds
+        # (lib/selftest.py): no listen registered with iHeart (its history
+        # and My Stations' order), and nothing handed to the now-playing
+        # service (iheart.station: it rewrites the player's song and looks
+        # songs up) or to Lyrics View (lyricsview.handler).
+        log("play %s: the test's play, nothing registered" % sid)
+        xbmcplugin.setResolvedUrl(HANDLE, True, li)
+        return
     # The now-playing service reads these (song titles for this station).
     home = xbmcgui.Window(10000)
     home.setProperty("iheart.station", str(sid))
@@ -446,11 +464,48 @@ def set_city(market, name):
     xbmc.executebuiltin("Container.Refresh")   # "Live radio near you" shows the new city
 
 
+# -- test of the connection -------------------------------------------------
+
+def test_connection():
+    """Settings > Test connection: checks what the add-on needs and shows a
+    report without private data."""
+    name = ku.localize(32027)
+    # Playing a station is asked first (Cancel is No).
+    with_playback = bool(xbmcgui.Dialog().yesno(name, ku.localize(32150)))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 8), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, with_playback=with_playback)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    ku.log("test, %d failed:\n%s" % (failed, report))
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
+
+
 # -- router -------------------------------------------------------------------
 
 def router(paramstring):
     params = dict(urllib.parse.parse_qsl(paramstring.lstrip("?")))
     action = params.get("action")
+    if action == "test_connection":
+        # A dialog, not a folder; it reads the saved session but never saves it.
+        try:
+            test_connection()
+        except Exception as exc:  # noqa: BLE001
+            ku.log_error("test_connection failed: %r" % (exc,))
+        return
     api = get_api()
     # IPTV Manager calls /iptv/channels and /iptv/epg with ?port=N and wants
     # the answer on that socket, not a directory listing.
@@ -519,11 +574,12 @@ def router(paramstring):
         ku.log_error("%s failed: %r" % (action, exc))
         ku.notify(ku.localize(32119), icon=xbmcgui.NOTIFICATION_ERROR)
         fail(action)
-    save(api)
+    if not (action == "play" and ku.selftest_playing()):   # the test saves nothing
+        save(api)
 
 
 NOT_FOLDERS = ("play", "episode", "search_prompt", "follow", "unfollow", "follow_podcast", "unfollow_podcast",
-               "sign_in", "logout", "choose_city", "set_city")
+               "sign_in", "logout", "choose_city", "set_city", "test_connection")
 
 
 def fail(action):
@@ -558,6 +614,8 @@ def show_lyrics(args):
     """The station's song on air in Lyrics View, switching with each song."""
     auto = "auto" in args
     home = xbmcgui.Window(10000)
+    if ku.selftest_playing():   # Test connection's short play: no lyrics
+        return None
     try:
         import lyricsview
     except ImportError:

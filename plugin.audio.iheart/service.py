@@ -134,6 +134,11 @@ def run():
             shown.clear()
         if not sid or not player.isPlayingAudio():
             continue
+        if ku.selftest_playing():
+            # Test connection's short play (lib/selftest.py): the play route
+            # sets no station for it; this also leaves a station's song info
+            # alone while the test plays.
+            continue
         tags = ku.get_setting_bool("now_playing", True)
         song = live.parse_icy(xbmc.getInfoLabel("MusicPlayer.Title"), xbmc.getInfoLabel("MusicPlayer.Artist"))
         if song:

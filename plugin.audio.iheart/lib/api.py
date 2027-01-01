@@ -9,6 +9,7 @@ the account's own, so My Stations and My Podcasts are the ones the iHeart
 apps show.
 """
 
+import time
 import uuid
 
 import requests
@@ -160,6 +161,10 @@ class IHeart(object):
             p["zipCode"] = zip_code
         elif nearby:
             p["useIP"] = "true"
+            # iHeart's CDN keeps this answer for 17 minutes for everyone,
+            # though it depends on who asks: another listener's city, or none
+            # ("0 radio channels"). A new address each time is not kept.
+            p["_"] = str(int(time.time() * 1000))
         d = self._get("/api/v2/content/markets", params=p) or {}
         return list(d.get("hits") or [])
 

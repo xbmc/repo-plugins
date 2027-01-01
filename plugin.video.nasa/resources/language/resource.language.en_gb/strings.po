@@ -1,0 +1,107 @@
+# Kodi Media Center language file
+# Addon Name: NASA+
+# Addon id: plugin.video.nasa
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.nasa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#32000"
+msgid "General"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Play through InputStream Adaptive (off: Kodi's own player, which gets NASA+'s audio right)"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Maximum quality"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Best available"
+msgstr ""
+
+msgctxt "#32005"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#32006"
+msgid "720p"
+msgstr ""
+
+msgctxt "#32007"
+msgid "480p"
+msgstr ""
+
+msgctxt "#32008"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32009"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32010"
+msgid "Also play a video for a few seconds, muted, to check that it plays on this device? Nothing is saved."
+msgstr ""
+
+msgctxt "#32100"
+msgid "Live"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Latest videos"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Series"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Topics"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32105"
+msgid "NASA on YouTube"
+msgstr ""
+
+msgctxt "#32110"
+msgid "NASA+'s 24/7 channel."
+msgstr ""
+
+msgctxt "#32111"
+msgid "On now"
+msgstr ""
+
+msgctxt "#32112"
+msgid "Starts %s. Not live yet: it plays once the broadcast begins."
+msgstr ""
+
+msgctxt "#32113"
+msgid "Nothing found"
+msgstr ""
+
+msgctxt "#32114"
+msgid "Next page (%d)"
+msgstr ""
+
+msgctxt "#32115"
+msgid "Plays through the YouTube add-on (install it from the Kodi repository)."
+msgstr ""
+
+msgctxt "#32116"
+msgid "NASA+ is not responding -- see the Kodi log"
+msgstr ""
+

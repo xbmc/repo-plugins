@@ -25,6 +25,17 @@ ADDON_ID = addon().getAddonInfo("id")
 ADDON_NAME = addon().getAddonInfo("name")
 
 
+# Set on the home window while Settings > Test connection plays a station
+# (lib/selftest.py, check_playback): the play route, the now-playing service
+# and the lyrics hand-off do nothing that reports to iHeart or outlives the
+# test while it is set.
+SELFTEST_PLAY = "plugin.audio.iheart.selftest_play"
+
+
+def selftest_playing():
+    return bool(xbmcgui.Window(10000).getProperty(SELFTEST_PLAY))
+
+
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("[%s] %s" % (ADDON_ID, message), level)
 

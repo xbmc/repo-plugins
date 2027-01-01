@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="32008">
+        <setting id="test_connection" type="action" label="32027" help="32028" option="close" action="RunPlugin(plugin://plugin.audio.iheart/?action=test_connection)" />
         <setting id="email" type="text" label="32001" default="" />
         <setting id="password" type="text" label="32002" option="hidden" default="" />
         <setting id="logout" type="action" label="32003" action="RunPlugin(plugin://plugin.audio.iheart/?action=logout)" />

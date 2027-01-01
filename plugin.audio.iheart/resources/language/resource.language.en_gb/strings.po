@@ -78,6 +78,14 @@ msgctxt "#32026"
 msgid "Refresh channels in IPTV Manager now"
 msgstr ""
 
+msgctxt "#32027"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32028"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
 msgctxt "#32100"
 msgid "My Stations"
 msgstr ""
@@ -260,4 +268,12 @@ msgstr ""
 
 msgctxt "#32148"
 msgid "Oldest first"
+msgstr ""
+
+msgctxt "#32149"
+msgid "iHeartRadio could not tell where you are from your internet address. Choose your city, or enter your ZIP code; it is kept in Settings."
+msgstr ""
+
+msgctxt "#32150"
+msgid "Also play a station for a few seconds, muted, to check that it plays on this device? Nothing is saved to your account."
 msgstr ""

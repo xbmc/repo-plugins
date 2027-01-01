@@ -8,6 +8,7 @@ import xbmcgui
 import xbmcplugin
 
 from lib import kodiutils as ku
+from lib import selftest
 from lib.api import KINDS, Jafc
 
 HANDLE = int(sys.argv[1]) if len(sys.argv) > 1 else -1
@@ -172,6 +173,9 @@ def search_prompt():
 # -- playback ---------------------------------------------------------------
 
 def play(api, fid, lang=None):
+    # Nothing here is reported or saved (the archive has no account or watch
+    # history, and there is no service), so Test connection's play
+    # (lib/selftest.py, PLAY_PROPERTY) needs no gate.
     want_english = english() if lang not in ("en", "jp") else lang == "en"
     url, is_english = api.stream(fid, english=want_english)
     if lang and (lang == "en") != is_english:
@@ -186,9 +190,45 @@ def play(api, fid, lang=None):
     xbmcplugin.setResolvedUrl(HANDLE, True, li)
 
 
+def test_connection():
+    """Settings > Test connection: checks what the add-on needs and shows a
+    report without private data."""
+    name = ku.localize(32003)
+    # Cancelling the question is a No as well (yesno returns False)
+    with_playback = xbmcgui.Dialog().yesno(name, ku.localize(32005))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 20), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, with_playback, stopped)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    ku.log("test, %d failed:\n%s" % (failed, report))
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
+
+
 def router(paramstring):
     params = dict(urllib.parse.parse_qsl(paramstring))
     action = params.get("action")
+    if action == "test_connection":
+        # A dialog, not a folder or a play: none of the directory or
+        # resolve calls below.
+        try:
+            test_connection()
+        except Exception as exc:  # noqa: BLE001
+            ku.log_error("test_connection failed: %r" % (exc,))
+        return
     try:
         page = max(1, int(params.get("page") or 1))
         if action is None:

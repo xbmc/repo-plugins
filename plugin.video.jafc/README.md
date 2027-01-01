@@ -50,4 +50,11 @@ The endpoint checks (`.github/workflows/endpoint-checks.yml`) run
 router with Kodi stubbed through every menu and plays films, including the
 ones with unusual video names, checking the stream's segments download.
 
+## Reporting a problem
+
+Run **Settings > Test connection** and add its report to the bug report. It
+checks each step the add-on needs here and holds no private data; Kodi's log
+has the details (read it before you share it). It asks first whether to
+also play a film for a few seconds, muted; nothing is saved by that play.
+
 Not affiliated with the National Film Archive of Japan.

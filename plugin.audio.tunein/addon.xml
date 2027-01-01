@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.audio.tunein" name="TuneIn Radio" version="2027.1.2" provider-name="Breezyslasher">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1"/>
+        <import addon="script.module.requests" version="2.31.0"/>
+        <import addon="script.module.lyricsview" version="2026.12.6"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="default.py">
+        <provides>audio</provides>
+    </extension>
+    <extension point="xbmc.service" library="service.py"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Live radio and podcasts from around the world with TuneIn</summary>
+        <description lang="en_GB">Listen to over 100,000 live radio stations from around the world, and podcasts, from TuneIn's directory: local radio, music by genre, talk, sports, by country or language, and search. Sign in with your TuneIn account (with a code or with your username and password) for your TuneIn favourites, or keep favourites on this Kodi.[CR][CR]Unofficial: not made or supported by TuneIn.</description>
+        <disclaimer lang="en_GB">Streams include the stations' own ads. Some stations and TuneIn Premium content are not available.</disclaimer>
+        <platform>all</platform>
+        <license>GPL-2.0-or-later</license>
+        <source>https://github.com/Breezyslasher/Kodi-Addons/tree/main/plugin.audio.tunein</source>
+        <website>https://tunein.com</website>
+        <news>
+2027.1.2
+- Favourites that could not be copied to TuneIn after signing in are kept
+- A save that is cut off no longer loses the favourites kept on this Kodi
+- The song on air no longer stops updating after a stop at the wrong moment
+- Logins in your own stream addresses stay out of the log
+- Spanish texts are used; quitting Kodi waits less for TuneIn
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+2026.12.31.1
+- IPTV Manager and IPTV Merge: your favourites (and local radio, if you like)
+  as channels in Kodi's Radio section, with the shows of stations that have a
+  schedule on TuneIn
+
+2026.12.31
+- Lyrics: with Lyrics View, the player's Lyrics button shows the song on air's
+  lyrics, in time with the music when the station's stream names its songs
+- Settings shows the account you signed in to with a code; signing in or out
+  from Settings is no longer undone when the window closes
+- BBC stations (and other HLS streams behind a redirect) play again
+- Going back to search results no longer asks for the words again
+- Favourites that are your own stream addresses play; the station logo is no
+  longer stretched over the screen
+
+2026.12.30
+- The song on air shows with its artist and the station: the stream's own
+  song line no longer replaces it (Kodi 22), and a new song shows at once
+
+2026.12.29
+- Settings: Test connection checks that the add-on works here and shows a
+  report for bug reports (no private data)
+        </news>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

@@ -1,0 +1,183 @@
+# Kodi Media Center language file
+# Addon id: plugin.audio.tunein
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es_ES\n"
+
+msgctxt "#30001"
+msgid "My Favourites"
+msgstr "Mis favoritos"
+
+msgctxt "#30002"
+msgid "Search"
+msgstr "Buscar"
+
+msgctxt "#30011"
+msgid "Add to My Favourites"
+msgstr "Añadir a mis favoritos"
+
+msgctxt "#30012"
+msgid "Remove from My Favourites"
+msgstr "Eliminar de mis favoritos"
+
+msgctxt "#30013"
+msgid "No favourites yet: add stations and shows from their context menu"
+msgstr "Todavía no tienes favoritos. Añade emisoras y programas desde su menú contextual."
+
+msgctxt "#30014"
+msgid "Added %s"
+msgstr "Se ha añadido %s"
+
+msgctxt "#30015"
+msgid "Removed %s"
+msgstr "Se ha eliminado %s"
+
+msgctxt "#30020"
+msgid "Nothing here"
+msgstr "No hay nada aquí"
+
+msgctxt "#30021"
+msgid "TuneIn did not answer, try again later"
+msgstr "TuneIn no ha respondido. Inténtalo de nuevo más tarde."
+
+msgctxt "#30030"
+msgid "Sign in to TuneIn"
+msgstr "Iniciar sesión en TuneIn"
+
+msgctxt "#30031"
+msgid "Your TuneIn favourites, the same as in the TuneIn app"
+msgstr "Tus favoritos de TuneIn, los mismos que tienes en la aplicación de TuneIn"
+
+msgctxt "#30032"
+msgid "TuneIn username or email"
+msgstr "Nombre de usuario o correo electrónico de TuneIn"
+
+msgctxt "#30033"
+msgid "Password"
+msgstr "Contraseña"
+
+msgctxt "#30034"
+msgid "TuneIn account"
+msgstr "Cuenta de TuneIn"
+
+msgctxt "#30035"
+msgid "Your TuneIn sign-in has ended. Please sign in again."
+msgstr "Tu sesión de TuneIn ha caducado. Inicia sesión de nuevo."
+
+msgctxt "#30036"
+msgid "Sign in with a code"
+msgstr "Iniciar sesión con un código"
+
+msgctxt "#30037"
+msgid "Sign in with username and password"
+msgstr "Iniciar sesión con nombre de usuario y contraseña"
+
+msgctxt "#30038"
+msgid "On your phone or computer, go to [B]%s[/B] and enter this code:[CR][CR][B]%s[/B]"
+msgstr "Desde tu teléfono u ordenador, ve a [B]%s[/B] e introduce este código:[CR][CR][B]%s[/B]"
+
+msgctxt "#30039"
+msgid "The code has expired. Please try again."
+msgstr "El código ha caducado. Inténtalo de nuevo."
+
+msgctxt "#30040"
+msgid "Wrong username or password"
+msgstr "El nombre de usuario o la contraseña son incorrectos"
+
+msgctxt "#30041"
+msgid "Signed in as %s"
+msgstr "Sesión iniciada como %s"
+
+msgctxt "#30042"
+msgid "Copy the %d favourites kept on this Kodi to your TuneIn account?"
+msgstr "¿Quieres copiar a tu cuenta de TuneIn los %d favoritos guardados en este Kodi?"
+
+msgctxt "#30043"
+msgid "Signed out"
+msgstr "Sesión cerrada"
+
+msgctxt "#30050"
+msgid "Account"
+msgstr "Cuenta"
+
+msgctxt "#30051"
+msgid "Signed in as"
+msgstr "Sesión iniciada como"
+
+msgctxt "#30052"
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+msgctxt "#30053"
+msgid "General"
+msgstr "General"
+
+msgctxt "#30054"
+msgid "Show the song on air"
+msgstr "Mostrar la canción que está sonando"
+
+msgctxt "#30055"
+msgid "Debug logging"
+msgstr "Registro de depuración"
+
+msgctxt "#30056"
+msgid "Test connection"
+msgstr "Probar conexión"
+
+msgctxt "#30057"
+msgid "Checks that the add-on can reach TuneIn with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr "Comprueba si el complemento puede conectarse a TuneIn con tu configuración y muestra un informe que puedes adjuntar al comunicar un error. No contiene datos privados; los detalles están en el registro de Kodi (revísalo antes de compartirlo)."
+
+msgctxt "#30058"
+msgid "Lyrics"
+msgstr "Letras"
+
+msgctxt "#30059"
+msgid "Lyrics timing in seconds (+ shows them later)"
+msgstr "Ajuste temporal de las letras en segundos (+ las muestra más tarde)"
+
+msgctxt "#30060"
+msgid "Use Lyrics View for the player's Lyrics button"
+msgstr "Usar Lyrics View para el botón de letras del reproductor"
+
+msgctxt "#30061"
+msgid "Lyrics need the Lyrics View add-on"
+msgstr "Para mostrar las letras se necesita el complemento Lyrics View"
+
+msgctxt "#30062"
+msgid "Play a TuneIn station first"
+msgstr "Primero reproduce una emisora de TuneIn"
+
+msgctxt "#30063"
+msgid "The player's Lyrics button now opens Lyrics View"
+msgstr "El botón de letras del reproductor ahora abre Lyrics View"
+
+msgctxt "#30070"
+msgid "IPTV Manager"
+msgstr "IPTV Manager"
+
+msgctxt "#30071"
+msgid "Offer stations to IPTV Manager as radio channels"
+msgstr "Ofrecer emisoras a IPTV Manager como canales de radio"
+
+msgctxt "#30072"
+msgid "Radio channels"
+msgstr "Canales de radio"
+
+msgctxt "#30073"
+msgid "My Favourites"
+msgstr "Mis favoritos"
+
+msgctxt "#30074"
+msgid "My Favourites and local radio"
+msgstr "Mis favoritos y radios locales"
+
+msgctxt "#30075"
+msgid "Local radio"
+msgstr "Radio local"
+
+msgctxt "#30076"
+msgid "Refresh channels in IPTV Manager now"
+msgstr "Actualizar ahora los canales en IPTV Manager"

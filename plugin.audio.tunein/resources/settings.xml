@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="30050">
+        <setting id="test_connection" type="action" label="30056" option="close" action="RunPlugin(plugin://plugin.audio.tunein/?action=test_connection)" />
+        <setting id="account" type="text" label="30051" default="" enable="false" />
+        <setting id="sign_in" type="action" option="close" label="30030" action="RunPlugin(plugin://plugin.audio.tunein/?action=sign_in)" />
+        <setting id="logout" type="action" option="close" label="30052" action="RunPlugin(plugin://plugin.audio.tunein/?action=logout)" />
+        <setting id="username" type="text" default="" visible="false" />
+        <setting id="password" type="text" option="hidden" default="" visible="false" />
+        <setting id="serial" type="text" default="" visible="false" />
+    </category>
+    <category label="30053">
+        <setting id="now_playing" type="bool" label="30054" default="true" />
+        <setting id="debug_log" type="bool" label="30055" default="false" />
+    </category>
+    <category label="30058">
+        <setting id="lyrics_delay" type="slider" label="30059" default="0" range="-10,0.5,10" option="float" />
+        <setting id="lyricsbutton" type="action" label="30060" action="RunScript(plugin.audio.tunein,lyricsbutton)" enable="System.HasAddon(script.module.lyricsview)" />
+    </category>
+    <category label="30070">
+        <setting id="iptv.enabled" type="bool" label="30071" default="true" />
+        <setting id="iptv_source" type="enum" label="30072" lvalues="30073|30074|30075" default="0" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.audio.tunein/iptv/channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.audio.tunein/iptv/epg" visible="false" />
+        <setting id="iptv.refresh" type="action" label="30076" action="RunScript(service.iptv.manager,refresh)" enable="System.HasAddon(service.iptv.manager)" />
+    </category>
+</settings>

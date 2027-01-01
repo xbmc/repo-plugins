@@ -44,6 +44,14 @@ msgctxt "#32013"
 msgid "Device id"
 msgstr ""
 
+msgctxt "#32014"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32015"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
 # --- Browsing ---
 msgctxt "#32100"
 msgid "Next page..."
@@ -145,4 +153,8 @@ msgstr ""
 
 msgctxt "#32158"
 msgid "No similar titles found"
+msgstr ""
+
+msgctxt "#32159"
+msgid "Also play a title for a few seconds, muted, to check that it plays on this device? Nothing is saved to your account."
 msgstr ""

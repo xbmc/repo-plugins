@@ -1,6 +1,7 @@
 import hashlib
 
 from resources.lib import library_snapshot, sync_payload
+from resources.lib.sync_core import contradicts
 from resources.lib.utils import local_time_to_utc_iso
 
 CATEGORY = "collection"
@@ -34,7 +35,7 @@ def _copy(record):
     media = record.get("media") or {}
     if not media:
         return None
-    digest = hashlib.sha1((record.get("file") or "").encode("utf-8")).hexdigest()[:16]
+    digest = hashlib.sha1((record.get("file") or "").encode("utf-8", "surrogateescape")).hexdigest()[:16]
     return dict(media, copy_key="f-" + digest)
 
 
@@ -47,10 +48,10 @@ def _title_groups(records, ids_of):
     for record in records:
         ids = {p: v for p, v in ids_of(record).items() if v not in (None, "")}
         candidates = {id(g): g for g in (index.get("{}:{}".format(p, v)) for p, v in ids.items()) if g is not None}
-        matches = [g for g in candidates.values() if all(g["ids"].get(p) in (None, v) for p, v in ids.items())]
+        matches = [g for g in candidates.values() if not contradicts(g["ids"], ids)]
         group = matches[0] if matches else {"ids": {}, "records": []}
         for other in matches[1:]:  # this entry bridges groups: merge them
-            if any(group["ids"].get(p) not in (None, v) for p, v in other["ids"].items()):
+            if contradicts(group["ids"], other["ids"]):
                 continue  # ...unless the groups contradict each other
             group["records"].extend(other["records"])
             for p, v in other["ids"].items():
@@ -159,11 +160,11 @@ def _capped(value_changed, limit):
 
 
 def _push_add(items):
-    sync_payload.push_items(CATEGORY, "/sync/collection", "collected_at", items, extra_fields=_media_fields)
+    return sync_payload.push_items(CATEGORY, "/sync/collection", "collected_at", items, extra_fields=_media_fields)
 
 
 def _push_remove(items):
-    sync_payload.push_items_remove(CATEGORY, "/sync/collection/remove", items)
+    return sync_payload.push_items_remove(CATEGORY, "/sync/collection/remove", items)
 
 
 def push(snapshot, allow_remove=False):
@@ -178,5 +179,6 @@ def push(snapshot, allow_remove=False):
     current = _current_collected_items(snapshot)
     return sync_payload.diff_and_reconcile(
         CATEGORY, current, _push_add, _push_remove,
-        value_changed=_capped(_media_changed, MEDIA_REPUSH_PER_RUN), allow_remove=allow_remove
+        value_changed=_capped(_media_changed, MEDIA_REPUSH_PER_RUN), allow_remove=allow_remove,
+        find_in_library=lambda item: library_snapshot.find_known_item(snapshot, item),
     )

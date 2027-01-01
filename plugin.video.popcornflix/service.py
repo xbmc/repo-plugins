@@ -17,6 +17,10 @@ Behaviour follows the web player (same Future Today player as Fawesome):
   * With no credits marker there is no countdown (no guessed time); the next
     episode simply plays when this one ends, as it also does after
     "Watch credits". The "Autoplay next episode" setting turns both off.
+
+While Test connection plays a title (ku.SELFTEST_PROP is set), nothing here
+acts: no buttons, no countdown, no next episode. The service reports nothing
+to Popcornflix at any time (no watch history or progress on this service).
 """
 
 import json
@@ -65,6 +69,10 @@ class Player(xbmc.Player):
     def onAVStarted(self):
         raw = xbmcgui.Window(10000).getProperty(PROP)
         xbmcgui.Window(10000).clearProperty(PROP)
+        if ku.selftest_playing():
+            # Test connection's test play (lib/selftest.py): no Skip buttons,
+            # no countdown, and no next episode when it ends.
+            raw = None
         info = json.loads(raw) if raw else None
         self.next_started = False
         self.current = info if info and self._ours(info) else None
@@ -112,7 +120,8 @@ class Player(xbmc.Player):
         self.current = None
         self.next_started = False
         self._reset()
-        if nxt and not started and ku.get_setting_bool("autoplay_next", True):
+        if nxt and not started and ku.get_setting_bool("autoplay_next", True) \
+                and not ku.selftest_playing():
             self._play(nxt)
 
     def onPlayBackStopped(self):
@@ -124,7 +133,7 @@ class Player(xbmc.Player):
     # ---- next episode
     def play_next(self):
         nxt = (self.current or {}).get("next")
-        if nxt:
+        if nxt and not ku.selftest_playing():
             self.next_started = True
             self._play(nxt)
 

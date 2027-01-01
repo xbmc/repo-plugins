@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.popcornflix" name="Popcornflix" version="2026.12.3" provider-name="Breezyslasher">
+<addon id="plugin.video.popcornflix" name="Popcornflix" version="2027.1.1" provider-name="Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.requests" version="2.31.0"/>
@@ -27,6 +27,17 @@ Known gaps: the service is ad-supported and its web player requests ads separate
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
 		<news>
+2027.1.1
+- The Test connection play no longer clears the resume point of the title it plays
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+2026.12.29.1
+- Test connection can also play a title for a few seconds (asked first)
+
+2026.12.29
+- Settings: Test connection checks that the add-on works here and shows a report for bug reports (no private data)
+
 2026.12.3 - Popular, More like this, trailers
 - Popular in the main menu: the most watched titles.
 - More like this in a title's context menu (the website's "You may also
@@ -41,16 +52,6 @@ Known gaps: the service is ad-supported and its web player requests ads separate
 - Subtitles in several languages download together, so titles start
   sooner.
 - Needs Skip Buttons 1.0.2 (the paused countdown fix).
-
-2026.11.29 - Working again
-- Rebuilt for the new popcornflix.com. The site moved off the unreel.me API
-  that version 7.0.0 (from the Kodi repository) used -- every one of its calls
-  now answers 404 -- onto Future Today's platform, the same one as Fawesome.
-- Home, Movies and TV shows with their rows, shows by season, search, My List,
-  subtitles (English, plus French and others where available), Skip intro and
-  a Next episode countdown.
-- Plays clear HLS through InputStream Adaptive; no t1mlib dependency.
-- Restart Kodi once after installing so the background service starts.
 		</news>
 	</extension>
 </addon>

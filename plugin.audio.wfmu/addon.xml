@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.audio.wfmu" name="WFMU Archives" version="1.0.14" provider-name="moaxey">
+    <requires>
+        <import addon="xbmc.python" version="3.0.1" />
+        <import addon="script.module.beautifulsoup4" version="4.9.3"/>
+        <import addon="script.module.requests" version="2.31.0"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="default.py">
+        <provides>audio</provides>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Browse and play archived WFMU radio shows.</summary>
+        <license>MIT</license>
+        <description lang="en_GB">Browse WFMU's DJ shows and play their archived episodes. WFMU is a free-form radio station at wfmu.org.</description>
+        <platform>all</platform>
+        <email>support@mathewoak.es</email>
+        <source>https://github.com/moaxey/plugin.audio.wfmu</source>
+        <news>
+v1.0.14 (2027-01)
+ - Quitting Kodi while a show's episode list is loading no longer hangs
+ - Episodes that begin partway into a shared archive now reach their start
+   point, and a video or another episode is never seeked
+v1.0.13 (2026-12)
+ - Start the newest episodes at their point in the shared archive without
+   seeking or touching the mute state
+ - For older episodes the seek only touches the episode you picked; the mute
+   calls are gone
+v1.0.12 (2026-12)
+ - Keep the add-on's news within the repository's 1500-character limit
+        </news>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.png</fanart>
+        </assets>
+    </extension>
+</addon>

@@ -1,0 +1,2963 @@
+{
+ "count": 493,
+ "shows": {
+  "/playlists/AA": {
+   "description": "Join us on a sonic journey through space and time, with forgotten hits and future classics from the UK and beyond. Hand-picked pop from the Tunnel vaults just for you dear listeners. Broadcasting with luv from the ageless Mod, Edward Rogers",
+   "host": "Ed",
+   "image": "https://giphy.com/gifs/tcm-turner-classic-movies-sidney-poitier-PmLYjX8E09LNPGgnp9",
+   "title": "Atlantic Tunnel with Ed"
+  },
+  "/playlists/AB": {
+   "description": "",
+   "host": "Andy Breckman",
+   "image": "http://wfmu.org/images/newspics/andybreckman.jpg",
+   "title": "Go To Hell! with Andy Breckman"
+  },
+  "/playlists/AC": {
+   "description": "Once again, an hour of radio ghosts recaptured: once in a lifetime occurances and remembrances (some from WFMU's own archives). This is no mere nostalgia trip; Aircheck seeks out some of the more unusual and unpredictable moments and personalities in radio that probably wouldn't get attention anywhere else.",
+   "host": "",
+   "image": "",
+   "title": "Aircheck"
+  },
+  "/playlists/AD": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Mike Adler"
+  },
+  "/playlists/AE": {
+   "description": "You see a blanket on the ground. It's your favorite color, smooth and soft. You can sit on it, or lie on it. It's a flying blanket, and you are the pilot. You are in control. You can fly anywhere you wish, just by thinking about it. You are the pilot.",
+   "host": "",
+   "image": "",
+   "title": "Airborne Event"
+  },
+  "/playlists/AF": {
+   "description": "Just two girls. Having a good time. On a Friday night.",
+   "host": "Frangry and Michele with One \"L\"",
+   "image": "",
+   "title": "Shut Up, Weirdo with Frangry and Michele with One \"L\""
+  },
+  "/playlists/AG": {
+   "description": "A freeform blend to work your core.",
+   "host": "",
+   "image": "https://preview.ibb.co/e7v9p7/ipodguy.jpg",
+   "title": "Samantha"
+  },
+  "/playlists/AH": {
+   "description": "Unstuck in time, The Avant Ghetto wanders through heavy folk, pastoral noise, spiritual rock, harsh jazz and other dimly lit corners of the universe.",
+   "host": "Jeff Conklin",
+   "image": "https://i.imgur.com/pn7MZHR.jpg",
+   "title": "The Avant Ghetto with Jeff Conklin"
+  },
+  "/playlists/AI": {
+   "description": "A true disrupter within the freeform internet-radio market, If You Lose Your Horse creates a space for smart consumers to experience a game-changing digital audio brand.",
+   "host": "Sam Segal",
+   "image": "",
+   "title": "If You Lose Your Horse with Sam Segal"
+  },
+  "/playlists/AJ": {
+   "description": "",
+   "host": "Jon",
+   "image": "",
+   "title": "Atomic Jukebox with Jon"
+  },
+  "/playlists/AK": {
+   "description": "The Professor returns with a new season of homecooked sounds. It's a weekly helping of found and amateur recordings, all unprofessional and patently unprofitable.",
+   "host": "The Professor",
+   "image": "",
+   "title": "The Audio Kitchen with The Professor"
+  },
+  "/playlists/AL": {
+   "description": "Music of all kinds that hits me in the pit of my stomach, all arranged to find your sweet spot, too. Plus radio shows from the 1940s & 1950s: dramas, mysteries, sci-fi, detectives, and more.",
+   "host": "",
+   "image": "",
+   "title": "Andrew Listfield"
+  },
+  "/playlists/AM": {
+   "description": "Radio plays. Found audio. Call-in community theater, inside jokes and outsider art. Spoken word and sonic weirdness. For one hour every week, the Acousmatic Hour brings you theater -- OF THE MIND!!",
+   "host": "Karinne and Jason G",
+   "image": "http://www.think-israel.org/jan08pix/danes.rabbit.jpg",
+   "title": "The Acousmatic Theater Hour with Karinne and Jason G"
+  },
+  "/playlists/AN": {
+   "description": "Two hours of rollicking delite: '60s jams, cartooniness, seriousness, sing-alongs, and Simpsons talk. P.dece.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/AN/Amnaz-Dream_7524439584156231.jpg",
+   "title": "Nazario Scenario"
+  },
+  "/playlists/AO": {
+   "description": "A comprehensive exploration of contemporary experimental, psychedelic, noise & other obscure music. Hosted by Andy Ortmann (curator of the Nihilist Records label and member of longtime noise project Panicsville) presenting his obsessive perspective on the new difficult music. Peripheral and relating genres, including ethereal, electronic & extreme metal should also be expected in this weekly program. Sit back and relax into the hallucination amplification of The Eternal Now.",
+   "host": "Andy Ortmann",
+   "image": "http://blogfiles.wfmu.org/LB/Mara10/eternal_now_pulp_cover.jpg",
+   "title": "The Eternal Now with Andy Ortmann"
+  },
+  "/playlists/AP": {
+   "description": "",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/AP/images/CentennialSongs-700x700.png",
+   "title": "Centennial Songs - The Antique Phonograph Music Program with Mac"
+  },
+  "/playlists/AQ": {
+   "description": "Advice on any topic from a completely unqualified purveyor. Call in and get your fix. 201-209-9368",
+   "host": "",
+   "image": "",
+   "title": "Ask Alan"
+  },
+  "/playlists/AR": {
+   "description": "Tropical jams and phased hits.",
+   "host": "Acapulco Rodriguez",
+   "image": "",
+   "title": "Acapulco Dance Party with Acapulco Rodriguez"
+  },
+  "/playlists/AS": {
+   "description": "This program features three tracks each week, culled from the endless barrage of independent 45s that were released throughout the 1990s. A shameless re-visitation of those halcyon days when mailorder and photocopied fanzines ruled the school.",
+   "host": "Mike Lupica",
+   "image": "https://wfmu.org/Playlists/HT/ho_lotta_singles.jpg",
+   "title": "Anti Static with Mike Lupica"
+  },
+  "/playlists/AT": {
+   "description": "Strolling down the Sunset Strip, in search of that station out at sea.",
+   "host": "Matt Clarke and Mike Sin",
+   "image": "http://i.imgur.com/pqM7dYk.jpg",
+   "title": "What's Happening?!?! with Matt Clarke and Mike Sin"
+  },
+  "/playlists/AU": {
+   "description": "The world is bound with secret knots. Hermetic meditations on the weird, beautiful, ancient, terrifying and/or confusing, with music! Chunky New Age, contemporary classical, cryptic Western, avant pop, shimmery jams, weird noises, plus old favorites and who knows what else. Everyday magic; magic every day.",
+   "host": "Chinn",
+   "image": "https://wfmu.org/Gfx/playlist_images/AU/scott_chinn_-_Several-Circles-by-Wassily-Kandinsky_7395486723082491.jpg",
+   "title": "Anima Mundi with Chinn"
+  },
+  "/playlists/AV": {
+   "description": "",
+   "host": "",
+   "image": "https://wfmu.org/images/aerialview.png",
+   "title": "Aerial View"
+  },
+  "/playlists/AW": {
+   "description": "Sweet, swirly, sullen, and swoony. Silky, sorrowful, sad, and sugary. Some sensational songs. Spoken, sung, sincere. Sleep, sigh, and spin. Sssss.",
+   "host": "",
+   "image": "",
+   "title": "Andy Waltzer"
+  },
+  "/playlists/AX": {
+   "description": "Musical theater from off the beaten path. Obscure and unusual show tunes from within the canon and without, flops, failures, and the newest works from up-and-coming artists\u2014plus tried-and-true hits. Also, occasional appearances from songs that are not show tunes (but only if they go really well with show tunes).",
+   "host": "Bronwyn Bishop",
+   "image": "https://acidjazzhands.files.wordpress.com/2019/06/header.jpg",
+   "title": "Acid Jazz Hands with Bronwyn Bishop"
+  },
+  "/playlists/AY": {
+   "description": "Aloha\" is a word found in all Polynesian languages meaning a spirit of loving togetherness. And that is what you will get every Friday morning as a rotating crew of Sheena's Jungle Room DJs (and special guests) spin three hours of relaxing exotica in all its forms, from the primitive to the Space Age. Can we get you something from the bar?",
+   "host": "",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/AY/ALOHA_BANNER_6067389930776716.png",
+   "title": "Aloha Fridays"
+  },
+  "/playlists/AZ": {
+   "description": "The long-dead Zen-head holds forth on futile existence and takes your hand on a voyage through this vale of tears. Compelling and thought-provoking rum-soaked ruminations, punctuated by filterless-cigarette-induced hacking.",
+   "host": "The Late Alan Watts: Playlists",
+   "image": "http://www.wfmu.org/Playlists/AZ/wattsanim.gif",
+   "title": "Alan Watts Lecture Series with The Late Alan Watts: Playlists"
+  },
+  "/playlists/BA": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Mister Boyd & Miss Amanda"
+  },
+  "/playlists/BB": {
+   "description": "Disc jockey has a fondness for sound.",
+   "host": "",
+   "image": "",
+   "title": "Bob Brainen"
+  },
+  "/playlists/BC": {
+   "description": "Bronwyn C, The Iowa Firecracker talks pigs and takes your calls on pig-related matters.",
+   "host": "",
+   "image": "https://wfmu.org/<center><img src=\"Lochte.jpg\"></center>",
+   "title": "Bronwyn C."
+  },
+  "/playlists/BD": {
+   "description": "Best Show Gems: The Best Of The Best Show On WFMU is a twice-monthly podcast featuring highlights from the full radio show. Classic Scharpling and Wurster calls, amazing phone-ins, random weirdness and more! It's a perfect way for a beginner to get on board, or for a longtime fan to look back and remember when. ( Visit homepage .)",
+   "host": "Tom Scharpling",
+   "image": "",
+   "title": "Best Show Gems with Tom Scharpling"
+  },
+  "/playlists/BE": {
+   "description": "Chris Beyer is truly, The Lord's chosen fill-in DJ.",
+   "host": "",
+   "image": "",
+   "title": "Chris Beyer"
+  },
+  "/playlists/BF": {
+   "description": "~*Enormous Two Bed w/Exposed Brick Walls*~/~*Easy Commute!*~/ ||| The History of Computers and Synthesizers, As Told By Your Friend's Dad Through An RnB Storybook. ~*No Fee!*~/~*Close to All!!!*~",
+   "host": "Bennett4Senate",
+   "image": "http://bennettwilliamson.com/wfmu/ANPlogo.gif",
+   "title": "Awesome New Place with Bennett4Senate"
+  },
+  "/playlists/BG": {
+   "description": "Crossing the t's, dotting the lower-case i's. Music with which to watch windshield wipers.",
+   "host": "",
+   "image": "http://1.bp.blogspot.com/_jE6Hn0dq4oU/SZuHKXEKuoI/AAAAAAAAABE/I7H-5S0bVG0/s1600/whoosh.jpg",
+   "title": "Brad LaBonte"
+  },
+  "/playlists/BH": {
+   "description": "An hourly showcase for the classic music of Brazil, with emphasis on the original music of the 1950's and 60's, including some Tropicalia and modern beats.",
+   "host": "Mr. C",
+   "image": "",
+   "title": "Bossa Nova Carnival with Mr. C"
+  },
+  "/playlists/BI": {
+   "description": "For the love of any electronic BPM... and the occasional guitar!",
+   "host": "Kissey",
+   "image": "",
+   "title": "BangBang with Kissey"
+  },
+  "/playlists/BJ": {
+   "description": "Hip-hop and rap, that's where my heart's at. But I'll play anything so long as it ain't crap!",
+   "host": "Billy Jam",
+   "image": "https://wfmu.org/Gfx/playlist_images/BJ/BillyJ_7181182913801686.jpg",
+   "title": "Put The Needle On The Record with Billy Jam"
+  },
+  "/playlists/BK": {
+   "description": "I never miscue a record. I am punctual, well-prepared, and dislike clutter. Outgoing and helpful, I'm always appropriately dressed. I do not behave erratically and have excellent penmanship. My CD's never skip, and I am in good health. I like all the notes, in any order.",
+   "host": "",
+   "image": "https://blogfiles.wfmu.org/BK/bryce.gif",
+   "title": "Bryce"
+  },
+  "/playlists/BL": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Blast of Hot Air"
+  },
+  "/playlists/BM": {
+   "description": "Lullabies and reveilles. Something for the late nighters and early risers.",
+   "host": "Bill Mac",
+   "image": "http://www.wfmu.org/Playlists/BM/ZzzzzzeroHour.JPG",
+   "title": "Zzzzzzero Hour with Bill Mac"
+  },
+  "/playlists/BN": {
+   "description": "A virtual Trapper Keeper of auditory delights",
+   "host": "",
+   "image": "http://i156.photobucket.com/albums/t35/BetsyBleepBlop/betsy.jpg",
+   "title": "Betsy Nichols"
+  },
+  "/playlists/BO": {
+   "description": "A premium blend of archival and obscure parts of the recorded form. Taking from the vats of psychedelic, groove, experimental, indie, folk and other potent sonic potables for aural intoxication.",
+   "host": "",
+   "image": "",
+   "title": "Black Ops"
+  },
+  "/playlists/BP": {
+   "description": "Archives THE BEST OF THE PRICE IS BEANS: A retrospective of the weekly show that Jim Price and the late, great Frank Balesteri produced in 1997 & 1998.",
+   "host": "",
+   "image": "http://www.wfmu.org/Playlists/BP/PriceIsBeans.jpg",
+   "title": "Price is Beans"
+  },
+  "/playlists/BQ": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Radio BLT"
+  },
+  "/playlists/BR": {
+   "description": "A weekly meditation on Who did it, What it is, Where is it at, When it is going down, Why is it not working and How it should be. Add your comments to the playlists in real time or post game.",
+   "host": "",
+   "image": " http://blogfiles.wfmu.org/BR/bwwfmu.png",
+   "title": "Benjamen Walker"
+  },
+  "/playlists/BS": {
+   "description": "Funny. Rocking. Intriguing. Engaging. Modest. The best talk. The best music. Simply put: The Best. ( Visit homepage .)",
+   "host": "Tom Scharpling",
+   "image": "",
+   "title": "The Best Show on WFMU with Tom Scharpling"
+  },
+  "/playlists/BT": {
+   "description": "Order and disorder in a freeform haze of terribly-played guitars, shorted-out electronics, found audio detritus, strange sounds from strange lands all around. Psych-punk-junk, collage, even pop. Lots of in-studio live performances to boot.",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/BT/284888_10152080403010634_713601703_n.jpg",
+   "title": "Brian Turner"
+  },
+  "/playlists/BU": {
+   "description": "flotsam & jetsam for moonshiners, tea drinkers, daydreamers & drifters",
+   "host": "Arlo",
+   "image": "",
+   "title": "Beachcomber's Buffet with Arlo"
+  },
+  "/playlists/BV": {
+   "description": "Beer Hear! is a weekly program on beer, beer culture and the beer community, heard on WFMU (wfmu.org). There is an accompanying blog at: beerhear.blogspot.com . Beer Hear! is hosted by Bob & B.R., homebrewers, beer judges, and all around beer lovers. ( Visit homepage .)",
+   "host": "Bob W. and B.R.",
+   "image": "http://farm3.static.flickr.com/2380/5791605776_6c0b4d8e61_m.jpg",
+   "title": "Beer Hear! with Bob W. and B.R."
+  },
+  "/playlists/BW": {
+   "description": "Non-commercial indie-pop-rock, but with plenty of WTF? non-sequitur delightful/irritating moments; 90% stuff we've never heard before (45% you'll hate, 45% you'll love), 10% stuff we've heard before (5% you hate, 5% you love). (29 words, 6 numbers.)",
+   "host": "",
+   "image": "http://farm9.staticflickr.com/8298/7882503286_e2c55ff25e.jpg",
+   "title": "Bob W."
+  },
+  "/playlists/BX": {
+   "description": "Weekly mixes of house, techno, and other palatable sounds. Tastefully assembled by the gentlemen of the Scones crew.",
+   "host": "",
+   "image": "https://lh4.googleusercontent.com/-QGfEa5hlVbc/UcSZuhFRLKI/AAAAAAAAAAc/tRevKsjZZ-8/s887/Shannon.JPG",
+   "title": "Scones Radio"
+  },
+  "/playlists/BY": {
+   "description": "Dishin' out the hits!",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/user_images/29542236_1799213913462428_4783733352453197052_n_5612533611415371.jpg",
+   "title": "Marty McSorley"
+  },
+  "/playlists/BZ": {
+   "description": "Some pop, fumbling musicians, bedroom recordings, vocal harmonies with orchestras, elongated notes, tape hiss, one-chord wonders, analog synths + clicking drum machines, loners, breezy country, and brief cacophonous interruptions.",
+   "host": "",
+   "image": "",
+   "title": "Bill Zurat"
+  },
+  "/playlists/CB": {
+   "description": "Stumbling through everything from Abba to Z'ev.",
+   "host": "",
+   "image": "",
+   "title": "Jeffrey Cobb"
+  },
+  "/playlists/CC": {
+   "description": "Set your parental controls for the heart of the sun.",
+   "host": "the Cosmic Cowboy",
+   "image": "",
+   "title": "40 Ozs. and a Turntable with the Cosmic Cowboy"
+  },
+  "/playlists/CD": {
+   "description": "Mix show with an ear to the Jersey underground. Everything from club music to floor-punching hardcore to dancehall, mixed live for your enjoyment. Plus guest DJs, bands, and cultural heavyweights chopping it up in the studio.",
+   "host": "DJ Guy",
+   "image": "",
+   "title": "Champ Sound with DJ Guy"
+  },
+  "/playlists/CE": {
+   "description": "GROOVY GIRL GROUPS! Facebook page Email a request Crayons To Perfume web page",
+   "host": "Glynis GirlGroupGirl",
+   "image": "",
+   "title": "Crayons to Perfume with Glynis GirlGroupGirl"
+  },
+  "/playlists/CF": {
+   "description": "Female-fronted pop from the past, present, and future; from all over the globe. And the occasional man.",
+   "host": "Sheila B.",
+   "image": "https://wfmu.org/Gfx/playlist_images/CF/SBBpic_6619005029928249.jpg",
+   "title": "Sophisticated Boom Boom with Sheila B."
+  },
+  "/playlists/CG": {
+   "description": "WFMU's underground hip-hop podcast. When it comes to hip-hop, radio either supports the major label funded sounds or the independently released up & comers. Where do unsigned acts go? Look no further; \"Coffee 2 Go\" is THEE spot to drop your most raw and grimy unmastered demos! The half-hour podcast was started by Noah, DJ BrownBum, and The Custodian Of Records in April of 2005. The show has also added co-host Daniel Joseph aka Espee from Jersey hip-hop crew, Bully Mouth and Jersey producer Deal The Villain. A new edition of Coffee 2 Go will be available for download or streaming every other week.",
+   "host": "Noah",
+   "image": "http://www.coffeebreakradio.com/images/coffee2gologo.gif",
+   "title": "Coffee 2 Go with Noah"
+  },
+  "/playlists/CH": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Christina"
+  },
+  "/playlists/CI": {
+   "description": "Circle Time, a time for sensory experiences, socialization and fun. Sometimes we also play Duck-Duck Goose.",
+   "host": "Mark R.",
+   "image": "http://saatchitdagroup.com/video/mark_circle_time.jpg",
+   "title": "Circle Time with Mark R."
+  },
+  "/playlists/CJ": {
+   "description": "ARB swings to the other Belgian Popcorn. Very passionate vocalists, naive orchestrations, irreverent pranks.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/CJ/hatim_tai_copy_598230913401356.jpg",
+   "title": "Cannibal Stew"
+  },
+  "/playlists/CK": {
+   "description": "Memories of music. I'll take you back in time into the present sounds of today and yesteryear.",
+   "host": "DJ Time Traveler",
+   "image": "",
+   "title": "Travel Zone with DJ Time Traveler"
+  },
+  "/playlists/CL": {
+   "description": "A virtual supermarket sweep of recorded history, with an emphasis on processed cheese.",
+   "host": "Charlie",
+   "image": "",
+   "title": "Busy Doing Nothing with Charlie"
+  },
+  "/playlists/CM": {
+   "description": "Nothing less than feelings.",
+   "host": "Michele with One \"L\"",
+   "image": "",
+   "title": "Feelings with Michele with One \"L\""
+  },
+  "/playlists/CN": {
+   "description": "",
+   "host": "",
+   "image": "http://i168.photobucket.com/albums/u190/red52devils/BACKGROUNDS/BG%20CROWS/Crows_Animated.gif",
+   "title": "Michele"
+  },
+  "/playlists/CO": {
+   "description": "I'm not talking about one person--I'm talking about everybody. I'm talking about form... I'm talking about content... I'm talking about inter-relationships... I'm talking about God, the Devil, Hell, Heaven--do you understand, FINALLY?!? Please Note: This program is not suitable for children or a work environment.",
+   "host": "",
+   "image": "",
+   "title": "Communication Breakdown"
+  },
+  "/playlists/CP": {
+   "description": "Street interviews, listener call-ins, vinyl gluttery, sporadic normalcy, original floperas and fiktion, blatant talking over songs, politix, tenderness, and a vague undercurrent of angst. Right up your alley!",
+   "host": "Clay Pigeon",
+   "image": "",
+   "title": "The Dusty Show with Clay Pigeon"
+  },
+  "/playlists/CQ": {
+   "description": "Horror, Sci-Fi, Fantasy, Mystery, Monster and Halloween Records (Music, Spoken Word and related weirdness) from the vaults of The Lost Media Archive. For show submissions write to Herk via bcsterrett at gmail.com for details.",
+   "host": "Herk Hilligoss",
+   "image": "",
+   "title": "The Clock Strikes Midnight with Herk Hilligoss"
+  },
+  "/playlists/CR": {
+   "description": "Scratchy vanity 45s, pilfered field recordings, muddy off-the-radio sounds, homemade congregational tapes and vintage commercial gospel throw-downs; a little preachin', a little salvation, a little audio tomfoolery.",
+   "host": "Kevin Nutt",
+   "image": "",
+   "title": "Sinner's Crossroads with Kevin Nutt"
+  },
+  "/playlists/CS": {
+   "description": "Field recordings from the noosphere, music of mind control, self organizing feedback loops for singularitarians of all shapes and sizes.",
+   "host": "",
+   "image": "",
+   "title": "Micah"
+  },
+  "/playlists/CT": {
+   "description": "Everyone's Favourite Pastetime. ( Visit homepage .)",
+   "host": "Ergo Phizmiz and People Like Us",
+   "image": "http://www.peoplelikeus.org/piccies/codpaste/Codflies.gif",
+   "title": "Codpaste with Ergo Phizmiz and People Like Us"
+  },
+  "/playlists/CU": {
+   "description": "Welcome to the fictional town of Cha Cha Hills, where everyone has big hair and wears high heels. Even the babies. Cha Cha Heels is a mixture of music, comedy and intrigue loosely based on the work of John Waters and other underground/cult filmmakers. This is fan fiction for radio: Expect skits, monologues and songs about crime, beauty, bad taste, and foot fetishes all lovingly scored like a jukebox musical. The music for each show is uniquely themed, and ranges from vintage Belgian Popcorn to modern Queer Trash Punk. Cha Cha Heels is a midnight movie crossed with an after party, so put on your favorite pair of heels and meet us on the corner of Filth and Glamour! Presented in RadiOdorama\u00ae.",
+   "host": "Arb and Solo Mon",
+   "image": "https://wfmu.org/Gfx/playlist_images/CU/double_divine_new_6366808913994949.jpg",
+   "title": "Cha Cha Heels with Arb and Solo Mon"
+  },
+  "/playlists/CV": {
+   "description": "Music inspired by life and current events",
+   "host": "Brian D",
+   "image": "",
+   "title": "Currents with Brian D"
+  },
+  "/playlists/CW": {
+   "description": "Tracks across a multilingual world, featuring this, that, and not infrequently the other",
+   "host": "David Dichelle",
+   "image": "",
+   "title": "Continental Subway with David Dichelle"
+  },
+  "/playlists/CX": {
+   "description": "A three-hour exploration of excavations from the farthest reaches of humanity's hellish collective brain, through records, tapes, CDs, mostly scoured from country bumpkin thrift stores, creepy charity shops, backwoods junk stores, and even the internet - all mixed live. We don't judge, we just play 'em. Hosted by Rich in Washington.",
+   "host": "Rich In Washington",
+   "image": "",
+   "title": "Cratedigger's Lung with Rich In Washington"
+  },
+  "/playlists/CY": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "The Cocktail Hour"
+  },
+  "/playlists/CZ": {
+   "description": "Andrew Sandoval's Come To The Sunshine is the home of the bah bah bah's and the la la la's. Each week he ushers you into his record room for a two-hour tour of scintillating 1960's sounds by a stunning array of no-hit wonders. Hear beat, psych, folk-rock, garage, soft pop, baroque, singer-songwriters and so much more (mostly in MONO).",
+   "host": "Andrew Sandoval",
+   "image": "",
+   "title": "Come to the Sunshine with Andrew Sandoval"
+  },
+  "/playlists/DA": {
+   "description": "Scratchy old 45s.",
+   "host": "",
+   "image": "",
+   "title": "DA the DJ"
+  },
+  "/playlists/DB": {
+   "description": "This bell have of a clear sound. It is a noise which to cleave the head. Belly famished has no ears. Sit down here by me. Do you like the soup?",
+   "host": "Donna",
+   "image": "",
+   "title": "Gateway to Joy with Donna"
+  },
+  "/playlists/DC": {
+   "description": "Your weekly ticket to droneland. Field recordings of waters, machines, subways, drums, frogs, ice, etc, and then those same recordings spindled, folded, or mutilated. Don't worry, that ticket will still get you through the phantom tollbooth. Also, be sure to check out Dan Bodah's weekly radio program, Airborne Event .",
+   "host": "",
+   "image": "http://www.wfmu.org/danb/gfx/dronescastsquare.jpg",
+   "title": "Airborne Event Dronecast"
+  },
+  "/playlists/DE": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Maryann Ciba"
+  },
+  "/playlists/DF": {
+   "description": "You need these songs to purge yourself of the accumulated debris from 1+ too many years of not fully realized existence.",
+   "host": "Thomas Storck",
+   "image": "https://i.ibb.co/x1sK146/Hour-Of-The-Wolf-1.jpg",
+   "title": "Undancing In The Dirt with Thomas Storck"
+  },
+  "/playlists/DG": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Doron"
+  },
+  "/playlists/DH": {
+   "description": "Everything I do is gonna be funky.",
+   "host": "",
+   "image": "",
+   "title": "The Duane Train"
+  },
+  "/playlists/DI": {
+   "description": "Step into Denny\u2019s Den to give yourself a little lift as you make your way through the busy day. Or take a break and make the world go away for a while. Dig on platters a-plenty, from The Chantels to Del Shannon, The Small Faces to Jimmy Reed. And so much more. Maybe some Basie and Kenton? Relax. You\u2019ve earned it!",
+   "host": "Dennis Diken",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/DI/dennys_den_5977648078601763.jpg",
+   "title": "Denny's Den with Dennis Diken"
+  },
+  "/playlists/DJ": {
+   "description": "Featuring mostly country western, rockabilly, & hillbilly hidden gems recorded in the 1950s & 1960s.",
+   "host": "",
+   "image": "",
+   "title": "Diesel Smoke & Dangerous Curves"
+  },
+  "/playlists/DK": {
+   "description": "Music to slaughter livestock to; 5,000 factory farmers can't all be wrong.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/DK/dianes_Kamikaze_6745037395974905.png",
+   "title": "Diane's Kamikaze Fun Machine"
+  },
+  "/playlists/DL": {
+   "description": "Professor Dum Dum, scientist of music, performs experiments in music and human behaviour. Living, breathing volunteers subject themselves to his verbal vivisection, helping all to understand what laymen call \"absurdity.\" ( Visit homepage .)",
+   "host": "",
+   "image": "",
+   "title": "Professor Dum Dum's Lab"
+  },
+  "/playlists/DM": {
+   "description": "Way-left-of-center music and chatter. Guaranteed less than 2% rock and roll. ( Visit homepage .)",
+   "host": "Dave Mandl",
+   "image": "",
+   "title": "World of Echo with Dave Mandl"
+  },
+  "/playlists/DN": {
+   "description": "The run-around drill sergeant of love meets the freeform radio nurse in an international popularity crisis. Twang, dub, noise, rockers, aliens, drum machines, foreigners, imported goods, songs, rumbles, hollers, blips and squiggles, along with an occasional musical number.",
+   "host": "",
+   "image": "",
+   "title": "Daniel Blumin"
+  },
+  "/playlists/DO": {
+   "description": "Three hours of adventurous jazz drawing on the Destination: Out archives and other planes of there.",
+   "host": "Jeff Golick",
+   "image": "https://wfmu.org/Gfx/playlist_images/DO/destination_out_logo_581719270292159.png",
+   "title": "destination: OUT with Jeff Golick"
+  },
+  "/playlists/DP": {
+   "description": "Artists, DJs and more characters from the music industry join former host of Hello Children, Faye for cutting-edge performances and sets curated with signature incisive charm and pop sensibility.",
+   "host": "Faye",
+   "image": "https://64.media.tumblr.com/8cc2f7efa3d9d044f1835009f6b96897/tumblr_pyzjkaxBhd1qbwvrao1_400.gif",
+   "title": "Domestic Partner with Faye"
+  },
+  "/playlists/DQ": {
+   "description": "Join Lou for a 45-minute adventure through techno, dub, hip-hop, electronica and other sounds guaranteed to get your booty twitching. Your host will spin all sorts of beat-related music under the Creative Commons license, with a special nod to tracks that come from the almighty Free Music Archive.",
+   "host": "Lou",
+   "image": "",
+   "title": "Digital Dump with Lou"
+  },
+  "/playlists/DR": {
+   "description": "Forward-thinking electronic music, regional sounds from around the world, hip-hop, dancehall, and float. Frequent international guests widen the picture. ( Visit homepage .)",
+   "host": "DJ/Rupture",
+   "image": "http://audiopoverty.de/wp-content/uploads/2009/01/radconf01.gif",
+   "title": "Mudd Up! with DJ/Rupture"
+  },
+  "/playlists/DS": {
+   "description": "The finest in Micronesian doo-wop, Appalachian mambo, Turkish mariachi, pygmy yodeling of Baltimore, Portuguese juju, Cajun gamelan, tuba choirs from Mozambique, Inuit marching bands, Filipino free jazz, Egyptian kabuki theater, and throat singers of the Lower East Side.",
+   "host": "Doug Schulkind",
+   "image": "https://blogfiles.wfmu.org/DS/PL/2015/151016/hats.gif",
+   "title": "Give The Drummer Some with Doug Schulkind"
+  },
+  "/playlists/DT": {
+   "description": "A piercing, slicing, crushing odyssey through raw emotions, harsh noise, grinding blasts, hardcore punk, and unsettling thoughts. It's like if DS9 was more like Event Horizon, but as a radio show.",
+   "host": "",
+   "image": "",
+   "title": "Infinite Distortion"
+  },
+  "/playlists/DU": {
+   "description": "",
+   "host": "Pseu Braun",
+   "image": "",
+   "title": "DIFM (Do It For Me) with Pseu Braun"
+  },
+  "/playlists/DW": {
+   "description": "DIY music for the spirit; bummer jams for happy people; terrestrial music for space travelers; punchy, post-punk jitters, synth drones for the mindful; fuzz-drenched, basement rock to sooth the soul...",
+   "host": "",
+   "image": "",
+   "title": "Tom Dash"
+  },
+  "/playlists/DX": {
+   "description": "Anti-fascist researcher Dave Emory (spelled E-M-O-R-Y) goes into all the hidden truths and details about evil men and their trade practices.",
+   "host": "",
+   "image": "",
+   "title": "Dave Emory"
+  },
+  "/playlists/DY": {
+   "description": "Every Friday afternoon until the COVID-19 quarantine ends, we're throwing a weekly series of parties to \"dance away the crazy\"\u2014hosted by a different Drummer Stream DJ (and special guests)!",
+   "host": "",
+   "image": "",
+   "title": "Drummer Stream Discotheque"
+  },
+  "/playlists/DZ": {
+   "description": "",
+   "host": "",
+   "image": "http://blogfiles-bucket.wfmu.org.s3.amazonaws.com/DZ/misc/kallela2.jpg",
+   "title": "Music from Daddy's Hideaway"
+  },
+  "/playlists/EA": {
+   "description": "Description: Exuberance/Ebullience, banter, possibly an interview, context and connection, the familiar, the strange. Find: Symphonies of Treble, Words Of Expectation, stab, skronk, shimmer, sheen, The New Sound of Now, Ideas for Walls, pleasure, pith, Flutter and Wow, Motorik, cowbells, disco akimbo, at least one Cantankerous Singer, The German Language, shards of glass, Ethiopian Punk, organic, synthetic, sawtooths & squarewaves, Library Riffage, yesterday's recipes, the wrong speed, intentional static, floating, ethereal, time and timelessness.",
+   "host": "Derek Westerholm and DJ Babs",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/EA/Transmissions_Echo_Beach_6255836996138425.png",
+   "title": "Transmissions from Echo Beach with Derek Westerholm and DJ Babs"
+  },
+  "/playlists/EB": {
+   "description": "New music that could only have been made by that person at that time. An open-minded search for something I've not heard before.",
+   "host": "Peter Nelson",
+   "image": "http://blogfiles.wfmu.org/EB/Images/OutathewindowFull.jpg",
+   "title": "Eclectic Music for Mind and Bodhi with Peter Nelson"
+  },
+  "/playlists/ED": {
+   "description": "Every show starts with the \u201970s! We\u2019ll rediscover forgotten rockers, revisit unfairly maligned disco beats and replay power-pop favorites. Next: plenty of new releases, occasional live bands and more. Don\u2019t let the nickname confuse you.",
+   "host": "",
+   "image": "https://wfmu.org/kenzodb-marathon/images/202110-ED-evan-airhorn-mini.png",
+   "title": "The Evan \"Funk\" Davies Show"
+  },
+  "/playlists/EE": {
+   "description": "Wrap up your weekend with an excursion through the flowery underbelly of the 60s and 70s where the roots are deep, the weeds are plentiful and the grass is high. Sunday will never be the same.",
+   "host": "Julie",
+   "image": "https://wfmu.org/Gfx/playlist_images/EE/eclectic_4th_6522070115028288.jpg",
+   "title": "Eclectical Banana with Julie"
+  },
+  "/playlists/EG": {
+   "description": "An ongoing soundtrack for the as-yet-unwritten memoir, \"A Hundred Years of Solid 'Tude.\" Primitive pop, lo-fi skronk, malfunctioning electronics and a few juicy morsels from the Free Music Archive .",
+   "host": "Cheyenne",
+   "image": "",
+   "title": "Ephemeral Riffage with Cheyenne"
+  },
+  "/playlists/EH": {
+   "description": "It's time to fall out the window with me.",
+   "host": "Creamo Coyl",
+   "image": "https://wfmu.org/Gfx/playlist_images/EH/new_SAB_Boombox_SMALLER_7574361454583532.jpg",
+   "title": "Spin Age Blasters with Creamo Coyl"
+  },
+  "/playlists/EI": {
+   "description": "Futile expeditions to the edges of good taste, bad morals, and ugly intententions. Late night drives somewhere between Harold and Kumar Go To White Castle and The White Castle of Fear. Second Hand Pop, MIDI grunge soundalikes, and uncanny Japanese karaoke.",
+   "host": "",
+   "image": "",
+   "title": "Darren"
+  },
+  "/playlists/EL": {
+   "description": "Hex Reduction Hour.",
+   "host": "Emily L.",
+   "image": "",
+   "title": "Bedtime Stories with Emily L."
+  },
+  "/playlists/EM": {
+   "description": "A stereophonic stethoscope into the murmurs, rubs & gallops of the musical malformations we call freeform radio.",
+   "host": "",
+   "image": "",
+   "title": "Evan Muse"
+  },
+  "/playlists/EN": {
+   "description": "The finest corn around.",
+   "host": "Eva",
+   "image": "",
+   "title": "Moonshine Heather with Eva"
+  },
+  "/playlists/ER": {
+   "description": "Bricolage, ballet, soundtracks, antiquarian humour and vintage curios. Music for the howling and passive aggressive librarian lying dormant in us all. ( Visit homepage .)",
+   "host": "Ergo Phizmiz",
+   "image": "http://www.ergophizmiz.com/phujphactory.gif",
+   "title": "Phuj Phactory with Ergo Phizmiz"
+  },
+  "/playlists/ES": {
+   "description": "Each week Ed Shepp and his guests explore a theme plucked randomly from the perfume cloud over Macy's. May include (but is not limited to) talking, music, turkey sounds and eargasmic eclectitude.",
+   "host": "",
+   "image": "",
+   "title": "The Ed Shepp Radio Experiment"
+  },
+  "/playlists/ET": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Eliza"
+  },
+  "/playlists/EX": {
+   "description": "This is where all of culture and all of time are collapsed into one seductive portal and viewed through the panoramic lens of the exotic. Come and embark on an armchair-travel virtual-voyage to the heart of timeless darkness and beyond; embrace the numinous monolith of the exotic immensity. Let us find that place where hybridization meets its destiny as pure fantasy . Let us become observers observing those others who are ourselves . You wear your mask and I'll wear mine.",
+   "host": "Flash Strap",
+   "image": "https://wfmu.org/Gfx/playlist_images/EX/explorers_room_banner_2_2_6572108314901749.jpg",
+   "title": "Explorers Room with Flash Strap"
+  },
+  "/playlists/EY": {
+   "description": "the sound of the convergences of elation & grief, fantasy & reality; a show for the changelings, the shining, the misfits, the enchanted, the divergent, the despisers of small-talk, and the absolutely sublime.",
+   "host": "Naomi Shamble",
+   "image": "https://wfmu.org/Gfx/playlist_images/EY/material_eyez_6760564004543494.gif",
+   "title": "Material Eyez with Naomi Shamble"
+  },
+  "/playlists/FA": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Marc Farre"
+  },
+  "/playlists/FB": {
+   "description": "Archives Frank Balesteri, aka , was born February 2, 1960 and passed away on November 3rd, 2001. Frank was one of the greatest radio talents ever to grace WFMU's airwaves. His improvised comedy and spontaneous poetic rants delighted listeners and fellow DJs alike from 1981 to 1998. He will be missed but his inspiration will live on. Here are staff rememberances and here are photos of Frank.",
+   "host": "",
+   "image": "http://www.rsteviemoore.com/FB/fbfmu.jpg",
+   "title": "The Vanilla Bean"
+  },
+  "/playlists/FC": {
+   "description": "Hosted by various WFMU personalities, Radio Free Culture is a weekly program that explores digital culture, net neutrality, piracy, the broadcast spectrum, digital rights, and archives and libraries in the internet age. We'll be interviewing some of the nation's key figures at the intersection of music, multimedia, and digital technology. This program is supported in part by an award from the National Endowment for the Arts.",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/LB/Mara14/rfc600.png",
+   "title": "Radio Free Culture"
+  },
+  "/playlists/FD": {
+   "description": "Welcome to The Flange & Frigate - the UK's premier pub and social club, playing the finest in British psych, fey pop, mod, and lounge!",
+   "host": "DJ GeorgyGirl",
+   "image": "https://lorihajitura.files.wordpress.com/2019/06/the-flange-frigate-show-banner.png",
+   "title": "The Flange & Frigate with DJ GeorgyGirl"
+  },
+  "/playlists/FE": {
+   "description": "",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/FE/idontlikemusic.jpg",
+   "title": "Matt Fiveash"
+  },
+  "/playlists/FF": {
+   "description": "Whirled music: bumps and buzzes from other places and times.",
+   "host": "",
+   "image": "",
+   "title": "Lamin"
+  },
+  "/playlists/FG": {
+   "description": "The WFMU-O-Tron 6000 takes over in a HAL-like way to program your entertainment when humans aren't available.",
+   "host": "",
+   "image": "",
+   "title": "Flaming Robot of Love"
+  },
+  "/playlists/FH": {
+   "description": "A smorgasbord of genre-hopping aural happenings.",
+   "host": "Otis Fodder",
+   "image": "https://wfmu.org/Gfx/playlist_images/FH/logo_627858081795734.png",
+   "title": "Friendly Persuasion with Otis Fodder"
+  },
+  "/playlists/FI": {
+   "description": "Charles Mingus said jazz was a word invented to separate musicians from their money. Music for a Free World brings us together, drawing listeners to the healing power of smooth free jazz. Each week, surprise guests bring their own sides to spin and their instruments of choice to spontaneously jam.",
+   "host": "Dave Sewelson",
+   "image": "https://blogfiles.wfmu.org/FI/fotos/0119/deer.jpg",
+   "title": "Music For a Free World with Dave Sewelson"
+  },
+  "/playlists/FJ": {
+   "description": "Follow on Facebook HERE!",
+   "host": "Fatty Jubbo",
+   "image": "http://gregoryjacobsen.com/radio/cake_and_polka_parade.jpg",
+   "title": "Cake & Polka Parade with Fatty Jubbo"
+  },
+  "/playlists/FK": {
+   "description": "Reggae, rocksteady, ska, dancehall, ragga, and more\u2014from Funky Kingston Town to your home hi-fidelity system.",
+   "host": "Gary Sullivan",
+   "image": "https://1.bp.blogspot.com/-vSThMm10kPE/Xs3TlB11xKI/AAAAAAAAFSI/L2BsdL9ka5wokSIUJdXCd04aLN0k62r1ACLcBGAsYHQ/s1600/Solid%2BFoundation.jpg",
+   "title": "Solid Foundation with Gary Sullivan"
+  },
+  "/playlists/FM": {
+   "description": "A weekly dive into the Free Music Archive's vast and wondrous collection: cassette punk, indie-hop, freak-folk, and more electronic & experimental than you can shake a stick at. Join the Listening Party!",
+   "host": "Cheyenne",
+   "image": "http://blogfiles.wfmu.org/FM/imgs/beyondtheoctahedron.jpg",
+   "title": "FMA Listening Party with Cheyenne"
+  },
+  "/playlists/FN": {
+   "description": "Broadcasting live from Melbourne, Australia, it's a musical rollercoaster of Psychedelic Freak Outs, Funk & Disco Get Downs, Exotic Dances, Rock N Roll Gas Guzzlers, Hispanic Grooves, Indie & New Wave Haircuts, Gin Soaked Jazz, Spooky Guitar Twangers, Jumpin' Blues, Mid-Century Finger Snappers, Beats From the Streets, and Rhythms of the East. Guests are likely to drop by for live music, selections and recipes for good times. So tune in for an eclectic ride, a taste of the music being made in Australia and NZ, and stay connected across the oceans of sound",
+   "host": "The Knave",
+   "image": "https://wfmu.org/Gfx/playlist_images/FN/FMTM_2027_DIABOLIK_BANNER_USA_TIME_7867603481845231.png",
+   "title": "Five Miles To Midnight with The Knave"
+  },
+  "/playlists/FO": {
+   "description": "A rotation of steady cuts.",
+   "host": "Lil Stranger",
+   "image": "",
+   "title": "Buzzsaw with Lil Stranger"
+  },
+  "/playlists/FP": {
+   "description": "The unsung heroes of rock 'n' roll, presented at 45 RPM: 50s/60s bop, slop, & schlock. ( Visit homepage .)",
+   "host": "Rex",
+   "image": "https://wfmu.org/FPWR/FPgfx/RexRadioLogo.gif",
+   "title": "Fool's Paradise with Rex"
+  },
+  "/playlists/FQ": {
+   "description": "A weekly hour of unpredictable rockin' fun featuring unheard music with occasional history, commentary and anecdotes from host Harry Parmenter. THE FUNHOUSE offers the listener a brief respite from the onslaught of daily existence.",
+   "host": "Harry Parmenter",
+   "image": "https://wfmu.org/Gfx/playlist_images/FQ/The-Funhouse800_6352605012694448.jpg",
+   "title": "The Funhouse with Harry Parmenter"
+  },
+  "/playlists/FR": {
+   "description": "The Failure of Noise The Failure of Sound The Failure of Rock The Failure of the Avant Garde The Failure of the Space Age The Failure of Jazz The Failure of Psychedelia The Failure of Krautrock The Failure of Electronic The Failure of Pop The Failure of Free-form The Failure of the 21st Century",
+   "host": "Fabio",
+   "image": "https://wfmu.org/Gfx/playlist_images/FR/MARA2025-Fabio-030225_7410460723589889.gif",
+   "title": "Strength Through Failure with Fabio"
+  },
+  "/playlists/FS": {
+   "description": "Classic overnight radio with that feel of an unanticipated fill-in! Hour-long installation pieces, murmurs in the dark, endless hurtling to the bottomless abyss! Hi Mom!",
+   "host": "Jim the Poet",
+   "image": "",
+   "title": "Showy McShowface with Jim the Poet"
+  },
+  "/playlists/FT": {
+   "description": "Dear Dr. Whiplash\u2026 Legendary comedy group The Firesign Theatre returns to the air as WFMU presents 16 restored & remastered episodes of their notorious Los Angeles radio series The Firesign Theatre Radio Hour Hour, Dear Friends, and Let\u2019s Eat. ( Visit homepage .)",
+   "host": "",
+   "image": "http://wfmu.org/images/firesign1.jpg",
+   "title": "The Firesign Theatre Radio Hour"
+  },
+  "/playlists/FU": {
+   "description": "Eclectic radio with a heavy Dutch accent.",
+   "host": "Jan Turkenburg",
+   "image": "",
+   "title": "Frame Duggy Louder with Jan Turkenburg"
+  },
+  "/playlists/FV": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Mr. Fab"
+  },
+  "/playlists/FW": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "F. Windhausen"
+  },
+  "/playlists/FX": {
+   "description": "Live Audio Streams: Pop-up | 20k Real | 20k Windows Visit our audio streaming page for help",
+   "host": "Frank O'Toole",
+   "image": "http://blogfiles.wfmu.org/FX/image/iPhone_FXO.png",
+   "title": "Playlists and Archives for More Than A Few Exciting Moments with Frank O'Toole"
+  },
+  "/playlists/FY": {
+   "description": "Fringe Factory DJ Vikki Vaden takes a lysergic dive, deep down into the Sixties Underground to spin her favorite psych, garage, freakbeat, soul and hard rock sounds from 1966 to NOW! Featuring brand new releases, oldie obscurities and the occasional guest interview! Tune in every Wednesday at 8pm ET. 5PM PT Be sure to check out the past shows & playlists in the archives below! FACEBOOK | MIXCLOUD ARCHIVE | Pre WFMU-1690WMLB ARCHIVE | EMAIL THE FRINGE FACTORY",
+   "host": "DJ Vikki V",
+   "image": "https://wfmu.org/Gfx/playlist_images/FY/danceparty17_5942485689926141.jpg",
+   "title": "Fringe Factory with DJ Vikki V"
+  },
+  "/playlists/FZ": {
+   "description": "Glambient! (Sound collage, Cosmic Surrealism, Sacred and secular children's records, oddities, Anomalies, Guests - and a little Glam and Bubblegum!)",
+   "host": "Kitten Sparkles AKA Don Bolles",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/FZ/don_bolles_thumbnail_image0_5965589669103781.jpg",
+   "title": "The Fantastic World of Kitten Sparkles with Kitten Sparkles AKA Don Bolles"
+  },
+  "/playlists/GA": {
+   "description": "All the hits that fit, plus conversations about the grey area surrounding music and free culture in the digital era. The podcast features Creative Commons music from the Free Music Archive that you can download and share, legally!",
+   "host": "Jason Sigal",
+   "image": "http://blogfiles.wfmu.org/JI/Grey-Area-300x300-C.jpg",
+   "title": "Free Music Archive presents Grey Area with Jason Sigal"
+  },
+  "/playlists/GB": {
+   "description": "Live from Nashville! Hear performances and interviews with local and visiting bands, musicians and characters. Grade A Americana and beyond\u2014music deserving wider attention\u2014mostly made and recorded on small labels and in home studios. NYC native turned Nashvillian Gina Bacon hosts! (You can also hear Gina co-hosting Big Planet Noise with Bob Irwin on Mondays at 9pm/8c.)",
+   "host": "Gina Bacon",
+   "image": "https://i.imgur.com/GxNeOtt.jpg?1",
+   "title": "Someday Matinee with Gina Bacon"
+  },
+  "/playlists/GC": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Greg Cartwright Spins"
+  },
+  "/playlists/GD": {
+   "description": "A wide spectrum of music: jazz, R&B, rock, blues, funk, 60's psych, and special features.",
+   "host": "The Good Doctor",
+   "image": "",
+   "title": "Music Of Our Times with The Good Doctor"
+  },
+  "/playlists/GE": {
+   "description": "Unsung 60's rock'n'roll garage punk'n'beat.",
+   "host": "Laurent",
+   "image": "",
+   "title": "Big Beat Generation with Laurent"
+  },
+  "/playlists/GF": {
+   "description": "A small-c catholic preaching to the unevensong choir.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/GF/Gaylord_Fields_playlist_art_230103_6729745164754855.jpg",
+   "title": "Gaylord Fields"
+  },
+  "/playlists/GH": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Greg"
+  },
+  "/playlists/GI": {
+   "description": "Call and share your gig problems, horror stories, or gear / instrument / gig questions, with gig expert hosts Matt Mottel & Kevin Shea.",
+   "host": "Kevin S. and Matt M",
+   "image": "",
+   "title": "Gig Talk with Kevin S. and Matt M"
+  },
+  "/playlists/GK": {
+   "description": "",
+   "host": "",
+   "image": "https://wfmu.org/gks/playlist.gif",
+   "title": "Greasy Kid Stuff"
+  },
+  "/playlists/GL": {
+   "description": "Intrinsically curated, the music on this program\u2014exclusively vinyl played on Technic 1200 M3D turntables\u2014presents an illuminating collection of other-worldly grooves, beats, and sounds. Host Kim Sorise honors the jazz innovators, beat conductors, soul senders, and mind benders that traverse our musical and auditory landscapes. Grease for all. In music we trust.",
+   "host": "Kim Sorise",
+   "image": "https://wfmu.org/Gfx/playlist_images/GL/GGNewheader__1__6792450660477576.png",
+   "title": "Global Grease with Kim Sorise"
+  },
+  "/playlists/GM": {
+   "description": "Anyone can submit game show ideas and we'll play them on the air with our in-studio guests. Listeners are encouraged to call in and take part in the games.",
+   "host": "Jo Firestone",
+   "image": "",
+   "title": "Dr. Gameshow with Jo Firestone"
+  },
+  "/playlists/GN": {
+   "description": "Rev up your weekend as Misty Ginger hits the open road to bring you best in salacious entertainment. Broadcasting from her 1976 Dodge Street Van with engineer Dick Knox and sidekick Fluffy McFlufffluff... Misty's on the run and spreading fun.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/GN/MistyProgram_6412553308466672.jpg",
+   "title": "The Misty Ginger Roadshow"
+  },
+  "/playlists/GO": {
+   "description": "From hip Philly organ trios to soulful brothers & mystical sisters... to the sun-drenched beaches of Ipanema to eclectic soundtrack geniuses, it\u2019s all heard here on Gin & Orange radio...",
+   "host": "Bob Irwin",
+   "image": "https://wfmu.org/Gfx/playlist_images/GO/G_O_landing_page_7029307301567303.jpg",
+   "title": "Gin and Orange with Bob Irwin"
+  },
+  "/playlists/GP": {
+   "description": "A chaotic discussion about games, from the tabletop to the TV screen.",
+   "host": "Sara and Stu",
+   "image": "",
+   "title": "Games People Play with Sara and Stu"
+  },
+  "/playlists/GQ": {
+   "description": "Songs plucked from the garden.",
+   "host": "",
+   "image": "https://freeform.wfmu.org/Gfx/playlist_images/GQ/af-klint-2-e1747832160550-1_jpg-ezgif_com-resize_7515685865893346.jpg",
+   "title": "Garden of Edie"
+  },
+  "/playlists/GS": {
+   "description": "Three unstoppable hours of Dave playing face-melting hot rock jams, talking with extremely important guests, answering the telephone, and trying to figure out what all those knobs and buttons are for. A sincere effort to get the original members of Dokken back on speaking terms will also be made whenever possible.",
+   "host": "",
+   "image": "https://blogfiles.wfmu.org/KF/2013/dave_hill_title.jpg",
+   "title": "The Goddamn Dave Hill Show"
+  },
+  "/playlists/GT": {
+   "description": "Official Crumb Cake Capital Of The World.",
+   "host": "Cornelius Warwick",
+   "image": "https://wfmu.org/Gfx/playlist_images/GT/FUNKY_FOREVER_7434522722105917.gif",
+   "title": "Garbage Time with Cornelius Warwick"
+  },
+  "/playlists/GU": {
+   "description": "A melange of musical delights: ye-ye, psychedelic, classic soul, bubblegum, Bossa nova, easy listening & more!",
+   "host": "Colleen Crumbcake",
+   "image": "",
+   "title": "Sugartown Underground with Colleen Crumbcake"
+  },
+  "/playlists/GV": {
+   "description": "\"Greg was the winner of the South Plainfield School District's 'Bus Safety' Poster Contest in 1988.\"",
+   "host": "Greg from ZONE 5",
+   "image": "https://wfmu.org/Gfx/playlist_images/GV/Greatest_Adventure-IG-11_6244758686099277.png",
+   "title": "The Greatest Adventure with Greg from ZONE 5"
+  },
+  "/playlists/GW": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Give The Drummer Radio"
+  },
+  "/playlists/GX": {
+   "description": "An hour of prog and prog-adjacent music.",
+   "host": "Dave Mandl",
+   "image": "",
+   "title": "It's Complicated with Dave Mandl"
+  },
+  "/playlists/GY": {
+   "description": "A genre-blurring ride through synth pop, post-punk, disco, new wave, funk, and soul. From dance floor heat to left-field gems, this show is designed to surprise and stimulate with unpredictable, energetic, and infinitely replayable selections.",
+   "host": "",
+   "image": "",
+   "title": "Gianna Guerino"
+  },
+  "/playlists/GZ": {
+   "description": "Sounds from the past, present and future underground.",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/GZ/grace_7267537833063818.jpg",
+   "title": "Grace"
+  },
+  "/playlists/HA": {
+   "description": "Southern inspirational dada.",
+   "host": "Hearty White",
+   "image": "",
+   "title": "Miracle Nutrition with Hearty White"
+  },
+  "/playlists/HB": {
+   "description": "WFMU's Teen Advice Show.",
+   "host": "Veronica and Jenn",
+   "image": "",
+   "title": "Hot Probs with Veronica and Jenn"
+  },
+  "/playlists/HC": {
+   "description": "Quiet countenance, courageous compass. Girlish charm and boyish good looks! Off-kilter pop punk-tuated with mixed media.",
+   "host": "",
+   "image": "http://kahnartistry.net/wfmu/hc_logo.gif",
+   "title": "Faye"
+  },
+  "/playlists/HD": {
+   "description": "Turning over the toy box and jamming together the gloriously mismatched musical Lincoln Logs, Legos and Tinker Toys from Tin Pan Alley pluggers, pickled egg tavern weepers, lockstep soul ensembles, skinny-tie power poppers, Eurotrash ravers, moontanned art school rockers, drunken soccer anthems and anything else that seems like a good idea at the time. There are no guilty pleasures.",
+   "host": "Uncle Michael",
+   "image": "https://www.stylesdeluxe.com/hdtgtdr.jpg",
+   "title": "Hinky Dinky Time with Uncle Michael"
+  },
+  "/playlists/HF": {
+   "description": "The Hour Of Crap is an hour's worth of crap and I make no apologies!",
+   "host": "Don-O",
+   "image": "",
+   "title": "The Hour of Crap with Don-O"
+  },
+  "/playlists/HG": {
+   "description": "Twangs of all stripes and stuff that ends in -billy .",
+   "host": "Becky",
+   "image": "",
+   "title": "Honky Tonk Radio Girl with Becky"
+  },
+  "/playlists/HH": {
+   "description": "Swinging sets in many genres, including international pop & new music; and stuff your parents don't understand. Many bass players.",
+   "host": "",
+   "image": "",
+   "title": "McHuge Castanets"
+  },
+  "/playlists/HI": {
+   "description": "1hr of groin grabbers: Glam, goons, hard rock, braces-n-boots, bennies, booze, coke, cock-rock, stoned, \u2018stached , stooges, speed killers, proto-punk, pre-metal, thugs... The Dumb, Duh, Doy, Oi, Void Doid",
+   "host": "Terre the DJ",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/HI/hooligan_pic_5982913583182761.jpg",
+   "title": "Hooligan with Terre the DJ"
+  },
+  "/playlists/HK": {
+   "description": "Riff rock for riff raff, pop fizzle for the frazzled, chord changes of life for the menopausal teenagers, a safari in the jingle-jangle jungle. ( Visit homepage .)",
+   "host": "",
+   "image": "",
+   "title": "Pseu's Thing With A Hook"
+  },
+  "/playlists/HL": {
+   "description": "THE LOST RECORDINGS OF THESE LEGENDARY OVERNIGHT RADIO SHOWS WERE FOUND IN 2025 AND ARE PRESENTED HERE FOR THE FIRST TIME (with more to come!) . Art by Alex Grey",
+   "host": "Rusty Hoover",
+   "image": "https://wfmu.org/Gfx/playlist_images/HL/xyz_74965539487137.jpg",
+   "title": "The True Hallucinations Tapes with Rusty Hoover"
+  },
+  "/playlists/HM": {
+   "description": "I play great music and talk to people about stuff.",
+   "host": "",
+   "image": "http://www.wfmu.org/Playlists/HM/mr_hatch.jpg",
+   "title": "Hatch"
+  },
+  "/playlists/HN": {
+   "description": "List of Playlists Archives are in RealAudio format September 28, 2004 (Fill-in for Tom Scharpling) | Pop-up player! September 21, 2004 (Fill-in for Tom Scharpling) | Pop-up player! September 3, 2004 (Fill in for \"Give the Drummer Some\") | Pop-up player! \u00b7 August 14, 2004 (Fill-in for Terre T.) | Pop-up player! \u00b7 July 4, 2004 (Fill-in for Glen Jones) | Pop-up player! \u00b7 April 29, 2003 (Fill-in for Tom Scharpling) | Pop-up player! \u00b7 March 1, 2003 (Fill-in for Gaylord Fields) | Pop-up player! \u00b7 October 15, 2002 (Fill-in for Tom Scharpling.) | Pop-up player! \u00b7 July 18, 2002 (Fill-in for Dave the Spazz) | Pop-up player! \u00b7 June 1, 2002 | Pop-up player! \u00b7 May 25, 2002 | Pop-up player! May 18, 2002 | Pop-up player! May 11, 2002 | Pop-up player! May 4, 2002 (No show on 5/4. Brian Turner did a live remote from the record fair in this time slot. Clickhere for Brian's archives ) \u00b7 April 27, 2002 | Pop-up player! April 20, 2002 April 13, 2002 April 6, 2002 | Pop-up player! \u00b7 March 30, 2002 | Pop-up player! March 23, 2002 | Pop-up player! March 9, 2002 (Marathon 2002 - Pledge for Joe Strummer's Beer!) | Pop-up player! March 2, 2002 | Pop-up player! \u00b7 February 23, 2002 | Pop-up player! February 16, 2002 | Pop-up player! February 2, 2002 | Pop-up player! \u00b7 January 26, 2002 | Pop-up player! \u00b7 December 18, 2001 (Fill-in for \"The Best Show on WFMU\") | Pop-up player! \u00b7 November 12, 2001 | Pop-up player! November 5, 2001 | Pop-up player! \u00b7 October 29, 2001 | Pop-up player! October 22, 2001 | Pop-up player! \u00b7 September 24, 2001 | Pop-up player! September 17, 2001 | Pop-up player! September 10, 2001 | Pop-up player! September 3, 2001 | Pop-up player! \u00b7 August 27, 2001 | Pop-up player! August 20, 2001 | Pop-up player! August 13, 2001 | Pop-up player! August 6, 2001 \u00b7 July 30, 2001 (Guest DJ: Joe Strummer!) | Pop-up player! July 23, 2001 | Pop-up player! July 16, 2001 | Pop-up player! July 9, 2001 | Pop-up player! \u00b7 June 25, 2001 | Pop-up player! June 18, 2001 | Pop-up player! June 11, 2001 | Pop-up player! June 4, 2001 | Pop-up player! \u00b7 May 21, 2001 | Pop-up player! May 14, 2001 | Pop-up player! May 7, 2001 | Pop-up player! \u00b7 April 30, 2001 | Pop-up player! April 23, 2001 | Pop-up player! April 16, 2001 (RIP Joey Ramone) | Pop-up player! April 2, 2001 (Thank you! Thank you! Thank you!) | Pop-up player! \u00b7 March 26, 2001 (Again your generosity amazes me!) | Pop-up player! March 19, 2001 (You Generous Listeners, You!) | Pop-up player! March 12, 2001 | Pop-up player! March 5, 2001 | Pop-up player! \u00b7 February 26, 2001 | Pop-up player! February 19, 2001 | Pop-up player! February 12, 2001 | Pop-up player! February 5, 2001 | Pop-up player! \u00b7 January 29, 2001 | Pop-up player! January 8, 2001 | Pop-up player! January 1, 2001 | Pop-up player! Check out Hova's from 1999 & 2000 [ back to hova's home page ] ] [ E-mail Hova ] [ All artists played by Hova ] WFMU Home Page || Other WFMU Playlists || Listen to WFMU Online! Hova's web pages originally designed by Evan Davies Generated by KenzoDB , written 2000-2026 by Ken Garson async google analytics code MA 2011-02-25",
+   "host": "",
+   "image": "https://wfmu.org/hova/images/hitparade.gif",
+   "title": "Hova"
+  },
+  "/playlists/HP": {
+   "description": "All the spectacle and clamor you crave...without those pesky crowds.",
+   "host": "Bethany Ryker",
+   "image": "",
+   "title": "A440 / Stochastic Hit Parade with Bethany Ryker"
+  },
+  "/playlists/HQ": {
+   "description": "A philosophy, a spiritual path, a musical journey, a reconnecting of cultures, peoples, stories and community, both past and the future -- The Human Record relocates classical music as one expression of humanity's oldest technologies for remembering.",
+   "host": "Carol Gimbel",
+   "image": "",
+   "title": "The Human Record with Carol Gimbel"
+  },
+  "/playlists/HR": {
+   "description": "Shamanic vibrational love frequencies for the infinite mind. Shed all fear and allow the forces of nature to rattle your spine. We are the future. Welcome to the 5th Dimension.",
+   "host": "",
+   "image": "https://static.tumblr.com/26bca0eb3107facc5d2295f37952fc2a/x2qdlnj/IGjn5pm1e/tumblr_static_tumblr_static_3o8prpvudyckk04o0cg884gc0_640.gif",
+   "title": "HotRod"
+  },
+  "/playlists/HS": {
+   "description": "The sound of the 60s becoming the 70s...and beyond! Late-era garage and early hard rock, with a pinch of more \"modern\" sounds thrown in for flavor. Fuzz, frets, riffage, and wattage. Let your hair down on WFMU's Rock And Soul Radio and get a taste of the \"Hard Stuff\".",
+   "host": "Frank in Queens",
+   "image": "https://wfmu.org/Gfx/playlist_images/HS/Hard_Stuff_-_4x5_vertical_edit_6728617915562965.jpg",
+   "title": "Hard Stuff with Frank in Queens"
+  },
+  "/playlists/HT": {
+   "description": "Freeform radio with a predilection for planet shattering beats, rumbling guitars, bit mappy electronics, hash hazy strumming, and other related sonics for cultured and urbane criminal types. Please direct all complaints to the attention of our North Bergen office. ( Visit homepage .)",
+   "host": "",
+   "image": "https://media.giphy.com/media/J3BlD4W2r1mcK1vMWW/giphy.gif",
+   "title": "Mike Lupica"
+  },
+  "/playlists/HU": {
+   "description": "A time to be born, a time to die / A time to Robert Plant, a time to reap / A time to Killdozer, a time to heal / A time to laugh, a time to Take a Train to Cry. / A time to Build Me Up, Buttercup, a time to Stop Breaking Down / A time to dance, a time to September Morn / A time to cast away Stones / A time to gather Stones together. / A time of Love, a time of Hate Your Friends / A time of War, a time of Peace Piece / A time you may choogle / A time to refrain from chooglin\u2019. And a time to every Tortoise under heaven.",
+   "host": "Jeff Golick",
+   "image": "",
+   "title": "The Magic Hour with Jeff Golick"
+  },
+  "/playlists/HW": {
+   "description": "Library music + words + sounds ... 01:00:00 ... speedy - lightweight movement",
+   "host": "DJ GeorgyGirl",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/HW/Hi-Waisted_Modernists_Banner_02_6069075070163576.png",
+   "title": "High Waisted Modernists with DJ GeorgyGirl"
+  },
+  "/playlists/HY": {
+   "description": "Weird and wonderful sounds from outsider to weird covers and occasionally painful stuff from the Golden Age Of Stupidity.",
+   "host": "DJ Greg \"Spacebrother\" Bishop",
+   "image": "",
+   "title": "Stop Hitting Yourself with DJ Greg \"Spacebrother\" Bishop"
+  },
+  "/playlists/HZ": {
+   "description": "Hasta Ma\u00f1ana Monsieur! is your new go-to safe space for exotic dollar bin records, Latin classics and all that other funky stuff from under the sun. DJ Roy Santiago offers you a cool breeze in the summer and a warm blanket in the winter. Same goes for spring and fall but with other feelings. That's how we keep this show quattro stagioni like Vivaldi, baby!",
+   "host": "Roy Santiago",
+   "image": "https://wfmu.org/Gfx/playlist_images/HZ/hasta_manana_6838093341679658.jpg",
+   "title": "Hasta Ma\u00f1ana Monsieur! with Roy Santiago"
+  },
+  "/playlists/IA": {
+   "description": "Its real late but we still have a few more scenarios to play out\u2026. letting the mind wander and tying loose ends.",
+   "host": "Jen",
+   "image": "",
+   "title": "I Am Up with Jen"
+  },
+  "/playlists/IB": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "DA the DJ's Ichibunny Robot"
+  },
+  "/playlists/IC": {
+   "description": "Sad Lesbian Breakup Songs ( Visit homepage .)",
+   "host": "",
+   "image": "https://blogfiles.wfmu.org/IC/photos/Dave-B-montage-7.jpg",
+   "title": "Irwin Chusid"
+  },
+  "/playlists/ID": {
+   "description": "",
+   "host": "",
+   "image": "http://i.imgur.com/kCGsLXF.png",
+   "title": "Imaginary Radio"
+  },
+  "/playlists/IE": {
+   "description": "Sounds from the archive of the future, sonic drilling into the past, dissonant rumbling, lyrical melodies, noises (human, animal, mechanical, digital) inscrutable yet honest, desultory but consistent.",
+   "host": "David",
+   "image": "http://www.wfmu.org/Playlists/IE/dress-reduced2.jpg",
+   "title": "Inner Ear Detour with David"
+  },
+  "/playlists/IF": {
+   "description": "",
+   "host": "Cruciferous Green",
+   "image": "",
+   "title": "Side Show with Cruciferous Green"
+  },
+  "/playlists/IK": {
+   "description": ", who to his vast listening constituents is more affectionately known as IRA \"THE K\", has over the past few years become one of the top radio personalities in the country. His occasional disc jockey show over radio station WFMU in Jersey City in reality epitomizes the real . Like , it is a program that is unpredictable, filled with imaginative twists and turns, constantly bubbling with new ideas and packed solid with a wide range of unabashed good humor. is keenly aware of just what his young listeners want in the way of music and this awareness is constantly supported by the amazing percentage of records that are picked on his show as hits and eventually go on to become the nation's best selling records.",
+   "host": "",
+   "image": "http://yolatengo.com/images/Picture1_03.png",
+   "title": "Ira"
+  },
+  "/playlists/IL": {
+   "description": "In Real Life is a weekly show hosted by Emily and Kimzilla on WFMU. In each episode, Kim and Emily follow their own curiosity to interview people on about a variety of themes, getting the real scoop and learning about the real people behind each topic. Previous WFMU aired episodes include topics such as circus performers, taxicab drivers, bartender therapy, alien abductions, nudism and so much more.",
+   "host": "Emily and Kimzilla",
+   "image": "http://blogfiles.wfmu.org/IL/2017-07-01/Screen_Shot_2017-03-14_at_3.08.47_PM.png",
+   "title": "In Real Life with Emily and Kimzilla"
+  },
+  "/playlists/IM": {
+   "description": "Incorrect Music with Irwin Chusid and Michelle Boul\u00e9 A misguided tour of musical outsiders, bumbling celebs, no-hopers, corporate anthems, pop-eyed zealotry, uber-patriots, insufferable kids, Third-Eye Lounge crooners, and a whole range of Frankentunes. Live Audio Streams: Pop-up | 20k Real | 20k Windows Visit our audio streaming page for help This page is just for . You will also want to visit The Incorrect Music Web Site , and listen to selected archived programs , and E-mail Irwin Chusid and Michelle Boul\u00e9 !",
+   "host": "",
+   "image": "",
+   "title": "Incorrect Music"
+  },
+  "/playlists/IN": {
+   "description": "A show that focuses on sound and music from India, Africa and elsewhere across the Indian Ocean.",
+   "host": "Sonika",
+   "image": "",
+   "title": "Indian Ocean World with Sonika"
+  },
+  "/playlists/IO": {
+   "description": "Fuzz guitars and far out sounds from the 60\u2019s and beyond.",
+   "host": "Daisy Lacy",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/IO/Inner_Ear_Freakout_Banner_5948423467298205.jpg",
+   "title": "Inner Ear Freakout with Daisy Lacy"
+  },
+  "/playlists/IP": {
+   "description": "Vicki Bennett is Hallwalls Artist in Residence (HARP) at Hallwalls Contemporary Arts Center in Buffalo, NY from 2019-2020, and this is the home of a series of online micro-commissions programmed by the artist, where collaborators across the field of visual, audio and textual art respond to the subjects of first person / the fourth wall. The commissions and elements from the onsite exhibition are archived here at WFMU.",
+   "host": "People Like Us",
+   "image": "",
+   "title": "First Person, Fourth Wall with People Like Us"
+  },
+  "/playlists/IS": {
+   "description": "A yurt for the transgenred.",
+   "host": "Rich Hazelton",
+   "image": "",
+   "title": "Inflatable Squirrel Carcass with Rich Hazelton"
+  },
+  "/playlists/IT": {
+   "description": "Music to laze around with, just like slipping into a warm, comfortable bath; bubbling with many stringed instruments and occasional live performances. ( Visit homepage .)",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/IT/Newport-050807_5888722381347756.jpg",
+   "title": "Irene Trudel"
+  },
+  "/playlists/IW": {
+   "description": "Because you really are worth it, no matter what your parents told you. Listen to us Fridays at 7:30PM right here at worthit.wfmu.org from this link here. Call us during the broadcast at 201-536-9368 with your problems, big or small. Or you can email us ahead of time at [email protected] .",
+   "host": "Michele and Frangry",
+   "image": "",
+   "title": "\"I'm Worth It\" with Michele and Frangry"
+  },
+  "/playlists/IY": {
+   "description": "A call-in show about food with different weekly topics",
+   "host": "Alan Harding",
+   "image": "",
+   "title": "Is It Soup Yet? with Alan Harding"
+  },
+  "/playlists/JA": {
+   "description": "\"I listened yesterday. It's no reflection on you but I could'nt see where you were going or what you were going for. This early seventies thing did'nt get noticed the first time and you talk about friends of like Dealney and Bonnie who had records out like we're supposed to remember who they are. Then you play this long winded free jazz stuff that really grates on my nerves. And that noise without a beat and sounds like someones being pinched. Then you play a reggae song, I think you called it Dub, to what, be cool? You seem to really fetishize the whole folk thing too which is obnoxious to us who don't even care. I liked it when you played that punk song though. I like Joe Belock a lot.\" ( Visit homepage .)",
+   "host": "John Allen",
+   "image": "",
+   "title": "JA In The AM with John Allen"
+  },
+  "/playlists/JB": {
+   "description": "Listeners call in to join DJ Jonbenet and a rotating panel of crackpot guests to read and discuss the books she tells you to read.",
+   "host": "Bronwyn C.",
+   "image": "",
+   "title": "Jonbenet's Book Club with Bronwyn C."
+  },
+  "/playlists/JD": {
+   "description": "Music by people who are dead, crazy, foreign, or cheated out of royalties. Ideally all of the above.",
+   "host": "Jason Das",
+   "image": "http://www.gaswaternothing.com/images/wfmu/littlesmiler.jpg",
+   "title": "Karaoke Alarm Clock with Jason Das"
+  },
+  "/playlists/JE": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Jessica McInroy"
+  },
+  "/playlists/JF": {
+   "description": "Stark and surreal floating dramas that could only work on radio. Quite a few episodes from the vaults this season that haven't aired yet on WFMU.",
+   "host": "",
+   "image": "",
+   "title": "Joe Frank: Playlists"
+  },
+  "/playlists/JG": {
+   "description": "Music for people who can pull off blunt bangs. This is for you.",
+   "host": "Gemma Hoyt",
+   "image": "https://wfmu.org/Gfx/playlist_images/JG/max_edit_7319513113666136.jpg",
+   "title": "Jams Runs Free! with Gemma Hoyt"
+  },
+  "/playlists/JI": {
+   "description": "All the hits that fit\u2026and more!",
+   "host": "Jason Sigal",
+   "image": "https://blogfiles.wfmu.org/JI/talkscheap_11in.gif",
+   "title": "Talk's Cheap with Jason Sigal"
+  },
+  "/playlists/JJ": {
+   "description": "Grand pianos in the surf, singing frogs, hyphenated psych, outtakes, live collaging, twangy drone, old folk, and ephemeral pop.",
+   "host": "Jesse Jarnow",
+   "image": "",
+   "title": "The Frow Show with Jesse Jarnow"
+  },
+  "/playlists/JK": {
+   "description": "Varying forms of mostly syncopated electro-thump.",
+   "host": "",
+   "image": "",
+   "title": "Jack Mello"
+  },
+  "/playlists/JL": {
+   "description": "Freeful, Formless.",
+   "host": "",
+   "image": "",
+   "title": "Jason Elbogen"
+  },
+  "/playlists/JN": {
+   "description": "What is Soul? Well, it can come in many forms, all of which I will play for you now. A little yummy dub, some lovely bits of left field dance music, rump-shaken samba and soul from the 60's to today, and even at times a dreamy mix of fuzzy guitars and gentle basslines with a touch of hiphop inspired soulbeats. Top of the line, mint condition sounds.",
+   "host": "Jantine B",
+   "image": "http://www.lukechueh.com/images/paintings/paintings-whole/Mourning-Wood-Tears.jpg",
+   "title": "Mint Condition with Jantine B"
+  },
+  "/playlists/JO": {
+   "description": "",
+   "host": "Dez",
+   "image": "https://jamesrfernandez.files.wordpress.com/2016/11/wp-1479618841027.png",
+   "title": "The ShoutHouse with Dez"
+  },
+  "/playlists/JP": {
+   "description": "Plenty of Tull. Some other bands too if they rock.",
+   "host": "",
+   "image": "",
+   "title": "Jim Price"
+  },
+  "/playlists/JQ": {
+   "description": "Familiar & forgotten gems from 50-plus years of music on the darker side, shoegaze, synthpop, goth, psychedelia, darkwave, with unapologetic detours into 70s pop. In a dark night of the soul, it's always 3 o'clock in the morning.",
+   "host": "Julie",
+   "image": "https://blogfiles.wfmu.org/JQ/fmuchurch.jpg",
+   "title": "Dark Night of the Soul with Julie"
+  },
+  "/playlists/JR": {
+   "description": "Music for nothing to do all day but to sit on the porch in your underwear and drink cheap wine!",
+   "host": "",
+   "image": "",
+   "title": "Jessica"
+  },
+  "/playlists/JS": {
+   "description": "An hour of life with Glen Jones. Talk about things that need talking about. Rants about things that could use a good rant. Conversation with folks worth conversing with.",
+   "host": "",
+   "image": "http://wfmu.org/Playlists/GJ/jonesville.jpg",
+   "title": "Jonesville Station"
+  },
+  "/playlists/JU": {
+   "description": "Join Jo Firestone for some smooth and easy soft rock every week. Call in and dedicate a song if you feel like someone really deserves one.",
+   "host": "Jo Firestone",
+   "image": "",
+   "title": "Dedications with Jo Firestone"
+  },
+  "/playlists/JV": {
+   "description": "Faithfully unfaithful.",
+   "host": "Fidel",
+   "image": "",
+   "title": "Infidelity with Fidel"
+  },
+  "/playlists/JW": {
+   "description": "Tedium, exhaustion, and quite the opposite.",
+   "host": "",
+   "image": "",
+   "title": "Jonathan Williger"
+  },
+  "/playlists/JX": {
+   "description": "phile: lover, enthusiast. Let me share my enthusiasms! (mostly the one for music)",
+   "host": "Jeff Moore",
+   "image": "",
+   "title": "Phile with Jeff Moore"
+  },
+  "/playlists/JY": {
+   "description": "An aural oasis with music and guests live music, and chitchat and the records we get a party with small talk and jesting and jeering but really our main goal is to leave your ears cheering",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/JY/IMG_4141.JPG",
+   "title": "Janky Ray\u2019s Radio Riot"
+  },
+  "/playlists/JZ": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Sheena's Jungle Room Stream"
+  },
+  "/playlists/KA": {
+   "description": "Ska, Rocksteady, Boss Reggae, Soul, and R&B... Intensified!",
+   "host": "Mike Sin",
+   "image": "https://imgur.com/AwAdQZ9.png",
+   "title": "Ranking Full Stop with Mike Sin"
+  },
+  "/playlists/KB": {
+   "description": "Back in 1979, I made the decision to accept Dr Demento as my personal savior. Since then, with the help of his apostles Spike, Al, Stan and Black-Eyed Susan Brown, I have made it my mission to spread the Gospel of the Firesign and the Word of the Waller. Please join me and my fellow seekers as we find the Wisdom we crave and the Rapture we deserve. A new sermon every Tuesday (and NO collection plate!).",
+   "host": "KBC",
+   "image": "",
+   "title": "Bitslap with KBC"
+  },
+  "/playlists/KC": {
+   "description": "Brothers and Sisters...the time has come for each and every one of you to decide whether you are going to be the problem or whether you are going to be the solution! You must choose Brothers, you must choose! It takes five seconds to realize that it's time to get down with it. It's time to move! Are you ready to testify? I give you a testimonial: Kick Out The Jams with Joey D!",
+   "host": "Joey D",
+   "image": "https://wfmu.org/Gfx/playlist_images/KC/kick_out_jams_05-foto-punk-anni-ottanta_6346751149782981.jpg",
+   "title": "Kick Out The Jams with Joey D"
+  },
+  "/playlists/KD": {
+   "description": "Featuring live music from people under the age of 18!",
+   "host": "Jesse Krakow",
+   "image": "",
+   "title": "Minor Music with Jesse Krakow"
+  },
+  "/playlists/KE": {
+   "description": "A mix of all that 50's/60's good stuff, from moody rock-a-ballads to wild-ass shouting.",
+   "host": "Bloodshot Bill",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/KE/Bloodshot_Bill_2_5955158146822880.jpg",
+   "title": "Knee Deep with Bloodshot Bill"
+  },
+  "/playlists/KF": {
+   "description": "Come for the peace and tranquility; stay for the guttural screaming.",
+   "host": "",
+   "image": "",
+   "title": "Ken"
+  },
+  "/playlists/KG": {
+   "description": "Live Audio Streams: Pop-up | 20k Real | 20k Windows Visit our audio streaming page for help",
+   "host": "",
+   "image": "",
+   "title": "Kenny G's Hour of Pain"
+  },
+  "/playlists/KH": {
+   "description": "Visit the Hits From The Crypt homepage",
+   "host": "",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/KH/general-cover-v2_5733433958416138.jpg",
+   "title": "Hits From The Crypt"
+  },
+  "/playlists/KI": {
+   "description": "Music, love & spoken word for the groovy jet-set generation. Dig what's really happening for today's people.",
+   "host": "DJ GeorgyGirl",
+   "image": "https://wfmu.org/Gfx/playlist_images/KI/KITSCH___SYNC_LOGO_7249552699886303.png",
+   "title": "Kitsch & Sync with DJ GeorgyGirl"
+  },
+  "/playlists/KJ": {
+   "description": "Bad advice for good listeners. Good advice for bad listeners. What's your problem? 201-209-9368.",
+   "host": "",
+   "image": "",
+   "title": "The Kelly Jones Show Starring Bronwyn Carlton"
+  },
+  "/playlists/KK": {
+   "description": "A weekly adventure in phonography: field recordings, brainwave therapy, rattling noises and other esoteric dance music.",
+   "host": "Jesse Kaminsky",
+   "image": "",
+   "title": "Neighbors Noise with Jesse Kaminsky"
+  },
+  "/playlists/KM": {
+   "description": "Brian Tomsic hosts \"Kingston Confidential\". Host of the \"Train To Skaville\" radio program/podcast for WCBN in Ann Arbor, MIchigan, Brian has been accumulating a massive collection Jamaican of music for decades. He'll be conducting an investigation into the deep reaches of his shelves to find the juiciest musical biscuits for your Sunday morning entertainment.",
+   "host": "Brian Tomsic",
+   "image": "",
+   "title": "Kingston Confidential with Brian Tomsic"
+  },
+  "/playlists/KN": {
+   "description": "The Radio Is Broken is a three-hour spelunk through the canyons and fissures of humanity's collective unconscious. It sounds as if a field recording of the Culture Industry were a sonic juggernaut barreling down a rickety track\u2014except that tunnel ahead is just painted onto a sheer cliff wall. With occasional forays into what might pass for \"normal\" music. Prerequisite journey: Cratedigger's Lung",
+   "host": "Rich In Washington",
+   "image": "",
+   "title": "The Radio Is Broken with Rich In Washington"
+  },
+  "/playlists/KO": {
+   "description": "Musique concr\u00e8te to Beautiful Music and everything in between. All styles served here. Laissez-faire free-form!",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/KO/KO_free-form_roller_coaster_6727938230908242.png",
+   "title": "Krys O's Free-Form Roller Coaster"
+  },
+  "/playlists/KS": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Kelly"
+  },
+  "/playlists/KT": {
+   "description": "Extra-strength katnip for kurious kritters. Music\u2026or Noise? Beats, drones, murmurs, melodies, found sounds and things that go bleep in the night.",
+   "host": "Kat",
+   "image": "",
+   "title": "Tiger Tea with Kat"
+  },
+  "/playlists/KU": {
+   "description": "\"I fancy him at the court of Minos, anxious to know what sort of unmentionable monster the Minotaur may be, whether he is as frightful as all that or perhaps charming?\" - Albert Camus ( Visit homepage .)",
+   "host": "Kurt Gottschalk",
+   "image": "https://blogfiles.wfmu.org/LB/kurt.png",
+   "title": "Miniature Minotaurs with Kurt Gottschalk"
+  },
+  "/playlists/KW": {
+   "description": "A sexy, multi-genre romp through time and space. Sifting through the crap to pull brand spankin' new tunes every Friday. Ketchup/Catsup.",
+   "host": "Dave Bombay",
+   "image": "https://blogfiles.wfmu.org/KW/Gifs/KS_2.jpg",
+   "title": "Knuckle Sandwich with Dave Bombay"
+  },
+  "/playlists/LA": {
+   "description": "",
+   "host": "",
+   "image": "http://www.rsteviemoore.com/FB/larrymookie.jpg",
+   "title": "Larry and Mookie"
+  },
+  "/playlists/LB": {
+   "description": "Fist-pumping, air-drumming freeform mayhem. Caffeinated rock, experimental pop, oddball beats, and novelties.",
+   "host": "",
+   "image": "http://www.wfmu.org/podcast_images/bunny.gif",
+   "title": "Liz Berg"
+  },
+  "/playlists/LC": {
+   "description": "Anti-inflammatory sounds from the natural world, for old people and children alike. You should be wiggling in your carseat/park bench.",
+   "host": "Lia",
+   "image": "",
+   "title": "Lacuna with Lia"
+  },
+  "/playlists/LD": {
+   "description": "for Lou D'Antonio's legendary, long-running (1962-1990) WFMU radio program The Hour of the Duck . The archives will expand as tapes are discovered, donated, digitized, and posted. We're compiling playlists to the best of our ability (feel free to submit info if you're listening to an archived program). Lou did not always offer set-list recaps in his mic breaks, so there's going to be a lot of blank spaces. If you have tapes of Lou's broadcasts (including program fragments, any format, any condition), please contact the program director . We expect to compile a complete archive of every program Lou ever hosted by the year 2259. Special thanks to Ernie Indradat for tape transfers and digitization services. NOTE: At present the WFMU archives database only allows entries as far back as 1970. Hence, archived programs from the 1960s are ID'ed as \"January 1970,\" with actual show dates following in bold. WFMU's Lou D'Antonio Memorial tribute page",
+   "host": "Lou D'Antonio",
+   "image": "http://www.wfmu.org/LOU/Lou_Nov_73",
+   "title": "Hour of the Duck with Lou D'Antonio"
+  },
+  "/playlists/LE": {
+   "description": "A live, improvised sound collage experiment, going back 28 years , weaving mesmerizing new soundscapes from found and collected materials right in the present moment. Pop music, speeches, live phone calls and spontaneous monologues become ambient loopy layered threads riding the liminal spaces between waking and dreaming. [On hiatus.] ( Visit homepage .)",
+   "host": "",
+   "image": "https://counterfolk.com/ken/extrav/images/KenzoCollage081222-467x350.jpg",
+   "title": "Ken's Last Ever Radio Extravaganza"
+  },
+  "/playlists/LF": {
+   "description": "",
+   "host": "Delphine Blue",
+   "image": "",
+   "title": "The Rest Is Noise with Delphine Blue"
+  },
+  "/playlists/LG": {
+   "description": "Obscure musical gems, avant experimentation, and classics worth rehearing. A conurbation of Leslie speakers, timbales, plungers, arch-tops, tablas, and squeaky reeds. Black ties, pork pies, Cuban boots, Nudie suits, bobbysocks, turtlenecks, and high-heeled sneakers. Jazz is the north star but it\u2019s a wide universe, so says The Laughing Clock.",
+   "host": "DJ Peter",
+   "image": "https://wfmu.org/Gfx/playlist_images/LG/Laughing_Clock_logo_by_smc_693764470938910.png",
+   "title": "The Laughing Clock with DJ Peter"
+  },
+  "/playlists/LH": {
+   "description": "Visiting WFMU listeners take an hour.",
+   "host": "",
+   "image": "",
+   "title": "The Listener Hour"
+  },
+  "/playlists/LI": {
+   "description": "In the spring of 2002, the ACSM Committee won a huge victory in their ten year fight to protect contemporary culture from the devastating effects of cultural strip mining. ( Visit homepage .)",
+   "host": "R. Lim",
+   "image": "",
+   "title": "Janitor From Mars with R. Lim"
+  },
+  "/playlists/LJ": {
+   "description": "A warm rush of now sound, easy listening, lounge, sunshine pop, and weirdness. This is what it sounds like inside my head.",
+   "host": "DJ GeorgyGirl",
+   "image": "https://wfmu.org/Gfx/playlist_images/LJ/LoriHajiTura_Banner_02_6067401882739664.png",
+   "title": "LoriHajiTura with DJ GeorgyGirl"
+  },
+  "/playlists/LK": {
+   "description": "Andrea Silenzi speaks with friends, experts, guys in bars, and her own Grandma Phyllis about where love and sex meets technology.",
+   "host": "Andrea Silenzi",
+   "image": "",
+   "title": "Why Oh Why? with Andrea Silenzi"
+  },
+  "/playlists/LL": {
+   "description": "",
+   "host": "Mr. Soul Motion",
+   "image": "",
+   "title": "The Happy Hour with Mr. Soul Motion"
+  },
+  "/playlists/LM": {
+   "description": "A viking ship appears on the horizon, a likeness of Alice Coltrane carved into its bow. Rare birds flock together to sing Francoise Hardy as soul hits. A sunset of blips and bleeps fills the air.",
+   "host": "Trouble",
+   "image": "https://www.wfmu.org/Playlists/HT/CatHat3.jpg",
+   "title": "This Is The Modern World with Trouble"
+  },
+  "/playlists/LN": {
+   "description": "",
+   "host": "Sophie",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/LN/Sound_Landscapes_1_6231655832158276.gif",
+   "title": "Sound Landscapes with Sophie"
+  },
+  "/playlists/LO": {
+   "description": "Almost every week since 2016 Kris Holmes has been hosting The Long Way Home on WFMU's Give The Drummer Radio. Broadcasting from San Antonio, Texas but originally from New Zealand where he began hosting Radio shows back in 2006. Kris spent 25 years traveling the world as a DJ & has also been a professional guitarist since the mid-90s with a host of live & studio credits (under a variety of pseudonyms) to his name. Largely retired from all that carry on, tune in here every Tuesday night as he spins 45s from his extensive & ever-growing collection. Recommended for fans of vintage Soul, Funk & R&B.",
+   "host": "Kris Holmes",
+   "image": "",
+   "title": "The Long Way Home with Kris Holmes"
+  },
+  "/playlists/LP": {
+   "description": "Do you really want to be free?",
+   "host": "Laure",
+   "image": "",
+   "title": "I'm Sorry I Had To Kill That Guy with Laure"
+  },
+  "/playlists/LQ": {
+   "description": "Fusion Jazz and Modern Sounds.",
+   "host": "DJ Nogood Nick",
+   "image": "https://wfmu.org/Gfx/playlist_images/LQ/els_chuck-jones_7116602204404693.png",
+   "title": "Electric Lazy Susan with DJ Nogood Nick"
+  },
+  "/playlists/LR": {
+   "description": "\u201cLittle Records\u201d is a two hour radio show hosted by \u201cThe Big G\u201d focusing on the little Records, both literal and figurative. 45\u2019s of high quality but lowly chart stature. Mostly we\u2019ll be covering Blues, Jazz, R&B, Country and Rock & Roll, but the show is freeform so anything that\u2019s appeared on a 45RPM record, starting with RCA\u2019s introduction of the format in 1949 is fair game.",
+   "host": "The Big G",
+   "image": "",
+   "title": "Little Records with The Big G"
+  },
+  "/playlists/LS": {
+   "description": "Adventures in maximalism.",
+   "host": "Bronwyn Bishop",
+   "image": "http://www.hiphopslam.com/bj/online_photos_2016/love_is_only_sleeping__the_monkees_1967__by_monkeebeatles-d92a3iy.jpg",
+   "title": "Love Is Only Sleeping with Bronwyn Bishop"
+  },
+  "/playlists/LT": {
+   "description": "Unexpected tunes from around the globe",
+   "host": "Lariza",
+   "image": "",
+   "title": "Rising with Lariza"
+  },
+  "/playlists/LU": {
+   "description": "Where the kerning is tight and the grievances are typographical.",
+   "host": "Jackie",
+   "image": "",
+   "title": "Between The Lines with Jackie"
+  },
+  "/playlists/LV": {
+   "description": "Cool and Strange Music, Ephemeral Media, Found Sounds, Private Press and Outsider Music.",
+   "host": "BC Sterrett",
+   "image": "",
+   "title": "Lost Media Archive (The Radio Show) with BC Sterrett"
+  },
+  "/playlists/LW": {
+   "description": "Life is reality, reality is life. It depends on where you stand. If you look within your own soul my friend, you will truthfully understand. CC's program originates on Riverwest Radio , 104.1 FM in Milwaukee, Wisconsin.",
+   "host": "CC",
+   "image": "http://blogfiles.wfmu.org/KF/PD/hubble_1.jpg",
+   "title": "Life: Welcome to Reality with CC"
+  },
+  "/playlists/LX": {
+   "description": "Let's Go to the Hop with Doo Wop and Doo Wop \"ish\" sounds of the 50's and 60's.",
+   "host": "medson",
+   "image": "https://wfmu.org/Gfx/playlist_images/LX/Screenshot_2023-10-05_at_4_04_08_PM_6965363956368455.jpg",
+   "title": "Rama Lama Ding Dong with medson"
+  },
+  "/playlists/LY": {
+   "description": "Where in the hell can the raggy ectoplasms of Hank Williams, George Wallace and Ugly Al Dixon and the warm blooded bodies of the local, slacker, underachieving barefoot walkers go to intersect with the upscale blueblood babies with a soulfunk itch? That'd be a lounge named Leroy. Listen in every Saturday to the denizen hubbub and the soulfunkgospel of dj casequarter.",
+   "host": "djcasequarter",
+   "image": "",
+   "title": "Live from Leroy with djcasequarter"
+  },
+  "/playlists/LZ": {
+   "description": "The Push Bin is a collection of sounds recommended to keep your body twitching and your head throbbing. Beats, people yelling, noise, horror movie soundtracks, dub, rock, experimental, and hip-hop will all be mixed into one huge wonderful mess. All delivered in a highly caffeinated and friendly manner.",
+   "host": "Lou",
+   "image": "http://www.wfmu.org/Playlists/HT/pushbin.jpg",
+   "title": "The Push Bin with Lou"
+  },
+  "/playlists/MA": {
+   "description": "Music That Melts in Your Ears.",
+   "host": "Maria Levitsky",
+   "image": "",
+   "title": "Day For Night with Maria Levitsky"
+  },
+  "/playlists/MB": {
+   "description": "The Time Travel Musical Bazaar is a 30 minute slab of improvised junkshop turntablism from Ergo Phizmiz & The Travelling Mongoose. Using found, discarded and forgotten vinyl, three or four portable turntables, and no headphones or form of pre-monitoring, Ergo & the Mongoose take you on a weekly trip back and forward through time with chance, spontaneous collages. Each podcast will be accompanied by text, images, and occasional extra audio features on the TTMB blog . ( Visit homepage .)",
+   "host": "Ergo Phizmiz & The Travelling Mongoose",
+   "image": "",
+   "title": "The Time Travel Musical Bazaar, with Ergo Phizmiz & The Travelling Mongoose"
+  },
+  "/playlists/MC": {
+   "description": "Archives Archives of older Mr. C shows can be found on Mr. Finewine's Downtown Soulville page !",
+   "host": "",
+   "image": "",
+   "title": "Mister C Soul Spectacular"
+  },
+  "/playlists/MD": {
+   "description": "Drawing an endless knot. Improvised, international, American, old, abstract, other.",
+   "host": "Scott McDowell",
+   "image": "http://blogfiles.wfmu.org/MD/TLR_crop.jpg",
+   "title": "The Long Rally with Scott McDowell"
+  },
+  "/playlists/MF": {
+   "description": "Visit the Marathon Finale homepage",
+   "host": "",
+   "image": "",
+   "title": "Marathon Finale"
+  },
+  "/playlists/MG": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Marc Grobman"
+  },
+  "/playlists/MH": {
+   "description": "Music for your inner 17-year old.",
+   "host": "",
+   "image": "https://wfmu.org/Playlists/HT/rockism.JPG",
+   "title": "Martha"
+  },
+  "/playlists/MI": {
+   "description": "Noise, black metal, drone, psych, neofolk, and Lindsay Lohan fun for everyone.",
+   "host": "",
+   "image": "",
+   "title": "Mita!"
+  },
+  "/playlists/MJ": {
+   "description": "An odyssey of the ears powered by the moon, the stars, & a pixie dusting of ecstatic electricity...",
+   "host": "Carol",
+   "image": "https://blogfiles.wfmu.org/ruth/MJ/Lucy.jpg",
+   "title": "Serious Moonlight Sonatas with Carol"
+  },
+  "/playlists/MK": {
+   "description": "\"An honest show.\" - A Listener.",
+   "host": "",
+   "image": "",
+   "title": "Dan Mackta"
+  },
+  "/playlists/ML": {
+   "description": "I am but a vessel. ( Visit homepage .)",
+   "host": "",
+   "image": "http://www.wfmu.org/Playlists/Monica/veiled_women.jpg",
+   "title": "Monica"
+  },
+  "/playlists/MN": {
+   "description": "Theme (n) - the subject of talk, a piece of writing, a person's thoughts, or an exhibition; a topic.",
+   "host": "Meghan",
+   "image": "https://farm8.staticflickr.com/7246/7649878912_64c5699c6f_b.jpg",
+   "title": "Underwater Theme Park with Meghan"
+  },
+  "/playlists/MO": {
+   "description": "Twang rock for now cowboys, gutbucket blues, front porch bluegrass, American soul of all sorts. Lots of live music too.",
+   "host": "Meredith Ochs",
+   "image": "",
+   "title": "Trash, Twang and Thunder with Meredith Ochs"
+  },
+  "/playlists/MP": {
+   "description": "Sonically improved, carefully selected and always potentially interesting.",
+   "host": "Eric Kilkenny",
+   "image": "",
+   "title": "Medium Cool with Eric Kilkenny"
+  },
+  "/playlists/MQ": {
+   "description": "",
+   "host": "",
+   "image": "http://farm3.static.flickr.com/2358/2038211749_df8a3429c3_o.jpg",
+   "title": "Marcus"
+  },
+  "/playlists/MR": {
+   "description": "\"What do you know? How have you lived...to know...what's beautiful?\" - Pat Ast, HEAT (1972)",
+   "host": "",
+   "image": "http://www.markallencam.com/MarkAllenPlaylistImage.jpg",
+   "title": "Mark Allen"
+  },
+  "/playlists/MS": {
+   "description": "A chimpified, sonic soiree of overmodulated, toe-stubbing rock and roll. ( Visit homepage .)",
+   "host": "Dave the Spazz",
+   "image": "https://blogfiles.wfmu.org/MS/monkey_piano.gif",
+   "title": "Music To Spazz By with Dave the Spazz"
+  },
+  "/playlists/MT": {
+   "description": "Occasional Fill-ins and unbridled joy from around the planet.",
+   "host": "",
+   "image": "",
+   "title": "Moshik Temkin"
+  },
+  "/playlists/MU": {
+   "description": "The piece begins with every unborn horse fetus on Earth falling out of the conductor's face as soon as he steps up to the podium to make his opening remarks.",
+   "host": "",
+   "image": "",
+   "title": "Jefferson"
+  },
+  "/playlists/MV": {
+   "description": "A sight for sore ears. Power pop, freakbeat, and psychedelic songs for all six senses.",
+   "host": "Mike Sin",
+   "image": "http://i.imgur.com/xUC6i1W.jpg",
+   "title": "Optical Sound with Mike Sin"
+  },
+  "/playlists/MW": {
+   "description": "An exploration into the musical output of religious cults, new religious movements, and individuals of a spiritually inspired and divine nature.",
+   "host": "Micah",
+   "image": "https://pro2-bar-s3-cdn-cf3.myportfolio.com/0012758a-57b6-4a9d-a17b-e0673b0fbf71/e15095bc-e668-4408-beb2-acf137ab57da_rw_1920.png?h=a9863163b22af559a15d0da4cc0a68c8",
+   "title": "Music Of Mind Control with Micah"
+  },
+  "/playlists/MX": {
+   "description": "Another season of hour mixes especially made for WFMU by some of the world's most respected innovators in collage, turntablism, mash-ups and general sounds manipulation. Different guests weekly, introduced to you by DJ Jesuspants.",
+   "host": "DJ Jesuspants",
+   "image": "",
+   "title": "Re:Mixology with DJ Jesuspants"
+  },
+  "/playlists/MY": {
+   "description": "Music without words, words without music, and combinations therein. The freeform soundtrack for working, shirking, or twerking.",
+   "host": "Mary Wing",
+   "image": "",
+   "title": "100% Whatever with Mary Wing"
+  },
+  "/playlists/MZ": {
+   "description": "An hour of vintage calypso, soca, mento, pan, and related Caribbean genres - and NO reggae (or Belafonte). Sexy and saucy, ribald and raunchy recordings from the 1920s to the 1980s, and occasionally later. Hear tropical and topical chunes from the Duke of Iron, Lord Kitchener, Wilmoth Houdini, The Mighty Sparrow, Lords Invader and Nelson, Atilla the Hun, Terror, Executor, King Radio, and other colorfully named calypsonians of yore. Hosted by the mythical Muriel and a white Jewish guy from the Jersey suburbs. Click here to visit the Muriel's Treasure blog. ( Visit homepage .)",
+   "host": "Irwin",
+   "image": "",
+   "title": "Muriel's Treasure with Irwin"
+  },
+  "/playlists/NA": {
+   "description": "An all vinyl \u201coldies\u201d radio show with an occasionally loose and changing definition of what that might include. Things to make you dance, things to make you cry, things that hopefully won\u2019t make you turn to a different stream\u2026",
+   "host": "Richard J.",
+   "image": "https://wfmu.org/Gfx/playlist_images/NA/nervous_boogie_7140586661541404.png",
+   "title": "Nervous Boogie with Richard J."
+  },
+  "/playlists/NB": {
+   "description": "The forgotten flypaper strip entangling the flotsam and detritus of pop culture.",
+   "host": "Nick The Bard",
+   "image": "https://blogfiles.wfmu.org/NB/norflaxtitle.jpg",
+   "title": "Norflax Oxdun Sidetower with Nick The Bard"
+  },
+  "/playlists/NC": {
+   "description": "~~~~ Yapping ~ Joshing ~ SkibidiOhioRizzing ~ To OOVOO JAVER never going ~~~~ \uff3f\uff3f \ud83c\udf80\uff1e \u30d5 | _ _ l \uff0f` \u30df_w\u30ce / | / \u30fd \uff89 \u2502 | | | \uff0f\uffe3| | | | | (\uffe3\u30fd\uff3f_\u30fd_)__) \uff3c\u4e8c\u3064",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/NC/nadia_now_7446541481984897.jpg",
+   "title": "Nadia Now!"
+  },
+  "/playlists/ND": {
+   "description": "New and vintage beats and pieces, with more than the occasional wrong turn at Albuquerque. ( Visit homepage .)",
+   "host": "$mall \u00a2hange",
+   "image": "https://wfmu.org/Gfx/playlist_images/ND/wfmu_flyer_20_06_23_595967223648167.jpg",
+   "title": "Nickel And Dime Radio with $mall \u00a2hange"
+  },
+  "/playlists/NE": {
+   "description": "Weird women, girl groups, international pop, early electronica, dub reggae. Music to send to space.",
+   "host": "Flannery",
+   "image": "https://wfmu.org/Gfx/playlist_images/NE/banner-wfmu_6550883787181851.gif",
+   "title": "New Flanland with Flannery"
+  },
+  "/playlists/NF": {
+   "description": "pumped/thrashing//chilled/dancing and tiffany.",
+   "host": "Tiffany",
+   "image": "http://blogfiles.wfmu.org/KF/PD/tiffany_image_700.jpg",
+   "title": "No Fun with Tiffany"
+  },
+  "/playlists/NG": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "David Newgarden"
+  },
+  "/playlists/NH": {
+   "description": "",
+   "host": "Nicholas Hill",
+   "image": "",
+   "title": "The Music Faucet with Nicholas Hill"
+  },
+  "/playlists/NI": {
+   "description": "Ning Nong Radio juxtaposes current and classic experimental music with exotica, post-punk, and many other things. It somehow makes sense.",
+   "host": "",
+   "image": "",
+   "title": "Ning Nong Radio"
+  },
+  "/playlists/NK": {
+   "description": "Music for the revolution in my head: choogling punks; power pop, both skinny-tied and long-haired; soul shouters and girl groups; bubblegum and acid rock; global fuzz; weirdos and outsiders, and the Weirdos and the Outsiders; Archie Shepp and J. Geils. Plus, live bands.",
+   "host": "Nate K.",
+   "image": "https://i.imgur.com/xgUqbik.png?2",
+   "title": "Burn It Down! with Nate K."
+  },
+  "/playlists/NL": {
+   "description": "The Nightmare Lounge was hosted by Chris T and Kaz, and aired on WFMU from 1987 to 1989.",
+   "host": "",
+   "image": "http://www.wfmu.org/Playlists/CO/Poker_Party.jpg",
+   "title": "The Nightmare Lounge"
+  },
+  "/playlists/NN": {
+   "description": "A genre-less playlist of music old and new, plus selections from the WFMU vinyl new bin and the Free Music Archive.",
+   "host": "",
+   "image": "",
+   "title": "Nick Name"
+  },
+  "/playlists/NO": {
+   "description": "An artificially intelligent radio entity, loosely based on late night radio legend Allison Steele, provides five hours of words of encouragement, poetry, and mind-blowing psychedelic music. Nightly \u2013 Midnight until 5:00 AM. https://twitter.com/TheNightOwlWFMU",
+   "host": "Owl Sun",
+   "image": "https://wfmu.org/Gfx/playlist_images/NO/OWL_SUN_300_5942554434654912.gif",
+   "title": "The Night Owl Show with Owl Sun"
+  },
+  "/playlists/NP": {
+   "description": "Earth's only supernatural slumber-party-style call-in show.",
+   "host": "",
+   "image": "",
+   "title": "Night People"
+  },
+  "/playlists/NR": {
+   "description": "An avant nerd remixing smooth disco in a dancehall stylee.",
+   "host": "",
+   "image": "",
+   "title": "Nat Roe"
+  },
+  "/playlists/NS": {
+   "description": "On the way home, the view was beautiful.",
+   "host": "Jeff M",
+   "image": "",
+   "title": "Noise and Syrup with Jeff M"
+  },
+  "/playlists/NT": {
+   "description": "A call-in show where listeners meet people from all walks of life. Jessica Delfino, a long-time professional weirdo in her own right, chit chats about the important things that matter, like, why are toilets filled with clean drinking water? When was the last time you ate haggus? Where is your cat RIGHT NOW? Topics range from serious to silly, and there are no wrong answers. Call Jessica up, play along, and let's all be non-traditional together.",
+   "host": "Jessica Delfino",
+   "image": "",
+   "title": "Non-Traditional Humans with Jessica Delfino"
+  },
+  "/playlists/NU": {
+   "description": "Three hours of the latest hip-hop and beat-oriented music go round and round on the turntable with your host, Noah Zark. Visit Coffee Break on Facebook ( Visit homepage .)",
+   "host": "Noah",
+   "image": "http://www.coffeebreakradio.com/images/splash.png",
+   "title": "Coffee Break For Heroes & Villains with Noah"
+  },
+  "/playlists/NW": {
+   "description": "Join Nardwuar the Human Serviette for 60 minutes of clam chowder-flavoured (note Canadian spelling!) entertainment and interviews all the way from, yes, Vancouver, BC, Canaduh! Doot Doola Doot Doo... Doot Doo! Hop on over to the Nardwuar Homepage , follow Nard on Twitter and do some Facebookin' here .",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/LB/NW.jpg",
+   "title": "Nardwuar The Human Serviette Show"
+  },
+  "/playlists/NY": {
+   "description": "NY-bred, Jamaican-born Ray Boogie takes you on a trip back to the days of The Gallery, Paradise Garage, Danceteria, Mudd Club, and The Loft. You\u2019ll hear some pre-disco and underground-inspired grooves ranging from funk, reggae, post-punk, new wave and more. Fasten your seat belts, we\u2019re headed to deep New York Underground!!!",
+   "host": "Ray Boogie",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/NY/NY_underground_6026250364083696.png",
+   "title": "New York Underground with Ray Boogie"
+  },
+  "/playlists/OA": {
+   "description": "",
+   "host": "Orange Peel",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/OP/ORANGEPEEL_5950133033761120.jpg",
+   "title": "The Orange Boutique with Orange Peel"
+  },
+  "/playlists/OB": {
+   "description": "Genre-fluid, ambient textures, global sounds, punk energy, electronica, jangle pop, disco, post punk, soul, r&b, and more...",
+   "host": "Olivia",
+   "image": "",
+   "title": "Radio Ravioli with Olivia"
+  },
+  "/playlists/OC": {
+   "description": "The Old Codger: playing 78 RPM records like they're going out of style!",
+   "host": "Courtney T. Edison",
+   "image": "http://blogfiles.wfmu.org/IC/photos/Old-Codger.jpg",
+   "title": "Old Codger with Courtney T. Edison"
+  },
+  "/playlists/OD": {
+   "description": "Bubblegum OD is Rock\u2019n\u2019Soul\u2019s radio show devoted to cartoon rock, pop pablum, and sundry other candy-coated musical guilty pleasures. Many of these songs were penned by the Brill Building's best and brightest and contain provocative double-entendre lyrics. Sometimes a Mars bar isn\u2019t just a Mars bar...",
+   "host": "Becky Ebenkamp",
+   "image": "",
+   "title": "Bubblegum OD with Becky Ebenkamp"
+  },
+  "/playlists/OG": {
+   "description": "On The Grid, with deejay Dante Scaglione, excavates the earworms and oddities of international dance music and adjacent ambiance: synthesizer-laden, sometimes lounge-y, sometimes rave-y, and almost always sitting atop a programmed, percussive grid. From pop rap to acid house, trip-hop to new wave, synth-pop to street soul, with a special emphasis on anything Euro and Italo, a vast array of styles are unified in the ultimate pursuit of catching a vibe.",
+   "host": "Dante Scaglione",
+   "image": "https://wfmu.org/Gfx/playlist_images/OG/on_the_grid_6739940120503473.png",
+   "title": "On The Grid with Dante Scaglione"
+  },
+  "/playlists/OH": {
+   "description": "Like a newborn baby discovering the melodies of existence for the first time! Experimental-hardcore-post-pop-punk-nuevo-hippie-dance-noise for the uncontrollably self-conscious. ALSO: Talking! Follow amEdeo on Twitter and Tumblr",
+   "host": "",
+   "image": "",
+   "title": "amEdeo"
+  },
+  "/playlists/OI": {
+   "description": "Music Only I Care About is the place to go for anything weird, forgotten and fun: Demos, Private Press, Outsider oddities and more! A little bit of odd, and a little bit of even odder, brought to you by a bespectacled bird with a lisp and a love for archiving.",
+   "host": "Miss Mei",
+   "image": "https://wfmu.org/Gfx/playlist_images/OI/music_onlyi_6596440937384986.jpg",
+   "title": "Music Only I Care About with Miss Mei"
+  },
+  "/playlists/OJ": {
+   "description": "Rock-roll, rock-rock, hard rock, real pop, street sounds, shady lounge, fire jazz, dirt blues, grit folk, bitter noise, frank talk, foreign necessities, America listens, Mosurock responds. Every week.",
+   "host": "Doug M.",
+   "image": "",
+   "title": "Mosurock with Doug M."
+  },
+  "/playlists/OL": {
+   "description": "Party music from back in the day and around the world appropriate for dive bars and juke joints both off the highway and in your head.",
+   "host": "Nate K.",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/OL/o_my_soul_5995754666799756.jpg",
+   "title": "Oh, My Soul with Nate K."
+  },
+  "/playlists/ON": {
+   "description": "Noah Uman plays folk music made by folks for folks from the 1930's on up. Every show features a live session with contemporary musicians pluckin' and singin' away....",
+   "host": "",
+   "image": "",
+   "title": "Old Time New"
+  },
+  "/playlists/OP": {
+   "description": "From the UK in a big way comes classic DJ, Orange Peel. A transplant from the North of England, stuck in suburban California since the 1960's. He spins scintillating sunshine sixties psych, pop & beat.",
+   "host": "Orange Peel",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/OP/ORANGEPEEL_5950133033761120.jpg",
+   "title": "The Orange Peel Hour with Orange Peel"
+  },
+  "/playlists/OS": {
+   "description": "From the streets of NYC and also in-studio, a unique, pleasantly insane talk show about pop culture, food, technology, the mysteries of the universe, and a whole lot more.",
+   "host": "Frank Edward Nora",
+   "image": "http://therampler.com/pix/rampler11.png",
+   "title": "The Rampler with Frank Edward Nora"
+  },
+  "/playlists/OT": {
+   "description": "The Otherworld explores music that seeks to conjure images of distant lands and fantasy ambiance through dreamy dungeon-synth, acid folk, neo-folk, and more. Featuring work primarily from small projects, it's an ambiance to which you can drift off and imagine yourself in another land.",
+   "host": "MHLee",
+   "image": "",
+   "title": "The Otherworld with MHLee"
+  },
+  "/playlists/OU": {
+   "description": "The best in field recordings and sound effects. May be musical, natural, synthetic or majestic.",
+   "host": "Amanda",
+   "image": "",
+   "title": "Out Here in the Field with Amanda"
+  },
+  "/playlists/OV": {
+   "description": "Observations of Deviance is a vinyl focused, free form program that harkens back to early days of underground FM radio. Your host, David Mittleman, hunts down the most exotic, unusual and off-the-beaten-track music from around the world in a number of genres: Spiritual Jazz, Free Improvisation, Experimental Electronics, Ethnographic Oddities and World-Wide Psychedelic Funk. You are guaranteed to hear sounds you\u2019ve never heard before.",
+   "host": "David Mittleman",
+   "image": "",
+   "title": "Observations of Deviance with David Mittleman"
+  },
+  "/playlists/OW": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Crowe"
+  },
+  "/playlists/OZ": {
+   "description": "Open lines and open hearts, for all those awkward misunderstandings.",
+   "host": "Adriene and Olivia",
+   "image": "",
+   "title": "The Oh No Show with Adriene and Olivia"
+  },
+  "/playlists/PA": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "The WFMU Holiday Party!"
+  },
+  "/playlists/PB": {
+   "description": "The important info is here. Visit PGB's radio site for some extras! Upcoming events: Thu. Dec 31st, 3pm - 6pm: All Over the Map with PGB fills in for Fabio",
+   "host": "PGB",
+   "image": "",
+   "title": "All Over The Map with PGB"
+  },
+  "/playlists/PC": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Tony Procaccino"
+  },
+  "/playlists/PD": {
+   "description": "Loud Live Acts He's been playing punk rock since before you were born. Live bands in the studio every week.",
+   "host": "",
+   "image": "",
+   "title": "Pat Duncan"
+  },
+  "/playlists/PE": {
+   "description": "Soundtrack music from the first silent forward. If it was written for the moving image, we'll play it. Library music included; popcorn optional.",
+   "host": "Devon E. Levins",
+   "image": "https://blogfiles.wfmu.org/PE/MORRICONE_ISLAND_tshirt_design_11x11_3colors.jpg",
+   "title": "Morricone Island with Devon E. Levins"
+  },
+  "/playlists/PF": {
+   "description": "Come on in and smell the Psilocybin, baby! Lush psychedelic dreamscapes, sitar freak-outs, and bubbly Toytown pop grows in my garden. Join me on John Kay\u2019s magic carpet. Have some fragrant tea, and watch your Tiger Beat faves do the Frug!",
+   "host": "Zoe Lynn!",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/PF/perfumed_garden_6098793270699336.jpg",
+   "title": "The Perfumed Garden with Zoe Lynn!"
+  },
+  "/playlists/PG": {
+   "description": "Sounds ripped from cassettes & CDs found in immigrant-run mom & pop stores. Deconstructed icons. Field recordings. Sonic mayhem from the far corners of the internet.",
+   "host": "Gary Sullivan",
+   "image": "https://wfmu.org/Gfx/playlist_images/PG/Bodega_Pop_playlist_image_5964603306974984.jpg",
+   "title": "Bodega Pop with Gary Sullivan"
+  },
+  "/playlists/PH": {
+   "description": "Preserving some of the old with fresh sprigs of the new - From sweet Swedish folk songs to metal for those extra salty days, bites of pop and slurps of international grooviness. Sometimes you'll want to dance while you taste it and other times you may need a palate cleanser following those deep flavors. Pickled Herring is an acidic jar full of surprises!",
+   "host": "Ebba",
+   "image": "https://wfmu.org/Gfx/playlist_images/PH/Pickled-herring750_6511590098915477.jpg",
+   "title": "Pickled Herring with Ebba"
+  },
+  "/playlists/PI": {
+   "description": "The \"Goods & Greats\" of Prove It All Night! PROVE IT SHOW is a compilation of little nuggets of great moments featured on the weekly Prove It All Night! radio show hosted by Pat Byrne, which happens every Saturday night from 9 - midnight eastern time only on WFMU.org.",
+   "host": "Pat Byrne",
+   "image": "",
+   "title": "Prove It Show with Pat Byrne"
+  },
+  "/playlists/PJ": {
+   "description": "Fake punk, rap for listeners, and the sound of a car rolling gracefully into a tree.",
+   "host": "Joe D.",
+   "image": "https://wfmu.org/Gfx/playlist_images/PJ/Y8zvMkA_6126579555077279.jpg",
+   "title": "Peaceful Solutions with Joe D."
+  },
+  "/playlists/PK": {
+   "description": "Straight from the frayed end of the Rust Belt, nothing but the finest rock & soul hipshakers and earthquakers of the 50s & 60s. Featuring the mustiest and dustiest cuts of swinging soul, radioactive rockabilly, greasy garage, demented doo-wop, and weirdstrumentals that only a mother could love.",
+   "host": "DJ Pat K",
+   "image": "https://1.bp.blogspot.com/-xfbQmJF-kLM/WPVk_11GsmI/AAAAAAAAAfw/rNT8xZDIptMH_4-E6gFHBpxbIBWeatNRwCK4B/s1600/Playlist%2Bcover%2Bimage%2B-%2Bape.JPG",
+   "title": "Make With The Shake with DJ Pat K"
+  },
+  "/playlists/PL": {
+   "description": "A mixture of pop and avant-garde side by side, sometimes on top of one another. ( Visit homepage .)",
+   "host": "People Like Us",
+   "image": "",
+   "title": "Do or DIY with People Like Us"
+  },
+  "/playlists/PM": {
+   "description": "The earth's halo is grounded in nowhere places.",
+   "host": "SV",
+   "image": "",
+   "title": "Nowhere Places with SV"
+  },
+  "/playlists/PN": {
+   "description": "Get dolled up and join BriJet as she brings you along to do things she considers fun! Friends, it\u2019s time to Pal Around!",
+   "host": "",
+   "image": "",
+   "title": "BriJet"
+  },
+  "/playlists/PO": {
+   "description": "Too weird for the rockers. Too rock for the weirdos.",
+   "host": "",
+   "image": "https://farm6.staticflickr.com/5550/9401071639_7631c41c80_o.jpg",
+   "title": "Paul Bruno"
+  },
+  "/playlists/PP": {
+   "description": "It's provocative! It's percussive!! Pour an afternoon (or morning) cocktail and let your ears be seduced by the sometimes sassy, always classy swingin' sounds of Rubberband Girl's bachelorette pad.",
+   "host": "DJ Rubberband Girl",
+   "image": "https://wfmu.org/Gfx/playlist_images/PP/DJ_RG-Platter_of_Records-resized-HORIZONTAL_6550790703122305.jpg",
+   "title": "Provocative Percussion with DJ Rubberband Girl"
+  },
+  "/playlists/PQ": {
+   "description": "The core of Big Planet Noise was formed when Bob Irwin was just 5 years old. The day he picked up his first 45, the whole thing set to spinning \u2013 and records and music have been pretty much all he\u2019s thought about ever since. Avocation eventually became vocation, leading to Sundazed Music and Modern Harmonic, all drawing inspiration from Bob\u2019s legendary collection. But, what good is having so many records if no-one else can hear them with you? Big Planet Noise is Bob\u2019s way of inviting everyone over to hang out in the music room while he and co-host Gina Bacon flip through the stacks and play great records. And \u2013 the BPN chat room is where the action is\u2026 they yak about what\u2019s on the turntable, tell stories, backstories, and share what was had for dinner, friends \u2019n family style. Gina keeps the celestial orbit steady-as-it-goes; making sure the stylus stays in the groove, the stacks don\u2019t teeter and the drinks don\u2019t spill all over the console. NB: Gina can also be heard on Saturday afternoons as the host of Someday Matinee (also on WFMU's Give The Drummer Radio stream), a show filled with live musical performances and artist interviews, direct from Music City. There\u2019s a reason it\u2019s called Big Planet Noise\u2026 the show covers a lot of musical ground; familiar, forgotten, unheralded, unheard\u2026 The sonic menu is ever-changing; you\u2019ll hear oddball teens, psychedelic wizards, mod lads, sitar savants, space-cadets, groovy soundtracks, and maybe even some bossa nova, when it feels right.",
+   "host": "Bob Irwin and Gina Bacon",
+   "image": "https://i.imgur.com/mB0VNG4.jpg?1",
+   "title": "Big Planet Noise with Bob Irwin and Gina Bacon"
+  },
+  "/playlists/PR": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "The Professor"
+  },
+  "/playlists/PS": {
+   "description": "Five decades of roots reggae, dancehall, dub, and ska.",
+   "host": "Clay",
+   "image": "",
+   "title": "The Pounding System with Clay"
+  },
+  "/playlists/PT": {
+   "description": "Keys, phone, wallet, sense of impending doom.",
+   "host": "Sasha",
+   "image": "http://blogfiles.wfmu.org/PT/paidbyesh001.jpg",
+   "title": "Paid By The Tear with Sasha"
+  },
+  "/playlists/PU": {
+   "description": "Come and open yourself to the magical world of whatever mood I happen to be in! A ninety-minute deluge of musical adventure where you have to get the panel to slide so you can find the key and get it to go into the thing so you can open the thing.",
+   "host": "Ironybread",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/PU/fuji_puzzle_box-resizeimage_6021884115994934.jpg",
+   "title": "Fuji Puzzle Box with Ironybread"
+  },
+  "/playlists/PV": {
+   "description": "",
+   "host": "Chris Tarantino",
+   "image": "",
+   "title": "The Private Sector with Chris Tarantino"
+  },
+  "/playlists/PW": {
+   "description": "MORRICONE ISLAND is a weekly film and television soundtrack radio program on WFMU hosted by Devon E. Levins. The show was conceived in 2007 and transitioned over to WFMU in 2014. THE MORRICONE ISLAND INTERVIEWS podcast features the in-depth conversations with film and television music composers and the related soundtrack industry and fan community.",
+   "host": "Devon E. Levins",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/PW/mi-interviews_RPv1_interviews_6098836145916179.jpg",
+   "title": "The Morricone Island Interviews with Devon E. Levins"
+  },
+  "/playlists/PX": {
+   "description": "Beats mismatched. New mystic moods. The International Style. Pressed and dressed. Queasy listening. New ways to fail. More is more. Backroom room tones.",
+   "host": "Jesse Dorris",
+   "image": "https://drive.google.com/open?id=1wJUBCXQ_sFzHIHozt3gBLbNom3it-s7c",
+   "title": "Polyglot with Jesse Dorris"
+  },
+  "/playlists/PY": {
+   "description": "Therapeutic sound and alternative healing clinic currently working out of an ice cream truck. It's not boring!",
+   "host": "Solo Mon",
+   "image": "",
+   "title": "Primal Ice Cream with Solo Mon"
+  },
+  "/playlists/PZ": {
+   "description": "Click Here for the live video of Skeptech, plus live chat.",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/KF/2014/07/30/facebook_addict_mural.gif",
+   "title": "Skeptech Conference"
+  },
+  "/playlists/QA": {
+   "description": "A show focusing on voices often less heard; aiming to spark connections between worlds, with a particular emphasis on women/femmes.",
+   "host": "Sara A",
+   "image": "https://wfmu.org/Gfx/playlist_images/QA/QTAflyer2SMALL_6550751518658862.jpg",
+   "title": "Question The Answer with Sara A"
+  },
+  "/playlists/QR": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Quiet Room"
+  },
+  "/playlists/RA": {
+   "description": "The Raw Sewage podcast showcases new and old noise and DIY music from Bill Zurat's show.",
+   "host": "Bill Zurat",
+   "image": "",
+   "title": "Raw Sewage with Bill Zurat"
+  },
+  "/playlists/RC": {
+   "description": "Indications, transmissions, reputations, assortments, intuitions, squints, flickers, hues, stems, strokes, lots of live music, and a weekly reading.",
+   "host": "Douglas",
+   "image": "",
+   "title": "Rhubarb Cake with Douglas"
+  },
+  "/playlists/RD": {
+   "description": "DISTORT FACEBOOK",
+   "host": "Reed Dunlea",
+   "image": "http://1.bp.blogspot.com/-G-A4GRnkorM/Tzm-aSGzRDI/AAAAAAAAAd4/IXVVWwkb2u4/s1600/img003.jpg",
+   "title": "Distort Jersey City with Reed Dunlea"
+  },
+  "/playlists/RE": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Robin Edgerton"
+  },
+  "/playlists/RF": {
+   "description": "West African pop music from the 1970s. ( Visit homepage .)",
+   "host": "DJ Franc O",
+   "image": "",
+   "title": "Radio Freetown with DJ Franc O"
+  },
+  "/playlists/RG": {
+   "description": "",
+   "host": "Real Nitty Gritty Tania and Thomas Torment",
+   "image": "",
+   "title": "The Real Nitty Gritty with Real Nitty Gritty Tania and Thomas Torment"
+  },
+  "/playlists/RH": {
+   "description": "Ridgewood Radio features concert recordings by adventurous bands and experimental musicians and restored archival tapes from private and institutional collections captured at venues large and small across the five boroughs of New York. It is produced by David Weinstein and Outpost Artists Resources operating out of the Ridgewood section of Queens, NY, where you'll find more yellow bricks than on the road to Oz and the cemetery of your choice is never more than a few blocks from home.",
+   "host": "David Weinstein",
+   "image": "https://blogfiles.wfmu.org/RH/rradio_images/Houdini_Caterina.jpg",
+   "title": "Ridgewood Radio with David Weinstein"
+  },
+  "/playlists/RI": {
+   "description": "",
+   "host": "",
+   "image": "https://blogfiles.wfmu.org/DY/johnnySampsonIchiban_zpsghlepdzx.jpg",
+   "title": "DJ Roulette"
+  },
+  "/playlists/RJ": {
+   "description": "Kind of like taking your parents record collection and getting drunk in a Radio Shack. Rock and Roll, Rhythm and Blues, Garage Punk, Regular Punk and Old-Fashioned Weirdos. Hopefully you have the patience for this fast-paced sonic impatience. Not recommended for the fan of 4 minute songs.",
+   "host": "DJ Henry",
+   "image": "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/5/6/7/8/fe93-190f-4b26-9de3-4320736b0d13",
+   "title": "Record Roulette Club with DJ Henry"
+  },
+  "/playlists/RK": {
+   "description": "The Media Squat is freeform, bottom-up, open source radio looking towards similarly open source, bottom-up solutions to some of the problems engendered by our relentlessly top-down society. Each show will initiate a series of discussions, which will themselves comprise part of an expanding wiki of resources, support material, and community-generated content. This isn't pure '60s or Whole Earth radicalism and self-sufficiency (though it's certainly related) but a 21st Century, cyberpunk reclamation of all technologies and social contracts as essentially open source, up for discussion, and open to modification. It's an application of the hacker ethic and net collectivism to everything, done in the spirit of fun and adventure. Ongoing forums with host, guests, and listeners take place at http://www.mediasquat.net .",
+   "host": "Douglas Rushkoff",
+   "image": "",
+   "title": "The Media Squat with Douglas Rushkoff"
+  },
+  "/playlists/RL": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Ravel Logerie"
+  },
+  "/playlists/RM": {
+   "description": "Popular and esoteric musics strung together with improvisational referential psuedononymous monologues that sit underneath field recordings made by the bastard son of Lomax, Giorno and Joyce giving you a finely tailored soundtrack to your life.",
+   "host": "Thatcher Keats",
+   "image": "http://blogfiles.wfmu.org/KF/PD/thatcher_image_700.jpg",
+   "title": "Rancho Thatchmo with Thatcher Keats"
+  },
+  "/playlists/RN": {
+   "description": "Five days of political music, comedy, commentary, audio art, and Republican re-mixes streaming on the web. The RNC Remix was an internet-only webcast which was streamed from August 29th to September 2nd, 2004. Beware - this was a free speech zone and there is a lot of cursing on these archives.",
+   "host": "",
+   "image": "",
+   "title": "RNC Remix"
+  },
+  "/playlists/RO": {
+   "description": "Six-pack abs for the seedy underbelly with Gotham Roller Derby's own Suzy Hotrod. Rock and roll, punk, and things with a good beat that make you dance, sweat, and/or punch something.",
+   "host": "Suzy Hotrod",
+   "image": "",
+   "title": "Rock and Roller Derby with Suzy Hotrod"
+  },
+  "/playlists/RP": {
+   "description": "Original ragtime, jazz, and pop music from the first quarter of the 20th century, with historical background on vaudeville-era artists.",
+   "host": "Mike Haar",
+   "image": "",
+   "title": "The Ragged Phonograph Program with Mike Haar"
+  },
+  "/playlists/RQ": {
+   "description": "",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/RQ/Buunny_Icon_300_5926072968139462_7509702400821433.gif",
+   "title": "Rock'n'Soul Radio"
+  },
+  "/playlists/RR": {
+   "description": "A DIY late night variety show featuring comedy, interviews, live music, guest DJ sets, the occasional phone call, and, of course, weekly music sets spun by your host, Pat Byrne.",
+   "host": "Pat Byrne",
+   "image": "",
+   "title": "Prove It All Night! with Pat Byrne"
+  },
+  "/playlists/RS": {
+   "description": "Reggae music is for everyone--you love it, say Irie!",
+   "host": "Jeff Sarge",
+   "image": "https://wfmu.org/Gfx/playlist_images/RS/Nascer_do_Sol_no_Dedo_de_DeusFog_over_the_Pedra_do_Sino__Bell_Rock__left__and_Dedo_de_Deus__God__7397564746142495.jpg",
+   "title": "Reggae Schoolroom with Jeff Sarge"
+  },
+  "/playlists/RT": {
+   "description": "Host Laura Cantrell scours the bargain bins, church bazaars and yard sales for those forgotten rekkids of all RPM. Often scratchy, swingy and stringy. ( Visit homepage .)",
+   "host": "Laura Cantrell",
+   "image": "http://www.dieselonly.com/radiothriftshop/photos/onairsepia.jpg",
+   "title": "The Radio Thrift Shop with Laura Cantrell"
+  },
+  "/playlists/RU": {
+   "description": "",
+   "host": "",
+   "image": "http://www.mediachannel.org/images/radio-group1-111X111.jpg",
+   "title": "Russ"
+  },
+  "/playlists/RV": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Radio Live Sessions"
+  },
+  "/playlists/RW": {
+   "description": "DJ Bronwyn C. explores a freeform reading list and cajoles her listeners into calling in to discuss great books. Define \"great.\" Define \"books.\"",
+   "host": "Bronwyn C.",
+   "image": "",
+   "title": "Read 'Em and Weep with Bronwyn C."
+  },
+  "/playlists/RX": {
+   "description": "The Soundtrack you hear in your head as you hand the toll collector your last dollar and drive tentatively into the lonely tunnel toward the arms of Morpheus. But like, who's playing that crazy organ? ( Visit homepage .)",
+   "host": "",
+   "image": "http://i257.photobucket.com/albums/hh233/RixMixblog/Sunday_Postcards/Atlantic_City_Plank_shad_C.jpg",
+   "title": "Rix"
+  },
+  "/playlists/RY": {
+   "description": "Far out stories from fantastic authors read to you by a busy brain in a little box.",
+   "host": "Nicole",
+   "image": "http://blogfiles.wfmu.org/KF/PD/radiovert.jpg",
+   "title": "Radiovert with Nicole"
+  },
+  "/playlists/RZ": {
+   "description": "Rare Oldies Radio hosted by Kitschy Mama, featuring lost songs from the 50s & 60s.",
+   "host": "Kitschy Mama",
+   "image": "https://jonathanpaulwheeler.com/wp-content/uploads/2024/05/400.jpg?w=400",
+   "title": "Retro Obscuro with Kitschy Mama"
+  },
+  "/playlists/SA": {
+   "description": "",
+   "host": "Sue P.",
+   "image": "",
+   "title": "Solid Gold Hell with Sue P."
+  },
+  "/playlists/SB": {
+   "description": "That is you can't you know tune in but it's all wrong. ( Visit homepage .)",
+   "host": "",
+   "image": "http://www.wfmu.org/Playlists/Pseu/public_html/images/hyperlogo.jpg",
+   "title": "Pseu Braun"
+  },
+  "/playlists/SC": {
+   "description": "With billows and blasts from choirs and orchesters Buskers and talkers Big bands and squawkers, the Stork Club has retained its qualities of decaying elegance and dwindling significance since the late 1950s.",
+   "host": "Stork",
+   "image": "https://wfmu.org/Bunnyhenge.jpeg",
+   "title": "The Stork Club with Stork"
+  },
+  "/playlists/SD": {
+   "description": "The program formerly known as Dinner at Andy's, The Fuzzy Glove Hour, Whores, and The Happiness Hut . Ken and Andy, also known as The Enema Boys , further lower WFMU's already abysmal standards on a weekly basis. Stunt radio which subjects the radio audience to concepts and topics which mature adults should not have to endure. Find the fatal flaw. ( Visit homepage .)",
+   "host": "Ken and Andy",
+   "image": "",
+   "title": "Well Dressed Fancy Dandies with Ken and Andy"
+  },
+  "/playlists/SE": {
+   "description": "Guests from the world of the arts, sciences, the media, and other areas. Every couple of weeks the Speakeasy presents \"Duck Hunting With Dick\", our political hour with co-host Ken Smith.",
+   "host": "Dorian",
+   "image": "",
+   "title": "The Speakeasy with Dorian"
+  },
+  "/playlists/SF": {
+   "description": "A cop knelt and kissed the feet of a priest, and the queer threw up at the sight of that.",
+   "host": "Marcel M",
+   "image": "https://wfmu.org/Gfx/user_images/the-young-man-and-death-1865_3892271940326879.jpg",
+   "title": "What Was Music? with Marcel M"
+  },
+  "/playlists/SG": {
+   "description": "High and low energy music.",
+   "host": "Joel St. Germain",
+   "image": "http://blogfiles.wfmu.org/SG/unnamed.jpg",
+   "title": "Rolling Motion with Joel St. Germain"
+  },
+  "/playlists/SH": {
+   "description": "A showcase for the widest-possible definition of pop music, plus interviews with the world's finest music makers. ( Visit homepage .)",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/user_images/Michael_Shelley_Drawn_By_Joff_Winterhart_74968445161806.png",
+   "title": "Michael Shelley"
+  },
+  "/playlists/SI": {
+   "description": "Abrasive and slightly less abrasive music, with a peppering of propaganda.",
+   "host": "Stefan",
+   "image": "",
+   "title": "The Belly of the Beast with Stefan"
+  },
+  "/playlists/SJ": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Sara Jaffe"
+  },
+  "/playlists/SK": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Steve Krinsky"
+  },
+  "/playlists/SL": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Steve Liesch"
+  },
+  "/playlists/SM": {
+   "description": "Citizen Kafka and curator Pat Conte scour the world of international 78 rpm recordings to bring you the Secret Museum of Mankind. This program is no longer being produced but we're happy to re-run it as a podcast.",
+   "host": "Pat Conte and Citizen Kafka",
+   "image": "",
+   "title": "Secret Museum of the Air with Pat Conte and Citizen Kafka"
+  },
+  "/playlists/SN": {
+   "description": "A pennant-winning battery of songland. Ongoing feature: Single File, a half-hour of randomly selected small records with big holes.",
+   "host": "Joe McGasko",
+   "image": "https://blogfiles.wfmu.org/SN/Surface_Noise_lockup_v1.gif",
+   "title": "Surface Noise with Joe McGasko"
+  },
+  "/playlists/SO": {
+   "description": "No tricks. Just music and talk.",
+   "host": "Yancy",
+   "image": "",
+   "title": "Stereo Odyssey with Yancy"
+  },
+  "/playlists/SP": {
+   "description": "Folk; old-timey; blues; psych, avant and acid folk old and new; ambient and electronic; lots of guitar; detours elsewhere.",
+   "host": "Jeffrey Davison",
+   "image": "",
+   "title": "Shrunken Planet with Jeffrey Davison"
+  },
+  "/playlists/SQ": {
+   "description": "A big record collection, a long memory, and a short fuse.",
+   "host": "Steinski",
+   "image": "https://blogfiles.wfmu.org/DS/PL/2014/141010/twoseconds.gif",
+   "title": "A Rough Mix with Steinski"
+  },
+  "/playlists/SR": {
+   "description": "One hour of scratchy 45s, most of which are golden soul music.",
+   "host": "Soul'n'Soul Bunny",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/SR/The-J_B_s-Mythical-Demo-for-James-Brown-Released-for-The-First-Time-Ever-_5968278072049599.jpg",
+   "title": "Soul Lunch with Soul'n'Soul Bunny"
+  },
+  "/playlists/SS": {
+   "description": "A musical journey through the lands of rock, pop, jazz and soul on the spaceship of time. (A complete playlist will be added after the show is posted to the archives; please check back in a few days.)",
+   "host": "",
+   "image": "",
+   "title": "Stan"
+  },
+  "/playlists/ST": {
+   "description": "Visit the R. Stevie Moore homepage",
+   "host": "",
+   "image": "http://wfmu.org/Playlists/RM/rsm.jpg",
+   "title": "R. Stevie Moore"
+  },
+  "/playlists/SU": {
+   "description": "Breakcore, folk-rock, death metal, dirty 70's disco, raw satanism. ( Visit homepage .)",
+   "host": "Donna Summer",
+   "image": "",
+   "title": "Advanced D & D with Donna Summer"
+  },
+  "/playlists/SV": {
+   "description": "One hour; 23 or 24 soul 45s.",
+   "host": "Mr. Fine Wine",
+   "image": "",
+   "title": "Downtown Soulville with Mr. Fine Wine"
+  },
+  "/playlists/SW": {
+   "description": "\" I can't tell when you're telling me the truth.\" - I'm not. \"How do I know anything you've told me is...\" - You don't.",
+   "host": "",
+   "image": "",
+   "title": "Scott Williams"
+  },
+  "/playlists/SX": {
+   "description": "The best of classic, contemporary and new emerging artists across the electronic scene worldwide.",
+   "host": "Kellen303",
+   "image": "http://blogfiles.wfmu.org/KF/PD/spectrum_audio.jpg",
+   "title": "Spectrum Audio with Kellen303"
+  },
+  "/playlists/SY": {
+   "description": "Simpsons Time is several people's favorite feature of Amanda's radio program Nazario Scenario. One episode is discussed per week, focusing on the show's writing and its impact on the cultural landscape. Here we present the episode recaps and analysis all on their own, in snacktacular scaled-down form. Note: For a re-bigulated listening experience with the rest of Amanda's show, you can find the Nazario Scenario archives here .",
+   "host": "Amanda",
+   "image": "http://blogfiles.wfmu.org/AN/debigulator-med.jpg",
+   "title": "Simpsons Time: Thru the Debigulator with Amanda"
+  },
+  "/playlists/SZ": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Live Broadcasts and Special Events"
+  },
+  "/playlists/TA": {
+   "description": "This isn't a radio show, it's a party. And everyone's invited!",
+   "host": "",
+   "image": "",
+   "title": "Todd-o-phonic Todd"
+  },
+  "/playlists/TC": {
+   "description": "I play rhinoceros and psychedelic fork.",
+   "host": "",
+   "image": "",
+   "title": "Tony Coulter"
+  },
+  "/playlists/TD": {
+   "description": "Conversations with creators and thinkers who are charting the way forward in a tech-saturated society. In our shift to a digital future, we need alternatives to Big Tech. Homepage: techtonic.fm",
+   "host": "Mark Hurst",
+   "image": "",
+   "title": "Techtonic with Mark Hurst"
+  },
+  "/playlists/TE": {
+   "description": "The audio curator at Edison National Historic Site rummages through the archives of the legendary Edison Laboratory of West Orange, New Jersey. Tune in for Edison cylinder and disc record rarities, many not heard since \"the old man\" himself stashed them away, featuring: Tin Pan Alley pop songs, ragtime, vaudeville comedy sketches, flapper dance bands, old-time country tunes, historic classical music, laboratory experiments and other artifacts - all dating from 1888 through 1929.",
+   "host": "",
+   "image": "http://wfmu.org/Playlists/TE/funnyad.jpg",
+   "title": "Thomas Edison's Attic"
+  },
+  "/playlists/TF": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Ted Barron"
+  },
+  "/playlists/TG": {
+   "description": "A roadmap that reveals the highways, byways, ley lines and subterranean tunnels connecting rock, soul, pop, folk rock, R&B, garage, punk, funk, jazz, world music, and soundtracks from the twilight of the 1950s to the dawn of the 1970s. Larry Grogan is a DJ, writer, podcaster, collector, and the man behind Funky16Corners .",
+   "host": "Larry Grogan",
+   "image": "http://www.funky16corners.com/pictures/testify/testify_logo400.jpg",
+   "title": "Testify! with Larry Grogan"
+  },
+  "/playlists/TH": {
+   "description": "The show that lost its description in a tragic hunting accident. Oh well.",
+   "host": "Bronwyn C.",
+   "image": "",
+   "title": "Thunk Tank with Bronwyn C."
+  },
+  "/playlists/TI": {
+   "description": "Too Much Information is the sober hangover after the digital party has run out of memes, apps and schemes. Host Benjamen Walker finds out that, in a world where everyone overshares the truth 140 characters at a time, telling tales might be the most honest thing to do.",
+   "host": "Benjamen Walker",
+   "image": "http://blogfiles.wfmu.org/BR/tminub.jpg",
+   "title": "Too Much Information with Benjamen Walker"
+  },
+  "/playlists/TJ": {
+   "description": "Freeform radio with a penchant for punk, pop, poetry, playfulness, and words that begin with other sounds like mystical twinkly funk and the magic hour and sprightly dairy air.",
+   "host": "Mark V.",
+   "image": "",
+   "title": "Tenderness Junction with Mark V."
+  },
+  "/playlists/TK": {
+   "description": "",
+   "host": "Therese and Mike",
+   "image": "",
+   "title": "Depravity's Rainbow with Therese and Mike"
+  },
+  "/playlists/TL": {
+   "description": "A half hour show show celebrating the bleeps, bloops and beats of pre-millennium electronica and dance singles in the twelve inch format. Lots of forgotten and discarded artists, pseudonyms, sub-genres and remixes from the late 80's and 90's thrown at you in a down and dirty fashion.",
+   "host": "Lou",
+   "image": "",
+   "title": "Tale of the Twelve with Lou"
+  },
+  "/playlists/TM": {
+   "description": "The Citizen Kane of adult entertainment. ( Visit homepage .)",
+   "host": "Joe Belock",
+   "image": "https://wfmu.org/joeb/images/3cmsmall.gif",
+   "title": "Three Chord Monte with Joe Belock"
+  },
+  "/playlists/TN": {
+   "description": "Four hours of late night sounds for the unemployed and unemployable. Lit windows required!",
+   "host": "",
+   "image": "",
+   "title": "Tony Rettman"
+  },
+  "/playlists/TO": {
+   "description": "When the musics align, you can stare a future in the eye.",
+   "host": "Trent",
+   "image": "http://farm5.static.flickr.com/4148/5008682341_14eb7f3f1d_o.jpg",
+   "title": "Sound and Safe with Trent"
+  },
+  "/playlists/TP": {
+   "description": "Popular and Unpopular Music From Around the World ( Visit homepage .)",
+   "host": "Rob Weisberg",
+   "image": "",
+   "title": "Transpacific Sound Paradise with Rob Weisberg"
+  },
+  "/playlists/TQ": {
+   "description": "Tangents, parenthetical asides, and digressions.",
+   "host": "",
+   "image": "",
+   "title": "Therese"
+  },
+  "/playlists/TR": {
+   "description": "Hither and zither and yon and on. Except for the zither. Mostly.",
+   "host": "Tamar",
+   "image": "",
+   "title": "Are We There Yet? with Tamar"
+  },
+  "/playlists/TS": {
+   "description": "Music to work it out to; for the freaks, the deaf, and the learned.",
+   "host": "DJ Large Margin",
+   "image": "",
+   "title": "The Flour Hour with DJ Large Margin"
+  },
+  "/playlists/TT": {
+   "description": "Punk/new wave, psych, glam, garage, mod, freakbeat, funk, krautrock, noise, hardcore, indie, DIY, power pop, soul -- any and all good moving music! Live bands frequently, tix @ 4:06 -- why stop? Live life -- it's hectic but short, yo! ( Visit homepage .)",
+   "host": "Terre T",
+   "image": "https://wfmu.org/Gfx/playlist_images/TT/rp-logo-pink_6098152608528141.gif",
+   "title": "The Cherry Blossom Clinic with Terre T"
+  },
+  "/playlists/TU": {
+   "description": "All the best vintage Country-Western and Bluegrass. Shades of brown and tan. Barn burners, fires in the hole, broken heart tarts, honky-tonk angels, devils in blue jeans, rhinestone cowboys, sawdust waltzes and runaway gear-jammers.",
+   "host": "Betsy Nichols",
+   "image": "http://i156.photobucket.com/albums/t35/BetsyBleepBlop/Toothpick_2.jpg",
+   "title": "Toothpick Rhythm with Betsy Nichols"
+  },
+  "/playlists/TV": {
+   "description": "A news and commentary program and podcast featuring renowned political writers and journalists Matt Taibbi and Alex Pareene. TARFU is a long-lost cousin to SNAFU and FUBAR, invented in the U.S. Army during World War II, standing for Totally And Royally F'ed Up. Pareene and Taibbi spend each episode tackling the TARFU news of the week.",
+   "host": "Alex Pareene and Matt Taibbi",
+   "image": "http://blogfiles.wfmu.org/KF/PD/tarfu-logo_trans.png",
+   "title": "The TARFU Report with Alex Pareene and Matt Taibbi"
+  },
+  "/playlists/TW": {
+   "description": "",
+   "host": "",
+   "image": "https://www.wfmu.org/Playlists/TW/images/bkss.gif",
+   "title": "Teenage Wasteland"
+  },
+  "/playlists/TX": {
+   "description": "Your weekly trip across the world with radio, stories, histories, languages and more. A travel show turning chaos into different chaos. || Send travel tips to: tourism at wfmu dot org ++ updates on Instagram @theblindtourist",
+   "host": "Adriene",
+   "image": "",
+   "title": "The Blind Tourist with Adriene"
+  },
+  "/playlists/TY": {
+   "description": "",
+   "host": "Tom Wilson",
+   "image": "",
+   "title": "The Music Factory with Tom Wilson"
+  },
+  "/playlists/TZ": {
+   "description": "I'll be playing some wonderful noise, berating rock 'n' roll, titillating punk, joyous melodies and everything in between; eclectic aural gems from the '50s to today.",
+   "host": "Sinead",
+   "image": "",
+   "title": "Transmission with Sinead"
+  },
+  "/playlists/UA": {
+   "description": "What all the cool kids are listening to these days.",
+   "host": "",
+   "image": "",
+   "title": "Sydney"
+  },
+  "/playlists/UB": {
+   "description": "Music for kids like you!",
+   "host": "Roger",
+   "image": "",
+   "title": "Double-Dip Recess with Roger"
+  },
+  "/playlists/UD": {
+   "description": "Lose (or find) yourself in a reflective groove\u2026..gushy pop\u2026deep synths\u2026electricity\u2026 Bedazzle your reptilian brain with Rhinestone Dinosaur!",
+   "host": "Rhinestone Dinosaur",
+   "image": "https://wfmu.org/Gfx/playlist_images/UD/reptilian_brain3_6691361311575483.jpg",
+   "title": "Bedazzle Your Reptilian Brain with Rhinestone Dinosaur"
+  },
+  "/playlists/UE": {
+   "description": "Postwar atmospherica. Jazz modernism, mystical pop, electronic creaks & pulses, Latin rhythms, soundtrack & library moods, cinematic surf, exotica & instrumental curios, soul heartache, hypnotic blues & R&B, spoken trances, lonesome country & rock 'n' roll, strange scales, drones, haze.",
+   "host": "Little Danny",
+   "image": "",
+   "title": "The Cool Blue Flame with Little Danny"
+  },
+  "/playlists/UN": {
+   "description": "Renegade Arts of Downtown NY: John Reed to Lou Reed and Post-Punk to Punk Jazz\u2026",
+   "host": "John Pietaro and Laurie Towers",
+   "image": "https://wfmu.org/Gfx/playlist_images/UN/beneath_underground_2_800_6886654359321284.jpg",
+   "title": "Beneath The Underground with John Pietaro and Laurie Towers"
+  },
+  "/playlists/UP": {
+   "description": "From 6-10 June 2016 Vicki Bennett and John Kilduff were Radio Artists in Residence at freeform radio station WFMU.",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/PL/optimized-logo-playlist.jpg",
+   "title": "Optimized! Expanded Radio Stream"
+  },
+  "/playlists/UR": {
+   "description": "Sounds Spectacular is the new show from New York producer and DJ Ursula 1000 where our host blends an exotic cocktail of aural delights. His time machine is set for retro/future beats beyond delving in esoteric disco, leftfield grooves and lots of guilty pleasures!",
+   "host": "Ursula1000",
+   "image": "https://wfmu.org/Gfx/playlist_images/UR/SoundsSpectacularBanner2_6103382972269603.jpg",
+   "title": "Sounds Spectacular with Ursula1000"
+  },
+  "/playlists/US": {
+   "description": "Playing only well matured music from all genres. Jan is taking your requests from the comment board.",
+   "host": "Jan Turkenburg",
+   "image": "https://wfmu.org/Gfx/playlist_images/US/susna_logo500_6494115735462851.jpg",
+   "title": "Sounds Under 64 Not Allowed with Jan Turkenburg"
+  },
+  "/playlists/UT": {
+   "description": "An underground journey through the history of psychedelic rock, modern music, shimmering noise, free jazz, punk, funk, children's records played at the wrong speed, tape cut-up, static, the composition of decomposition, and subversive spoken word.",
+   "host": "Jonathan Herweg",
+   "image": "https://wfmu.org/Gfx/playlist_images/UT/76B9421B-9299-43A9-9D55-76806B0E9754_6771813127695373.jpg",
+   "title": "Blurred and Obscured with Jonathan Herweg"
+  },
+  "/playlists/VA": {
+   "description": "Dazzle the ears. Delight the mind. Bask in the undeniable charm. Join the party. Now, we're dancing. Now, we're living. Now, we're... Ok, that's too close. I need space... Much better.",
+   "host": "Colby Smith",
+   "image": "https://wfmu.org/Gfx/playlist_images/VA/clear_dance_Floor_671201679855743.jpg",
+   "title": "Clear The Dance Floor with Colby Smith"
+  },
+  "/playlists/VB": {
+   "description": "A show that'll entertain at the very least. Bold Broad Beautiful.",
+   "host": "Hashbrown",
+   "image": "https://wfmu.org/Gfx/playlist_images/VB/sunny_side_up_693495760081429.jpg",
+   "title": "Sunny Side Up with Hashbrown"
+  },
+  "/playlists/VC": {
+   "description": "\"If we do not acknowledge our dark aspects, they will manifest in harmful ways. Listen to these blackest of songs and purge yourself.\" ( Visit homepage .)",
+   "host": "Bill Zebub",
+   "image": "",
+   "title": "Vortex of Chaos with Bill Zebub"
+  },
+  "/playlists/VE": {
+   "description": "I play music that is old and that is new. Some of it is digital while some is analog. It is from many different countries; sometimes it is loud and at other times it is quiet.",
+   "host": "Mayuko",
+   "image": "https://blogfiles.wfmu.org/VE/Images/VE.jpg",
+   "title": "Play Vertigo with Mayuko"
+  },
+  "/playlists/VF": {
+   "description": "Music with vocals weird & wonderful -- beatboxing, yodels, auction chants, Tuvan throatsinging, & eerie polyphonies.",
+   "host": "Dan Bodah",
+   "image": "https://wfmu.org/Gfx/playlist_images/VF/Christian_Zehnder_Triohatala_a-o_e-o-o-ou_duddl-e_e-o-o-ou_6933759361893500.gif",
+   "title": "Vocal Fry with Dan Bodah"
+  },
+  "/playlists/VH": {
+   "description": "Research suggests that both the Void and the Vibe are the strongest during Voib Hour.",
+   "host": "",
+   "image": "",
+   "title": "Voib Hour"
+  },
+  "/playlists/VJ": {
+   "description": "Your weekly dose of er...um... Ah, ya just gotta hear it for yourself!",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/VJ/johnny_valentine_750_6391734039106662.jpg",
+   "title": "The Johnny Valentine Show"
+  },
+  "/playlists/VK": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Test Program"
+  },
+  "/playlists/VL": {
+   "description": "TWITTER: vanlaarM",
+   "host": "",
+   "image": "http://upload.wikimedia.org/wikipedia/commons/d/d1/Shaman.jpg",
+   "title": "Mike Van Laar"
+  },
+  "/playlists/VM": {
+   "description": "A combination of collage, new experimental records and other bits and bobs, Mid-Valley Mutations is a tour through the mind of Austin Rich, who has been broadcasting in some form since 1998. Heavily influenced by Dr Demento, Don Joyce and old fashioned College Radio, Austin creates Audio Essays on a variety of subjects, and even just plays records, from time to time. Sometimes Live music and Interviews will grace the program, helping create a situation where you don't really know what you're going to hear, when you tune in. What you need to know is when you enter the Mid-Valley region, be prepared for the Musical Mutations... in whatever form they take.",
+   "host": "Austin Rich",
+   "image": "https://austinrichorg.files.wordpress.com/2021/11/new-flier.jpg",
+   "title": "Mid-Valley Mutations with Austin Rich"
+  },
+  "/playlists/VP": {
+   "description": "Scratchy records from the past traversing all sorts of sounds from the fifties through the seventies.",
+   "host": "Vee Vee",
+   "image": "https://wfmu.org/Gfx/playlist_images/VP/Nice_People_6838080907866550.jpg",
+   "title": "Nice People Listening to Good Music with Vee Vee"
+  },
+  "/playlists/VR": {
+   "description": "read<>words listen<>sounds September 25, 2001 goodbye tuesday... hello monday September 18, 2001 sloppy sloppy sloppy September 11, 2001 i'm not really sure why you'd want to hear this show & unsuprisingly radio was not first & foremost on my mind. if anyone's really interested, e-mail me & i'll send you the link to the real audio archive. September 4, 2001 i make mistakes . jason das corrects them . August 28, 2001 no witty coments here... August 21, 2001 kinda like an overnight, except that it's light outside & everyone else is awake August 14, 2001 special guest: rob lim. listen to rob & i gossip about stuff you might not care about August 7, 2001 victory over the sinus infection(?) July 31, 2001 attack of the sinus infection (volume 2:part 1): the bloody noses are new(ish) July 17, 2001 attack of the sinus infection (pt.5): i'm viewing the changing of the colors from green to yellow phelgm as a sign of my health improving July 10, 2001 attack of the sinus infection (pt.4): If it's non-communicable why do all of my friends have it? July 3, 2001 attack of the sinus infection (pt.3): tryng to play hooky from work but failing miserably June 26, 2001 attack of the sinus infection (pt.2): using antiobiotics to impress your pets & friends June 19, 2001 attack of the sinus infection (pt.1?????)(not-archived) June 12, 2001 frightening little kids again June 5, 2001 the sun? where the hell did that thing come from? Thursdays 2 a.m. to 6 a.m. Shows June 1, 2001 last overnight slot (at least for now) : suprisingly this bore little resemblance to the twin peaks season finale style ending which i expected. i can't remember an appearance by either the giant or the log lady... what's up with that? at least nachum showed up. May 24, 2001 smashing cd cases is just another testosterone fueled alpha male pastime May 17, 2001 trying to remember the sick of it all discography & failing miserably May 10, 2001 wait? you mean i'm not supposed to press stop on a record while it's playing?.. May 3, 2001 archived.. April 26, 2001 back to the orange theme... o.k. so this time, i'm eating the orange, and no, i don't get sick, or anything, but i stop to go change cds, sit back down & voila the orange is gone... i spent the next two hours searching for it & can't find any traces of it... no i didn't eat it... April 19, 2001 no food this week, no sickness... coincidence??? April 12, 2001 Another week another food substane wrecking havoc in my digestive system... April 5, 2001 Another week another organic orange wrecking havoc in my digestive system March 29, 2001 marathon: co-host Pat March 22, 2001 marathon: co-host Donna March 15, 2001 why did i buy that vegan cheese anyway??? March 8, 2001 it's oddly invigorating to run up & down the stairs the library every 10 minutes... March 1, 2001 archived: more incoherrent than last week... February 22, 2001 archived:listen to me ramble incoherrently at your leisure February 15, 2001 archived:listen to me ramble incoherrently at your leisure February 8, 2001 archived:listen to me ramble incoherrently at your leisure February 5, 2001 archived???? listen to me ramble incoherrently as i sub for donna February 1, 2001 archived:listen to me ramble incoherrently at your leisure January 25 2001 archived:listen to me ramble incoherrently at your leisure January 18 2001 January 11 2001 January 4 2001 December 29 2000 December 22 2000 The computer's down, no set list, it's my birthday... December 15 2000 December 9 2000 December 7 2000 Less music, more car problems! December 2 2000 November 30, 2000 November 27, 2000 Subbing for Donna November 25, 2000 In memory of albert ayler & yukio mishima November 23, 2000 November 18, 2000 November 16, 2000 November 9, 2000 November 2, 2000 October 26, 2000 October 19, 2000 October 16, 2000 Subbing for Donna October 12, 2000 October 5, 2000 Oh look, my cd player isn't in my trunk... oh look my glove compartment is open... oh look my front passenger side window is now in pieces on a seat... September 28, 2000 September 21, 2000 September 14, 2000 September 7, 2000 September 4, 2000 Subbing for Donna August 31, 2000 Summer Pop Radio!???????? August 24, 2000 Honoring the 428th Anniversary of the St. Bartholomew's Day Massacre... August 23, 2000 Subbing for Ken! August 17, 2000 August 12, 2000 Iberian Invasion: While subbing for Gaylord, Spain invades Jersey City. Their commander, Elise, stops in to gloat over their success... August 10, 2000 August 3,2000 July 27, 2000 July 20, 2000 July 17, 2000 Subbing for JonBenet's Crackhouse... More Panties, Less Velcro O. Box 2011 Jersey City NJ 07303-2011 All artists played by Choking On Cufflinks with Michael Goodstein | Back to Everyone's Playlists Listen on the Internet | Contact Us | Music & Programs | WFMU Home Page | Support Us | FAQ Live Audio Streams for WFMU: Pop-up (More streams: [+] ) (Enable Javascript to see more streams!) Give the Drummer Radio: Pop-up Rock'N'Soul Radio: Pop-up Sheena's Jungle Room: Pop-up Generated by KenzoDB ( https://kenzodb.com ), written 2000-2023 by Ken Garson Generated by KenzoDB , written 2000-2026 by Ken Garson async google analytics code MA 2011-02-25",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/VR/michael_coc1.gif",
+   "title": "Tuesday 9 to Noon Shows"
+  },
+  "/playlists/VV": {
+   "description": "Beat, garage, soundtrack, and other Italian gems brought to you direct from Italy\u2019s fourth largest city, Brooklyn NY",
+   "host": "DJ Roman Angelos",
+   "image": "",
+   "title": "Veni, Vidi, Vinyl with DJ Roman Angelos"
+  },
+  "/playlists/WA": {
+   "description": "WFMU's morning show, featuring new technology that will sonically force caffeine directly into your bloodstream. Hosted by Clay Pigeon. The Wake and Bake Answering Machine (WABAM) is now at this number: 646-494-1095 . Call and leave a message for the show!",
+   "host": "Clay Pigeon",
+   "image": "",
+   "title": "Wake with Clay Pigeon"
+  },
+  "/playlists/WB": {
+   "description": "WFMU's House of Horrors; with black/death/doom metal, punk/grind, Kosmische/Krautrock, filmmusic, and noise/improv. Regular live guests and film commentary.",
+   "host": "",
+   "image": "http://blogfiles.wfmu.org/WB/new-playlist-header-2017.jpg",
+   "title": "Wm. Berger presents My Castle of Quiet"
+  },
+  "/playlists/WC": {
+   "description": "Darren Mabee & comedian Brett Davis explore the good, the bad, and the ugly of professional wrestling and pop culture, with comedians, musicians, artists, and wresters from yesterday and today. Whether you're a wrestling fan, hater, or somewhere in between, this can serve as a guide to the weirdest genre in history. \"Like Andy Kaufman, who appears to have had an influence on Mr. Davis, he\u2019s obsessed with wrestling.\" - The New York Times",
+   "host": "Darren and Brett",
+   "image": "https://i.imgur.com/31jc9ZL.png",
+   "title": "Wrestling Club with Darren and Brett"
+  },
+  "/playlists/WD": {
+   "description": "Descend on chaos and uncertainty. Wonderful. Terrible. Irreverent. Irrelevant. Whatever it turns into, it\u2019ll turn into something. That Went Well, I Think. A confusing call-in radio show.",
+   "host": "David Cooper",
+   "image": "https://priv.jew.pizza/twwit-album-cover.png",
+   "title": "That Went Well, I Think with David Cooper"
+  },
+  "/playlists/WE": {
+   "description": "Garage, beat, folk, punk, mod, pop and psychedelic sounds...plus whatever else suits my fancy. A weekly collection of favorites and obscurities to keep you groovin'.",
+   "host": "Stu",
+   "image": "https://wfmu.org/Gfx/playlist_images/WE/were_outta_site_6506602208558131.jpg",
+   "title": "We're Outta Sight!!! with Stu"
+  },
+  "/playlists/WF": {
+   "description": "Your companion in solitude.",
+   "host": "Fox",
+   "image": "",
+   "title": "Blah Blah Woof Woof with Fox"
+  },
+  "/playlists/WG": {
+   "description": "A different show every week! Rotating DJs include Jon Nelson's \"Sheena 'ssembly Required\" (Tape Manipulations, Digital Deconstructions and Turntable Creations), MarkTime (vintage radio airchecks), and Krys O (aka Sister Krys - WFMU alumna 1985-1991, longtime Church of the Subgenius monk. Playing cinematic ephemera, schizoid weirdos, all styles served here). Plus: surprise guests galore. (illustration courtesy of https://www.jimflora.com/)",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/WG/wiggle_room_6291446208939223.jpg",
+   "title": "The Wiggle Room"
+  },
+  "/playlists/WH": {
+   "description": "Everything from Northern Soul to Power Pop, Motown to Indie, Garage to Lounge, Old to New. Whether it\u2019s 60 minutes old or 60 years old, it\u2019s on. Like setting fire to a fuel spill - lots of energy and no direction whatsoever.",
+   "host": "Dr. Jeff",
+   "image": "https://wfmu.org/Gfx/playlist_images/WH/E350F03A-0190-4287-AE7F-852B870DB0EA_7181607644781115_pp.jpg",
+   "title": "Where The Action Is with Dr. Jeff"
+  },
+  "/playlists/WI": {
+   "description": "Two Action Packed hours of Junkshop Glam and Bubblegum 45s, w your hosts, Velvet Tinmine & Kitten Sparkles\u2019 Glitterbox DJs Don Bolles (AKA Kitten Sparkles) & Noah \u201cKing of Glam\u201d Wallace! Prepare to stomp, Shout, and jump around to the groovy sounds of \u201cThe 70s We Never Got to Have\u201d here in the USA. High energy super catchy songs, - and almost none of it ever made it to America! Crank it up and yell \u201cHey!\u201d w all the groovy glitter kids and Bubble Gum Disciples! Also Teen Wave, Bonehead,Ye Ye, and lots of other Glam-adjacent pop styles! Guests! Fun! And all on 7\u201d / 45RPM!",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/WI/320B6D16-9C12-409C-B4E3-4E09D4FF2F9A_6458830585873694.jpg",
+   "title": "Wired Up!"
+  },
+  "/playlists/WK": {
+   "description": "The BEST new music in punk, garage rock, power pop, glam rock, rock n roll and all the stuff in between!",
+   "host": "Alex Kish",
+   "image": "https://wfmu.org/Gfx/playlist_images/WK/wassup_6292196040226480.png",
+   "title": "Wassup Rocker Radio with Alex Kish"
+  },
+  "/playlists/WL": {
+   "description": "From the most profound classical music recordings ever made, to genres and musical perspectives from around the globe, talk on music, art and recordings that changed our lives and the world around us. Tune-in as we explore why we only listen to \"dead\" people, and what is \"alive\" in music today. Special guests, call-ins welcome.",
+   "host": "Carol Gimbel and Cullan Bryant",
+   "image": "https://wfmu.org/Gfx/playlist_images/WL/WDWOLTD_7013726446507173.jpg",
+   "title": "Why Do We Only Listen to Dead People? with Carol Gimbel and Cullan Bryant"
+  },
+  "/playlists/WM": {
+   "description": "",
+   "host": "Bart Platenga",
+   "image": "",
+   "title": "Wreck This Mess with Bart Platenga"
+  },
+  "/playlists/WN": {
+   "description": "SOME WEIRD SIN with Hysterica featuring the loudest new / classic punk rock, hardcore, Rock\u2019n\u2019Roll music for weirdos",
+   "host": "Hysterica",
+   "image": "",
+   "title": "Some Weird Sin with Hysterica"
+  },
+  "/playlists/WP": {
+   "description": "",
+   "host": "Clay Pigeon",
+   "image": "http://blogfiles.wfmu.org/KF/PD/wake_bake_bilboard_black_750.jpg",
+   "title": "Wake and Bake Podcast with Clay Pigeon"
+  },
+  "/playlists/WQ": {
+   "description": "Chatty, elderly, child-like man shares a bus seat with you.",
+   "host": "Olleh",
+   "image": "",
+   "title": "Wound Liquor with Olleh"
+  },
+  "/playlists/WR": {
+   "description": "Author Darryl W. Bullock presents an hour of terrible records. From the dawn of recorded music right up to some of today\u2019s most hateful aural atrocities, spend 60 minutes with some of the worst, and most hysterically funny, records ever made.",
+   "host": "Darryl W. Bullock",
+   "image": "https://1.bp.blogspot.com/-hzm6-fQzIbs/XcMRmV64tSI/AAAAAAAAK14/063ZONL2l9YjDK5AS_xiVVtsCWjdrbzGACLcBGAsYHQ/s320/logo%2Bsmall.jpg",
+   "title": "The World's Worst Records Radio Show with Darryl W. Bullock"
+  },
+  "/playlists/WS": {
+   "description": "100-plus years of audio media with an emphasis on the ecstatic, the sorrowful, and hypothetical cosmologies.",
+   "host": "",
+   "image": "",
+   "title": "Woody"
+  },
+  "/playlists/WT": {
+   "description": "The Whig Out! Hair Raising garage that will make you flyp your lid!",
+   "host": "Richard Whig",
+   "image": "https://i.postimg.cc/3xVyWhFj/IMG-5843.jpg",
+   "title": "The Whig Out with Richard Whig"
+  },
+  "/playlists/WU": {
+   "description": "Kitschy Mama presents a weekly smatter of radio knickknackery at its worst. Delightful oddball recordings, noise and thee occasional \"good song\".",
+   "host": "Kitschy Mama",
+   "image": "",
+   "title": "What Have You with Kitschy Mama"
+  },
+  "/playlists/WV": {
+   "description": "Brothers Fred and Alan came from Brooklyn to Central NJ 16 years ago, becoming instant legends among locals while working behind the deli counter in a grocery store. Their unique storytelling style, opinions and outlook are enthralling and hilarious.",
+   "host": "",
+   "image": "",
+   "title": "Women and Children First, After Fred and Alan"
+  },
+  "/playlists/WW": {
+   "description": "All the blues all the time. An antidote to the moribund, corny and/or humorless blues programming generally found on the radio.",
+   "host": "Matt Fiveash",
+   "image": "https://blogfiles.wfmu.org/KR/pig_copy.jpg",
+   "title": "Weekly World Blues with Matt Fiveash"
+  },
+  "/playlists/WX": {
+   "description": "Whispering sweet nothings for the insomniacs. Slipping nightmares to the unconscious of narcoleptics with radios left on. Sweet sincerity for the cynical and suspicious. Grinning wildly from ear to ear.",
+   "host": "Bergey",
+   "image": "",
+   "title": "Smiling In Stereo with Bergey"
+  },
+  "/playlists/WY": {
+   "description": "Innnteresting music for innnteresting people. Freeform rambles featuring haphazard segues, disjointed monologues, and self-effacing humor, broadcasting live from the Bellows Falls Yacht Club. Would you like to receive Wreck Your Own Adventure's weekly email newsletter? It's lo-fi, fun, and I don't steal your data. Sign up by contacting me here .",
+   "host": "Wendy del Formaggio",
+   "image": "https://wfmu.org/Gfx/playlist_images/WY/wreck_6741356898877935.jpg",
+   "title": "Wreck Your Own Adventure with Wendy del Formaggio"
+  },
+  "/playlists/WZ": {
+   "description": "of long-lost WFMU broadcast moments, many never before re-aired and/or lost to the dustbin of history.",
+   "host": "",
+   "image": "",
+   "title": "A Brief History of WFMU"
+  },
+  "/playlists/XA": {
+   "description": "The hits, the misses, rarities, covers, remixes and pretty much anything related to the Movie, Soundtrack and the Broadway Show!",
+   "host": "",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/XA/xanadu-50252e862168c_596725254324602.png",
+   "title": "Xanadu: The (Unofficial) 40th Anniversary"
+  },
+  "/playlists/XY": {
+   "description": "",
+   "host": "",
+   "image": "",
+   "title": "Grandma Phyllis"
+  },
+  "/playlists/XZ": {
+   "description": "Welcome To My Song.",
+   "host": "",
+   "image": "http://peoplelikeus.org/piccies/xz/pat-ellen.jpg",
+   "title": "Aunty Pat and Aunty Ellen"
+  },
+  "/playlists/YA": {
+   "description": "From glam to garage to punk to powerpop and everything in between - a knee slappin', toe tappin' good time for all.",
+   "host": "Jamie Jazz",
+   "image": "https://wfmu.org/Gfx/playlist_images/YA/dance_to_the_radio_6582524766408944.png",
+   "title": "Dance to the Radio with Jamie Jazz"
+  },
+  "/playlists/YB": {
+   "description": "Your Boy Black Helmet journeys through genres, sometimes words, different continents and at best time spaces, focusing mostly on jams that are righteous and ready for wave surfing. The crates are bountiful and we all should partake in the eternal harvest.",
+   "host": "DJ Black Helmet",
+   "image": "",
+   "title": "Your Boy Black Helmet Radio with DJ Black Helmet"
+  },
+  "/playlists/YE": {
+   "description": "Todd-O-Phonic Todd presents \"Yesterday's Numbers\"...a thrilling tour through the aural archives of rockabilly, r'n'b, garage, soul, surf, girl groups & more! You won't know what hit you but you'll want more!",
+   "host": "Todd-o-phonic Todd",
+   "image": "https://www.wfmu.org/Gfx/playlist_images/YE/todd1000_5967276647287756.jpg",
+   "title": "Yesterday's Numbers with Todd-o-phonic Todd"
+  },
+  "/playlists/YN": {
+   "description": "This isn't the kind of show you take home to your family. Get your polka shoes on and get ready to rumble.",
+   "host": "Stashu",
+   "image": "",
+   "title": "Dance With Me, Stanley with Stashu"
+  },
+  "/playlists/YS": {
+   "description": "Josh and Chuck bring you the radio version of the Stuff You Should Know podcast, blowing your mind on a weekly basis with astonishing facts from across the time-space continuum. The Podcast for Stuff You Should Know is available from this page here. The Facebook Page for the show is here, and the twitter feed for the show is @SYSKpodcast",
+   "host": "Josh and Chuck",
+   "image": "http://blogfiles.wfmu.org/KF/2011/sysk_title.jpg",
+   "title": "Stuff You Should Know with Josh and Chuck"
+  },
+  "/playlists/YT": {
+   "description": "Sunday 9am - Noon ( EST )",
+   "host": "",
+   "image": "https://wfmu.org/Gfx/playlist_images/YT/Artemis_II_-_The_first_photo_from_the_far_side_of_the_Moon__captured_from_Orion_as_Earth_dips_be_775923270688136.jpg",
+   "title": "Mystic Sound"
+  },
+  "/playlists/YW": {
+   "description": "Two hours of Dutch pop music history, live from the city of Zwolle in The Netherlands.",
+   "host": "Jan Turkenburg",
+   "image": "https://wfmu.org/Gfx/playlist_images/YW/ywhnm090_6295760809637813.jpg",
+   "title": "Yes, We Have No Mountains with Jan Turkenburg"
+  },
+  "/playlists/ZC": {
+   "description": "Dogs and cats living together type mania. Weekly vinyl finds. CDs and tapes nobody else wanted. Bandcamp wormholes. Friends bands. Strong NYC/NJ deep cuts. Cloudy nostalgia. Pre pubescent punk meets a mid life punch in the faith.",
+   "host": "Matty No Times",
+   "image": "https://wfmu.org/Gfx/playlist_images/ZC/matt_marcus_6994825178796794.png",
+   "title": "Buried In The Backseat with Matty No Times"
+  },
+  "/playlists/ZF": {
+   "description": "Forbidden Zone - the show where everything goes - from the place YOU\u2019RE NOT supposed to!",
+   "host": "Herb",
+   "image": "",
+   "title": "Forbidden Zone / PoGo\u2022a\u2022GoGo with Herb"
+  },
+  "/playlists/ZO": {
+   "description": "A sonic collage both unpredictable and fluid. Think cosmic synth, heavy acid rock psych, international pop, and the latest in experimental bedroom projects.",
+   "host": "",
+   "image": "",
+   "title": "Zoe B, the source unlimited"
+  },
+  "/playlists/ZS": {
+   "description": "Raw tunes for raw times. DJ Mofongo Massacre serves up a schizophrenic sofrito with a focus on raw international punk and old nasty metal from all eras, and spiraling out into salsa, soul, psych, goth, reggaeton, krautrock, and much more. Designed for maximum radio whiplash.",
+   "host": "DJ Mofongo Massacre",
+   "image": "https://wfmu.org/Gfx/playlist_images/ZS/CA0158FE-93B0-4764-96BA-70B9D05A25F2_6621591097928941.jpg",
+   "title": "Schizo Sofrito with DJ Mofongo Massacre"
+  },
+  "/playlists/ZZ": {
+   "description": "Radio Boredcast is a 744-hour online radio project, curated by Vicki Bennett (People Like Us) with AV Festival 12. In response to our ambiguous relationship with time - do we have too much or not enough? - Radio Boredcast celebrates the detail, complexity and depth of experience lost through our obsession with speed.",
+   "host": "",
+   "image": "http://peoplelikeus.org/piccies/zz/boredcastlogo.jpg",
+   "title": "Radio Boredcast"
+  }
+ }
+}

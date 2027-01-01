@@ -28,6 +28,14 @@ so the background service starts.
   VMAP). This add-on plays the programme stream only.
 - **Region:** the service is US-centric; elsewhere the catalogue may differ.
 
+## Reporting a problem
+
+Run **Settings → Test connection** first. It checks the steps the add-on needs
+(the site, a row, a title's details and its stream) and shows a short
+report with counts and status codes only, no titles or addresses. Add that
+report to the bug report. Kodi's log has the full errors: read it before you
+share it.
+
 ## How it works
 
 iFood.tv runs on Future Today's platform, the same backend as

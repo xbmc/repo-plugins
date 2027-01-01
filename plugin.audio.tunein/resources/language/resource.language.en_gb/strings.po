@@ -1,0 +1,183 @@
+# Kodi Media Center language file
+# Addon id: plugin.audio.tunein
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#30001"
+msgid "My Favourites"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Search"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Add to My Favourites"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Remove from My Favourites"
+msgstr ""
+
+msgctxt "#30013"
+msgid "No favourites yet: add stations and shows from their context menu"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Added %s"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Removed %s"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Nothing here"
+msgstr ""
+
+msgctxt "#30021"
+msgid "TuneIn did not answer, try again later"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Sign in to TuneIn"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Your TuneIn favourites, the same as in the TuneIn app"
+msgstr ""
+
+msgctxt "#30032"
+msgid "TuneIn username or email"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Password"
+msgstr ""
+
+msgctxt "#30034"
+msgid "TuneIn account"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Your TuneIn sign-in has ended. Please sign in again."
+msgstr ""
+
+msgctxt "#30036"
+msgid "Sign in with a code"
+msgstr ""
+
+msgctxt "#30037"
+msgid "Sign in with username and password"
+msgstr ""
+
+msgctxt "#30038"
+msgid "On your phone or computer, go to [B]%s[/B] and enter this code:[CR][CR][B]%s[/B]"
+msgstr ""
+
+msgctxt "#30039"
+msgid "The code has expired. Please try again."
+msgstr ""
+
+msgctxt "#30040"
+msgid "Wrong username or password"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Signed in as %s"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Copy the %d favourites kept on this Kodi to your TuneIn account?"
+msgstr ""
+
+msgctxt "#30043"
+msgid "Signed out"
+msgstr ""
+
+msgctxt "#30050"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Signed in as"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Sign out"
+msgstr ""
+
+msgctxt "#30053"
+msgid "General"
+msgstr ""
+
+msgctxt "#30054"
+msgid "Show the song on air"
+msgstr ""
+
+msgctxt "#30055"
+msgid "Debug logging"
+msgstr ""
+
+msgctxt "#30056"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#30057"
+msgid "Checks that the add-on can reach TuneIn with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#30058"
+msgid "Lyrics"
+msgstr ""
+
+msgctxt "#30059"
+msgid "Lyrics timing in seconds (+ shows them later)"
+msgstr ""
+
+msgctxt "#30060"
+msgid "Use Lyrics View for the player's Lyrics button"
+msgstr ""
+
+msgctxt "#30061"
+msgid "Lyrics need the Lyrics View add-on"
+msgstr ""
+
+msgctxt "#30062"
+msgid "Play a TuneIn station first"
+msgstr ""
+
+msgctxt "#30063"
+msgid "The player's Lyrics button now opens Lyrics View"
+msgstr ""
+
+msgctxt "#30070"
+msgid "IPTV Manager"
+msgstr ""
+
+msgctxt "#30071"
+msgid "Offer stations to IPTV Manager as radio channels"
+msgstr ""
+
+msgctxt "#30072"
+msgid "Radio channels"
+msgstr ""
+
+msgctxt "#30073"
+msgid "My Favourites"
+msgstr ""
+
+msgctxt "#30074"
+msgid "My Favourites and local radio"
+msgstr ""
+
+msgctxt "#30075"
+msgid "Local radio"
+msgstr ""
+
+msgctxt "#30076"
+msgid "Refresh channels in IPTV Manager now"
+msgstr ""

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.nasa" name="NASA+" version="2027.1.1" provider-name="Breezyslasher">
+	<requires>
+		<import addon="xbmc.python" version="3.0.1"/>
+		<import addon="script.module.requests" version="2.31.0"/>
+		<import addon="inputstream.adaptive" version="20.0.0"/>
+	</requires>
+	<extension point="xbmc.python.pluginsource" library="default.py">
+		<provides>video</provides>
+	</extension>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">NASA+: NASA's free live TV and on-demand videos</summary>
+		<description lang="en_GB">NASA+ in Kodi: the 24/7 NASA+ channel and live events (launches, dockings, spacewalks), with what is coming up, and NASA's on-demand library -- latest videos, series, topics and search. Free, no account, no ads. Streams are clear HLS, played by Kodi's own player; no DRM module is needed.
+
+NASA's YouTube channels are listed too (they play through the YouTube add-on).
+
+This add-on reads NASA+'s public website API (plus.nasa.gov) and may need updating when the site changes.</description>
+		<disclaimer lang="en_GB">Unofficial. Not affiliated with or endorsed by NASA. NASA content is generally not subject to copyright in the United States.</disclaimer>
+		<language>en</language>
+		<platform>all</platform>
+		<license>GPL-2.0-only</license>
+		<website>https://plus.nasa.gov/</website>
+		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
+		<assets>
+			<icon>icon.png</icon>
+			<fanart>fanart.jpg</fanart>
+		</assets>
+		<news>
+2027.1.1
+- Search words stay out of Kodi's log
+- The Test connection play no longer clears the resume point of the title it plays
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+2026.12.31
+- Posters are fetched scaled down: some of NASA's are 16000x9000, about
+  550 MB of memory each in Kodi, too much for 2 GB boxes
+
+2026.12.29.1
+- Test connection can also play a title for a few seconds (asked first)
+
+2026.12.29
+- Settings: Test connection checks that the add-on works here and shows a
+  report for bug reports (no private data)
+
+2026.11.30 (.1) - No IPTV Manager
+- The TV-guide channels are gone: NASA publishes no schedule for the 24/7
+  NASA+ channel and few events ahead, so the guide rows were empty. The
+  Live folder has the channel, what is on now and what is coming up.
+
+2026.11.30 - Working again, on NASA+
+- Rebuilt on NASA+ (plus.nasa.gov). Version 3.0.3 (from the Kodi
+  repository) only wrapped YouTube: its live streams were five fixed
+  YouTube videos from 2022 (some now gone), and it needed xbmcswift2.
+- Live: the 24/7 NASA+ channel and NASA's live events, with upcoming
+  events and their start times.
+- On demand: latest videos, series, topics and search, played directly
+  from NASA's servers (no YouTube add-on needed).
+- NASA's YouTube channels are still listed.
+		</news>
+	</extension>
+</addon>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="32000">
+        <setting id="test_connection" type="action" label="32008" help="32009" option="close" action="RunPlugin(plugin://plugin.video.nasa/?action=test_connection)" />
+        <setting id="max_quality" type="enum" label="32003" lvalues="32004|32005|32006|32007" default="0" />
+        <setting id="use_isa" type="bool" label="32001" default="false" />
+        <setting id="debug_log" type="bool" label="32002" default="false" />
+    </category>
+</settings>

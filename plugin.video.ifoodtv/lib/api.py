@@ -57,6 +57,11 @@ FEED_FILES = ("recipes.php", "shows.php", "sub-categories.php")
 TOKEN_ERRORS = ("5002", "5003")
 
 
+def _query(url):
+    """A URL's query as a dict (first value of each key)."""
+    return dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query, keep_blank_values=True))
+
+
 class ApiError(Exception):
     pass
 
@@ -185,21 +190,35 @@ class FtApi(object):
     # -- catalogue --------------------------------------------------------
 
     def sections(self):
-        """Top menu: [{'name', 'url'}] -- Home, Collections, Shows, Movies ..."""
+        """Top menu: [{'name', 'url'}] -- Home, Collections, Shows, Movies ...
+
+        iFood.tv's menu also has 'My Videos', a promotion of the sister
+        service Fawesome: every row in it is Fawesome's (siteId 236), and
+        iFood.tv cannot play those titles ('title not found'). Such a section
+        has no l1id; it is left out when none of its rows are iFood.tv's."""
         data = self._get("index.php", {"parent": "home"})
         out = []
         for ch in data.get("channels") or []:
-            if ch.get("feed_type") == "category" and ch.get("name"):
-                out.append({"name": ch["name"], "url": ch.get("url") or ""})
+            if ch.get("feed_type") != "category" or not ch.get("name"):
+                continue
+            url = ch.get("url") or ""
+            if url and not _query(url).get("l1id") and not self.rows(url=url):
+                self.log("section %r skipped: no %s rows" % (ch["name"], "iFood.tv"))
+                continue
+            out.append({"name": ch["name"], "url": url})
         return out
 
     def rows(self, parent=None, url=None):
-        """A section's rows: [{'name', 'url', 'image'}]."""
+        """A section's rows: [{'name', 'url', 'image'}]. Rows of another
+        Future Today service (their feed names its siteId) are left out:
+        their titles do not play here."""
         data = self._get(url) if url else self._get("sub-categories.php", {"parent": parent})
         out = []
         for ch in data.get("channels") or []:
             u = ch.get("url") or ""
             if not ch.get("name") or not any(f in u for f in FEED_FILES):
+                continue
+            if _query(u).get("siteId", SITE_ID) != SITE_ID:
                 continue
             out.append({"name": ch["name"], "url": u, "image": ch.get("image") or ""})
         return out

@@ -1,0 +1,287 @@
+# Kodi Media Center language file
+# Addon id: plugin.video.spectrum
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+
+msgctxt "#30001"
+msgid "Sign in to Spectrum"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Live TV"
+msgstr ""
+
+msgctxt "#30003"
+msgid "On Demand"
+msgstr ""
+
+msgctxt "#30004"
+msgid "Search"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Next, %s: %s"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Schedule"
+msgstr ""
+
+msgctxt "#30020"
+msgid "No channels for this account here"
+msgstr ""
+
+msgctxt "#30021"
+msgid "not in your plan"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Nothing here"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Your Spectrum sign-in has ended. Please sign in again."
+msgstr ""
+
+msgctxt "#30024"
+msgid "Spectrum does not include this for your account or where you are"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Too many streams are open on your account"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Spectrum did not answer as expected, see the log"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Signed in"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Signed out"
+msgstr ""
+
+msgctxt "#30037"
+msgid "Username and password"
+msgstr ""
+
+msgctxt "#30040"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Automatic (on your Spectrum internet at home)"
+msgstr ""
+
+msgctxt "#30103"
+msgid "Spectrum username or email"
+msgstr ""
+
+msgctxt "#30047"
+msgid "Password"
+msgstr ""
+
+msgctxt "#30048"
+msgid "Spectrum did not accept that username or password."
+msgstr ""
+
+msgctxt "#30044"
+msgid "Automatic sign-in needs your Spectrum home internet. Away from home, sign in with your username and password."
+msgstr ""
+
+msgctxt "#30045"
+msgid "Automatic sign-in did not work here. Sign in with your username and password."
+msgstr ""
+
+msgctxt "#30050"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Status"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Sign out"
+msgstr ""
+
+msgctxt "#30060"
+msgid "Favourite Channels"
+msgstr ""
+
+msgctxt "#30061"
+msgid "Trending Now"
+msgstr ""
+
+msgctxt "#30062"
+msgid "Sports"
+msgstr ""
+
+msgctxt "#30063"
+msgid "Continue Watching"
+msgstr ""
+
+msgctxt "#30064"
+msgid "Watchlist"
+msgstr ""
+
+msgctxt "#30065"
+msgid "PIN"
+msgstr ""
+
+msgctxt "#30066"
+msgid "Add to favourite channels"
+msgstr ""
+
+msgctxt "#30067"
+msgid "Remove from favourite channels"
+msgstr ""
+
+msgctxt "#30068"
+msgid "No favourite channels yet: add them from a channel's context menu"
+msgstr ""
+
+msgctxt "#30069"
+msgid "%s is a favourite"
+msgstr ""
+
+msgctxt "#30070"
+msgid "%s is no longer a favourite"
+msgstr ""
+
+msgctxt "#30071"
+msgid "Add to watchlist"
+msgstr ""
+
+msgctxt "#30072"
+msgid "Remove from watchlist"
+msgstr ""
+
+msgctxt "#30073"
+msgid "Remove from Continue Watching"
+msgstr ""
+
+msgctxt "#30074"
+msgid "Play trailer"
+msgstr ""
+
+msgctxt "#30075"
+msgid "Similar titles"
+msgstr ""
+
+msgctxt "#30076"
+msgid "Cast and crew"
+msgstr ""
+
+msgctxt "#30077"
+msgid "Spectrum Originals"
+msgstr ""
+
+msgctxt "#30078"
+msgid "%s added to your watchlist"
+msgstr ""
+
+msgctxt "#30079"
+msgid "%s removed from your watchlist"
+msgstr ""
+
+msgctxt "#30080"
+msgid "Parental control PIN"
+msgstr ""
+
+msgctxt "#30081"
+msgid "Wrong PIN"
+msgstr ""
+
+msgctxt "#30082"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30083"
+msgid "Resume points shared with Spectrum's apps"
+msgstr ""
+
+msgctxt "#30084"
+msgid "IPTV Manager"
+msgstr ""
+
+msgctxt "#30085"
+msgid "Offer channels to IPTV Manager and IPTV Merge"
+msgstr ""
+
+msgctxt "#30086"
+msgid "Channels"
+msgstr ""
+
+msgctxt "#30087"
+msgid "All my channels"
+msgstr ""
+
+msgctxt "#30088"
+msgid "Favourite channels"
+msgstr ""
+
+msgctxt "#30089"
+msgid "Refresh channels in IPTV Manager now"
+msgstr ""
+
+msgctxt "#30090"
+msgid "Spectrum has this only at home, on your own internet"
+msgstr ""
+
+msgctxt "#30091"
+msgid "Hide On Demand titles that are not in my plan"
+msgstr ""
+
+msgctxt "#30092"
+msgid "No games on your channels in the next day"
+msgstr ""
+
+msgctxt "#30093"
+msgid "Networks"
+msgstr ""
+
+msgctxt "#30094"
+msgid "Recently Watched"
+msgstr ""
+
+msgctxt "#30095"
+msgid "My Library"
+msgstr ""
+
+msgctxt "#30046"
+msgid "No recently watched channels yet"
+msgstr ""
+
+msgctxt "#30096"
+msgid "Start Over"
+msgstr ""
+
+msgctxt "#30097"
+msgid "Spectrum does not offer Start Over for this programme"
+msgstr ""
+
+msgctxt "#30098"
+msgid "Show My Library (recordings and rentals; needs Cloud DVR)"
+msgstr ""
+
+msgctxt "#30099"
+msgid "Recordings"
+msgstr ""
+
+msgctxt "#30100"
+msgid "Scheduled recordings"
+msgstr ""
+
+msgctxt "#30101"
+msgid "recording now"
+msgstr ""
+
+msgctxt "#30102"
+msgid "not recorded"
+msgstr ""

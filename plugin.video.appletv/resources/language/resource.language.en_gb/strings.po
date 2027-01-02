@@ -187,7 +187,7 @@ msgid "Rentals"
 msgstr ""
 
 msgctxt "#32115"
-msgid "Play the next episode automatically (and show the Next Episode button)"
+msgid "Show the Next Episode button at the end of an episode"
 msgstr ""
 
 msgctxt "#32116"
@@ -481,4 +481,48 @@ msgstr ""
 
 msgctxt "#32084"
 msgid "Diagnostic: license TV+ playback with the Android store session (test only)"
+msgstr ""
+
+msgctxt "#32118"
+msgid "Play the next episode automatically after a countdown (off: the button waits to be pressed)"
+msgstr ""
+
+msgctxt "#32119"
+msgid "Use Up Next for the next episode when it is installed (its own settings decide the countdown)"
+msgstr ""
+
+msgctxt "#32120"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32122"
+msgid "Also play a title for a few seconds, muted, to test the licence? It uses one of your Apple TV+ streams for a moment. Nothing is saved to your account."
+msgstr ""
+
+msgctxt "#32123"
+msgid "Trending"
+msgstr ""
+
+msgctxt "#32124"
+msgid "Browse by Genre"
+msgstr ""
+
+msgctxt "#32125"
+msgid "Standings"
+msgstr ""
+
+msgctxt "#32126"
+msgid "pts"
+msgstr ""
+
+msgctxt "#32127"
+msgid "---- Playoff line ----"
+msgstr ""
+
+msgctxt "#32128"
+msgid "---- Wild card line ----"
 msgstr ""

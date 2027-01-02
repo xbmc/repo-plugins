@@ -122,6 +122,10 @@ CANVAS_CACHE = "canvas_cache_%s.json"
 # (NotableMoment, Interview, KeyPlay, ...) that have no detail endpoint of
 # their own but carry a full set of playable assets in the shelf itself.
 STREAM_CACHE = "stream_cache.json"
+# Descriptions, ratings and cast of listed titles (add_title_details)
+TITLE_DETAILS_CACHE = "title_details.json"
+TITLE_DETAILS_AGE = 7 * 24 * 3600
+DETAILS_WAIT = 8
 STREAM_CACHE_LIMIT = 600
 
 # Shelf entries that are navigation, not something to play. Apple gives these
@@ -185,6 +189,66 @@ ACCOUNT_INFO_URL = "https://buy.tv.apple.com/account/web/infoRefresh"
 PLAYBACK_REPORT_CACHE = "now_playing.json"
 # Where the plugin leaves the key-play seek offsets for the service to act on.
 SEEK_CONTEXT = "seek_context.json"
+# Where the plugin asked playback to open (past Apple's pre-roll ident), for
+# the service to jump to if Kodi ignored the item's StartOffset.
+PREROLL_SKIP = "preroll_skip.json"
+# Subtitle tracks the plugin left for the service to fill in during playback.
+SUBTITLE_FILL = "subtitle_fill.json"
+# A subtitle file with no cues yet: Kodi takes it as an empty WebVTT track
+# (CDVDFactorySubtitle::CreateParser checks the first line).
+EMPTY_VTT = "WEBVTT\n"
+
+
+def rebase_vtt(text, origin):
+    """A merged WebVTT (cues timed from the stream's start) timed from origin
+    instead: every cue moved origin seconds earlier, and the cues that then
+    end at or before 0 dropped. Kodi times external subtitles from the start
+    of the section the last seek landed in (see AppleTVApi._fetch_subtitles),
+    so the service retimes the files when a seek changes section."""
+    import re
+    if not origin:
+        return text
+    ts_re = re.compile(r"((?:\d{2}:)?\d{2}:\d{2}\.\d{3})")
+
+    def to_sec(ts):
+        bits = ts.split(":")
+        h, m, sec = (bits if len(bits) == 3 else ["0"] + bits)
+        return int(h) * 3600 + int(m) * 60 + float(sec)
+
+    def fmt(sec):
+        return "%02d:%02d:%06.3f" % (sec // 3600, (sec % 3600) // 60, sec % 60)
+    out = []
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n")):
+        lines = block.split("\n")
+        keep = True
+        for i, line in enumerate(lines):
+            if "-->" in line:
+                times = [to_sec(t) - origin for t in ts_re.findall(line)[:2]]
+                if len(times) < 2 or times[1] <= 0:
+                    keep = False
+                else:
+                    lines[i] = ts_re.sub(
+                        lambda mt: fmt(max(0.0, to_sec(mt.group(1)) - origin)), line)
+        if keep and any(ln.strip() for ln in lines):
+            out.append("\n".join(lines))
+    return "\n\n".join(out) + "\n"
+
+
+def write_track(path, timeline_text, origin):
+    """A subtitle track: kept as timed from the stream's start beside it
+    (<path>.abs, which Kodi is never given) and written timed from origin."""
+    write_vtt(path + ".abs", timeline_text)
+    write_vtt(path, rebase_vtt(timeline_text, origin))
+
+
+def write_vtt(path, text):
+    """Write a subtitle file whole: to a temporary name, then renamed over the
+    real one, so Kodi never reads it half-written."""
+    import os
+    tmp = path + ".part"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
 
 SUBSCRIPTION_STATUS_URL = \
     "https://speedysub.tv.apple.com/subscription/v1/web/status/tv"
@@ -262,7 +326,7 @@ class AppleTVApi(object):
                 self.auth.tokens["media_user_token"] = m.group(1)
                 self.auth.save()
         except Exception as exc:
-            kodiutils.log_error("Bootstrap scrape failed: %s" % exc)
+            kodiutils.log_error("Bootstrap scrape failed: %s" % type(exc).__name__)
         # The pasted token wins over the scrape: if it is set, use it even when
         # the scrape found one, since the point of overriding is to replace a
         # token the scrape can no longer be trusted to read.
@@ -320,11 +384,13 @@ class AppleTVApi(object):
                 kodiutils.log("Obtained utsk from /configurations")
                 return props["utsk"]
         except Exception as exc:
-            kodiutils.log_error("configurations request failed: %s" % exc)
+            kodiutils.log_error("configurations request failed: %s" % type(exc).__name__)
         return None
 
     def _media_user_token(self):
-        tok = (kodiutils.get_setting("media_user_token")
+        # Stripped: a pasted line break makes the request fail, with the token
+        # in the error
+        tok = ((kodiutils.get_setting("media_user_token") or "").strip()
                or self._bootstrap().get("user_token")
                or self.auth.tokens.get("media_user_token"))
         if tok:
@@ -393,7 +459,7 @@ class AppleTVApi(object):
                 return None
             return resp.json()
         except Exception as exc:
-            kodiutils.log_error("UTS request error %s: %s" % (path, exc))
+            kodiutils.log_error("UTS request error %s: %s" % (path, type(exc).__name__))
             return None
 
     # -- catalogue -------------------------------------------------------
@@ -517,7 +583,7 @@ class AppleTVApi(object):
             tabs = (((resp.json().get("data") or {})
                      .get("applicationProps") or {}).get("tabs")) or []
         except Exception as exc:
-            kodiutils.log_error("Channels fetch failed: %s" % exc)
+            kodiutils.log_error("Channels fetch failed: %s" % type(exc).__name__)
             return []
         out, seen = [], set()
         for tab in tabs:
@@ -641,6 +707,165 @@ class AppleTVApi(object):
             return []
         return self._extract_items(node.get("items"))
 
+    # -- discovery and standings (uts/v3/mcp/*, /leagues, /league-standings) --
+    # Routes from Apple's UTS endpoint registry (/configurations), each
+    # answering the web caller's ordinary params and headers.
+
+    def get_mcp_shelf(self, path, max_pages=5):
+        """A discovery list (/mcp/trending, /mcp/apple-tv-browse-by-genre/{id},
+        ...): (title, entries), following its nextToken.
+
+        Trending spans every channel and the store: of 100 titles, 36 were
+        only on other services or for sale, and can't be played here. Those
+        are left out; one whose record didn't arrive stays."""
+        items, seen, title, token = [], set(), "", None
+        for _ in range(max_pages):
+            data = self._get_json("/mcp/%s" % path, {"nextToken": token} if token else {})
+            shelf = ((data or {}).get("data") or {}).get("shelf")
+            if not isinstance(shelf, dict):
+                break
+            title = title or ((shelf.get("header") or {}).get("title") or "")
+            page = self._extract_items(shelf.get("items"))
+            for item in page:
+                if item.get("id") not in seen:
+                    seen.add(item.get("id"))
+                    items.append(item)
+            token = shelf.get("nextToken") or None
+            if not token or not page:
+                break
+        self.add_title_details(items)
+        shown = [e for e in items if e.get("offered") is not False]
+        if len(shown) < len(items):
+            kodiutils.log("%s: %d title(s) not on Apple TV+ left out"
+                          % (path, len(items) - len(shown)))
+        return title, shown
+
+    def add_title_details(self, items):
+        """Fill in what a list item lacks (description, rating, studio, cast,
+        every genre) from each title's own record, /mcp/content-details/{id},
+        or /episodes/{id} for an episode, which the first answers empty for.
+
+        Apple's lists send a title, one genre, a date and a length, and the
+        batch route (/contents?ids=) has no descriptions either. The records
+        are fetched 16 at a time and kept for a week; after DETAILS_WAIT
+        seconds the list is shown with what has arrived.
+        """
+        wanted = [e for e in items if e.get("type") in ("Movie", "Show")
+                  or (e.get("type") == "Episode" and not e.get("plot"))]
+        if not wanted:
+            return items
+        scope = "%s_%s" % (self._storefront(), self._locale())
+        cache = kodiutils.read_json(TITLE_DETAILS_CACHE, default={}) or {}
+        now = time.time()
+        known = cache.get("titles") if cache.get("scope") == scope else None
+        known = {k: v for k, v in (known or {}).items()
+                 if now - v.get("at", 0) < TITLE_DETAILS_AGE and "premiered" in v}
+        missing = {e["id"]: e["type"] for e in wanted if e["id"] not in known}
+        if missing:
+            import concurrent.futures
+            params, headers = self._params(), self._uts_headers()
+
+            def fetch(content_id):
+                route = ("episodes" if missing[content_id] == "Episode"
+                         else "mcp/content-details")
+                resp = self.session.get(
+                    "%s/%s/%s" % (UTS_BASE, route, content_id),
+                    params=params, headers=headers, timeout=DETAILS_WAIT)
+                if resp.status_code != 200:
+                    return None
+                return resp.json().get("data") or None
+
+            pool = concurrent.futures.ThreadPoolExecutor(max_workers=16)
+            jobs = {pool.submit(fetch, cid): cid for cid in missing}
+            done, late = concurrent.futures.wait(jobs, timeout=DETAILS_WAIT)
+            for job in late:
+                job.cancel()
+            pool.shutdown(wait=False)
+            failed = len(late)
+            for job in done:
+                try:
+                    data = job.result()
+                except Exception:
+                    data = None
+                if data and data.get("content"):
+                    known[jobs[job]] = dict(self._title_details(data), at=now)
+                else:
+                    failed += 1
+            kodiutils.log("Title details: %d fetched, %d not available"
+                          % (len(missing) - failed, failed))
+            kodiutils.write_json(TITLE_DETAILS_CACHE, {"scope": scope, "titles": known})
+        for entry in wanted:
+            for key, value in (known.get(entry["id"]) or {}).items():
+                if key == "offered":
+                    entry[key] = value
+                # The record has every genre and the real description, where
+                # the item has one genre and at most a marketing line
+                elif key != "at" and value and (key in ("genres", "plot") or not entry.get(key)):
+                    entry[key] = value
+        return items
+
+    def _title_details(self, data):
+        content = data["content"]
+        playables = data.get("playables") or {}
+        if isinstance(playables, dict):
+            playables = list(playables.values())
+        # On Apple TV+, or something in it is free elsewhere (a first episode).
+        # Not the account's own entitlement: Apple's answers to this route
+        # differed for one account from request to request.
+        offered = any(p.get("channelId") == APPLE_TV_PLUS_CHANNEL or p.get("isEntitledToPlay")
+                      for p in playables if isinstance(p, dict)) if playables else None
+        premiered = self._release_date(content.get("releaseDate"))
+        rating = content.get("rating")
+        cast = []
+        for person in self._as_list((content.get("rolesSummary") or {}).get("castDetails")):
+            name = person.get("title") or person.get("name") if isinstance(person, dict) else None
+            if name:
+                cast.append({"name": name, "role": person.get("characterName") or "",
+                             "art": self._person_art(person.get("images") or {})})
+        return {
+            "plot": content.get("description") or content.get("heroDescription"),
+            "tagline": content.get("heroDescription"),
+            "genres": [g["name"] for g in self._as_list(content.get("genres"))
+                       if isinstance(g, dict) and g.get("name")],
+            "mpaa": rating.get("displayName") if isinstance(rating, dict) else None,
+            "studio": content.get("studio"),
+            "duration": content.get("duration"),
+            "premiered": premiered,
+            "year": premiered[:4] if premiered else None,
+            "cast": cast,
+            "offered": offered,
+        }
+
+    def get_genres(self):
+        """[(identifier, name)] of the discovery genres (/mcp/genres)."""
+        data = self._get_json("/mcp/genres", {})
+        return [(g["identifier"], g.get("name") or g["identifier"])
+                for g in ((data or {}).get("data") or {}).get("genres") or [] if g.get("identifier")]
+
+    # A brand tab's league, by the league's abbreviation in /leagues.
+    LEAGUE_CHANNELS = {"mls": MLS_CHANNEL, "formula1": F1_CHANNEL}
+
+    def get_league_for_channel(self, channel_id):
+        """The /leagues id of a sports brand tab (MLS, Formula 1), or None."""
+        data = self._get_json("/leagues", {})
+        for league in ((data or {}).get("data") or {}).get("leagues") or []:
+            if self.LEAGUE_CHANNELS.get(league.get("abbreviation")) == channel_id:
+                return league.get("id")
+        return None
+
+    def get_standings(self, league_id):
+        """A league's tables: [{"title", "rows", "cutoffs"}], rows as Apple
+        sends them (ranking, title, points, wins/ties/losses, gamesPlayed,
+        goalDifference, teamLogo, id, type); cutoffs are the rankings after
+        which Apple draws a playoff line, with its kind."""
+        data = self._get_json("/league-standings/%s" % league_id, {})
+        out = []
+        for group in ((data or {}).get("data") or {}).get("standings") or []:
+            out.append({"title": group.get("title") or "",
+                        "rows": group.get("teams") or [],
+                        "cutoffs": {c.get("index"): c.get("type") for c in group.get("playoffCutoffs") or []}})
+        return out
+
     # A match page carries these alongside its clubs and related games. Like
     # the clubs shelf they take no context parameters, and their items are the
     # clip types that carry their stream inline rather than having a page.
@@ -699,7 +924,7 @@ class AppleTVApi(object):
                     timeout=30)
                 ok = ok or resp.status_code in (200, 204)
             except Exception as exc:
-                kodiutils.log_error("logout %s failed: %s" % (path, exc))
+                kodiutils.log_error("logout %s failed: %s" % (path, type(exc).__name__))
         return ok
 
     def subscription_status(self):
@@ -720,7 +945,7 @@ class AppleTVApi(object):
                 return None
             return resp.json()
         except Exception as exc:
-            kodiutils.log_error("subscription status failed: %s" % exc)
+            kodiutils.log_error("subscription status failed: %s" % type(exc).__name__)
             return None
 
     def _list_request(self, path, item_id, add=True):
@@ -753,7 +978,7 @@ class AppleTVApi(object):
                 resp = self.session.delete(url, params=params, headers=headers,
                                            timeout=30)
         except Exception as exc:
-            kodiutils.log_error("%s request failed: %s" % (path, exc))
+            kodiutils.log_error("%s request failed: %s" % (path, type(exc).__name__))
             return False
         if resp.status_code != 200:
             kodiutils.log_error("%s -> %s %s"
@@ -784,7 +1009,7 @@ class AppleTVApi(object):
                 return None
             cid = (resp.json() or {}).get("pldfltcid")
         except Exception as exc:
-            kodiutils.log_error("account infoRefresh failed: %s" % exc)
+            kodiutils.log_error("account infoRefresh failed: %s" % type(exc).__name__)
             return None
         if cid:
             self.auth.tokens["consumer_id"] = cid
@@ -833,7 +1058,7 @@ class AppleTVApi(object):
                 return None
             return ((resp.json().get("data") or {}).get("nowPlayingPassThrough"))
         except Exception as exc:
-            kodiutils.log_error("play-metadata failed: %s" % exc)
+            kodiutils.log_error("play-metadata failed: %s" % type(exc).__name__)
             return None
 
     def report_now_playing(self, token, position_secs, duration_secs, finished=False):
@@ -882,7 +1107,7 @@ class AppleTVApi(object):
                          "Origin": WEB_HOME},
                 data=json.dumps(body, separators=(",", ":")), timeout=30)
         except Exception as exc:
-            kodiutils.log_error("now-playing report failed: %s" % exc)
+            kodiutils.log_error("now-playing report failed: %s" % type(exc).__name__)
             return False
         if resp.status_code not in (200, 202, 204):
             kodiutils.log_error("now-playing -> %s %s"
@@ -1100,7 +1325,12 @@ class AppleTVApi(object):
         return self._stamp_resume(self._harvest_streams(episodes))
 
     def next_episode_id(self, content_id):
-        """The content id of the episode after this one in its show, or None.
+        """The content id of the episode after this one in its show, or None."""
+        nxt = self.next_episode(content_id)[1]
+        return nxt.get("id") if nxt else None
+
+    def next_episode(self, content_id):
+        """(this episode, the next one) as episode items, either None.
 
         Reads the playing episode's show, season and number from its detail
         document, lists the show's episodes and returns the next one in
@@ -1110,7 +1340,7 @@ class AppleTVApi(object):
         """
         data, _mut = self._detail_json(content_id, "Episode")
         if not data:
-            return None
+            return None, None
         show_id = (self._deep_find(data, "showId")
                    or self._deep_find(data, "showContentId"))
         cur_season = self._deep_find(data, "seasonNumber")
@@ -1119,24 +1349,25 @@ class AppleTVApi(object):
             kodiutils.log("Next episode: show/season/episode not found "
                           "(show=%s season=%s episode=%s)"
                           % (show_id, cur_season, cur_episode))
-            return None
+            return None, None
         try:
             cur = (int(cur_season), int(cur_episode))
         except (TypeError, ValueError):
-            return None
+            return None, None
         ordered = []
         for e in self.get_show_episodes(show_id):
             try:
-                ordered.append(((int(e["season"]), int(e["episode"])), e["id"]))
+                ordered.append(((int(e["season"]), int(e["episode"])), e))
             except (KeyError, TypeError, ValueError):
                 continue
         ordered.sort(key=lambda pair: pair[0])
-        for idx, (key, _eid) in enumerate(ordered):
-            if key == cur and idx + 1 < len(ordered):
-                nxt = ordered[idx + 1][1]
-                kodiutils.log("Next episode of %s: %s" % (content_id, nxt))
-                return nxt
-        return None
+        for idx, (key, item) in enumerate(ordered):
+            if key == cur:
+                nxt = ordered[idx + 1][1] if idx + 1 < len(ordered) else None
+                if nxt:
+                    kodiutils.log("Next episode of %s: %s" % (content_id, nxt.get("id")))
+                return item, nxt
+        return None, None
 
     # -- playback --------------------------------------------------------
 
@@ -1290,11 +1521,13 @@ class AppleTVApi(object):
             m = re.search(r'#EXT-X-PROGRAM-DATE-TIME:(\S+)', vresp.text)
             return self._parse_pdt_ms(m.group(1)) if m else None
         except Exception as exc:
-            kodiutils.log_error("Could not read stream start time: %s" % exc)
+            kodiutils.log_error("Could not read stream start time: %s" % type(exc).__name__)
             return None
 
     def get_playback(self, content_id, item_type="Movie", external_id=None,
-                     start_over=False, seek_plays=None, seek_seconds=None):
+                     start_over=False, seek_plays=None, seek_seconds=None,
+                     subtitles=True, from_feature=True):
+        # subtitles=False skips the subtitle files (Test connection's play).
         """Resolve a title to an ISA-playable dict, or None.
 
         start_over asks a live event's manifest for the broadcast from its
@@ -1331,7 +1564,8 @@ class AppleTVApi(object):
         # stream, so an Apple TV+ account token is not what authorises it.
         return self._build_playback(
             assets, require_user_token=not assets.get("override"),
-            seek_plays=seek_plays, seek_seconds=seek_seconds)
+            seek_plays=seek_plays, seek_seconds=seek_seconds,
+            subtitles=subtitles, from_feature=from_feature)
 
     def _write_seek_context(self, manifest_url, headers, seek_plays,
                             seek_seconds=None):
@@ -1409,8 +1643,9 @@ class AppleTVApi(object):
         return url + ("&" if "?" in url else "?") + "startOver=true"
 
     SUBTITLE_DIR = "subtitles"
+    SUBTITLE_BUDGET_SECS = 10
 
-    def _fetch_subtitles(self, master_url, headers, wanted):
+    def _fetch_subtitles(self, master_url, headers, wanted, from_feature=True):
         """Fetch Apple's WebVTT subtitle tracks as local .vtt files.
 
         InputStream Adaptive lists Apple's WebVTT renditions but does not render
@@ -1421,6 +1656,7 @@ class AppleTVApi(object):
         empty when the stream has no WebVTT subtitles (a live event's captions
         are CEA-608 inside the video and cannot be fetched as a file).
         """
+        self.feature_start = None
         import os
         import re
         from urllib.parse import urljoin
@@ -1430,10 +1666,39 @@ class AppleTVApi(object):
                 return []
             lines = resp.text.splitlines()
         except Exception as exc:
-            kodiutils.log_error("Subtitle master fetch failed: %s" % exc)
+            kodiutils.log_error("Subtitle master fetch failed: %s" % type(exc).__name__)
             return []
+        # The player is served this same master (license_proxy.share_master),
+        # so the subtitles and the video share one pre-roll and one timeline.
+        license_proxy.share_master(master_url, resp.text)
+        # Each subtitle asset is placed where the video has it (see
+        # _subtitle_vtt): one fetch of the lowest video variant.
+        starts = self._video_section_starts(master_url, lines, headers)
+        # Kodi times an external subtitle by a clock that counts from the
+        # start of the stream section the last seek landed in, plus Apple's
+        # 10 s timestamp base (measured on Kodi 22 with a test file whose cues
+        # name their own time: +10 s with no seek; 48-49 s behind after a jump
+        # that landed in Tehran S1E2's recap at 58 s; 145 s behind after one
+        # that landed in its episode at 154.5 s). A play that skips the
+        # pre-roll or resumes runs in the feature's section, so every cue is
+        # placed from the feature's start (origin); one that plays the
+        # pre-roll counts from 0. Cues before the origin are dropped.
+        origin = 0.0
+        pre = license_proxy.pre_roll_seconds(resp.text)
+        if from_feature and pre and starts:
+            later = [st for st in starts if st >= pre - 1.0]
+            origin = later[0] if later else 0.0
+        kodiutils.log("Subtitles: from a master with pre-roll %s; %s; timed from %s"
+                      % (license_proxy.pre_roll_total(resp.text),
+                         "placed on the video's %d section(s)" % len(starts) if starts
+                         else "video sections not read, placed by the subtitle playlist",
+                         "the feature's start (%.2f s)" % origin if origin else "the stream's start"))
         base = master_url.rsplit("/", 1)[0] + "/"
-        # One rendition per language; the first pathway listed is enough.
+        # One rendition per distinct track: language tag (es-ES and es-419,
+        # zh-Hans and zh-Hant are different subtitles), SDH (the accessibility
+        # characteristics: speakers and sounds, for the deaf and hard of
+        # hearing) and forced (FORCED=YES: only the foreign-language lines).
+        # The first pathway listed is enough.
         renditions = {}
         for ln in lines:
             if not ln.startswith("#EXT-X-MEDIA:") or "TYPE=SUBTITLES" not in ln:
@@ -1442,59 +1707,167 @@ class AppleTVApi(object):
             uri = (re.search(r'URI="([^"]+)"', ln) or (None, ""))[1]
             if not lang or not uri:
                 continue
-            # Keep only the letters of the primary subtag: the code becomes a
-            # "<code>.vtt" filename, and LANGUAGE comes from the (TLS-fetched,
-            # but still external) manifest, so a value like "../../x" must not be
-            # able to steer the write out of the subtitles dir.
-            code = re.sub(r'[^a-z]', '', lang.split("-")[0].lower())
+            # Only letters and digits survive into the "<...>.vtt" filename:
+            # LANGUAGE comes from the (TLS-fetched, but still external)
+            # manifest, so a value like "../../x" must not be able to steer the
+            # write out of the subtitles dir.
+            tags = lang.split("-")
+            code = re.sub(r'[^a-z]', '', tags[0].lower())
             if not code:
                 continue
-            renditions.setdefault(code, urljoin(base, uri))
+            variant = "-".join(t for t in (re.sub(r'[^A-Za-z0-9]', '', x)[:8]
+                                           for x in tags[1:]) if t)
+            # Apple tags Mandarin cmn and Cantonese yue (ISO 639-3), which
+            # Kodi's language table does not know (it has zh/chi/zho), so the
+            # track would show with no language. Both become Chinese; Cantonese
+            # keeps its name as the track's variant.
+            if code == "cmn":
+                code = "zh"
+            elif code == "yue":
+                code, variant = "zh", "-".join(t for t in ("Cantonese", variant) if t)
+            chars = (re.search(r'CHARACTERISTICS="([^"]*)"', ln) or (None, ""))[1]
+            sdh = ("public.accessibility.transcribes-spoken-dialog" in chars
+                   or "public.accessibility.describes-music-and-sound" in chars)
+            forced = bool(re.search(r'(^|[:,])FORCED=YES(,|$)', ln))
+            renditions.setdefault((code, variant, sdh, forced), urljoin(base, uri))
         if not renditions:
             return []
-        # wanted None means every language Apple offers; a list means just those.
-        codes = (list(renditions) if wanted is None
-                 else [c for c in wanted if c in renditions])
-        if not codes:
+        # wanted None means every language Apple offers; a list of language
+        # codes means just those, each with all its versions.
+        keys = (list(renditions) if wanted is None
+                else [k for c in wanted for k in renditions if k[0] == c])
+        if not keys:
             return []
+        # A region or script is only named where a language has more than
+        # one: a lone es-ES stays plain Spanish.
+        variants = {}
+        for code, variant, _sdh, _forced in renditions:
+            variants.setdefault(code, set()).add(variant)
         # Apple's WebVTT cue times are not the picture's: each segment's
         # X-TIMESTAMP-MAP says where its cues sit on the video timeline (usually
         # MPEGTS:900000, 10 s), and Kodi ignores it on an external file. Each
         # segment is shifted by its own map (_merge_vtt); a number in the
         # "Subtitle delay" setting replaces that with a flat delay.
         delay = self._subtitle_delay(lines)
-        sub_dir = os.path.join(kodiutils.profile_dir(), self.SUBTITLE_DIR)
+        # Each play gets its own folder: the service may still be filling the
+        # last play's files, and must never write into this one's.
+        root = os.path.join(kodiutils.profile_dir(), self.SUBTITLE_DIR)
+        import shutil
+        import time as _time
+        try:
+            for old in os.listdir(root):
+                old_path = os.path.join(root, old)
+                if os.path.isdir(old_path):
+                    shutil.rmtree(old_path, ignore_errors=True)
+                else:
+                    os.remove(old_path)
+        except Exception:
+            pass
+        sub_dir = os.path.join(root, "%d" % int(_time.time() * 1000))
         try:
             os.makedirs(sub_dir, exist_ok=True)
         except Exception:
             pass
 
-        def build(code):
-            return code, self._subtitle_vtt(renditions[code], headers, delay)
+        def file_name(key):
+            # Kodi reads the file name right to left
+            # (CUtil::GetExternalStreamDetailsFromFilename): "forced" is the
+            # forced flag (picked by Kodi's "Forced only" subtitle setting),
+            # the first language code it meets is the language, and anything
+            # left of it becomes the track's name. So the region and SDH go
+            # before the code -- "pt.BR" would read BR as Breton -- e.g.
+            # 419.es.vtt (Spanish, "419"), SDH.en.vtt, en.forced.vtt.
+            code, variant, sdh, forced = key
+            parts = []
+            if variant and len(variants.get(code, ())) > 1:
+                parts.append(variant)
+            if sdh:
+                parts.append("SDH")
+            parts.append(code)
+            if forced:
+                parts.append("forced")
+            return ".".join(parts) + ".vtt"
 
-        # Fetch the languages concurrently; each is a couple of small requests,
-        # so a whole catalogue of them stays a second or two rather than dozens.
+        # Kodi's language (then English) first, in the menu and in the fetch.
+        preferred = kodiutils.subtitle_languages()
+        keys.sort(key=lambda k: (preferred.index(k[0]) if k[0] in preferred
+                                 else len(preferred)))
+        tracks, names = [], set()
+        for key in keys:
+            name = file_name(key)
+            if name not in names:
+                names.add(name)
+                tracks.append((key, os.path.join(sub_dir, name)))
+
+        # Only Kodi's language and English (with their forced, SDH and
+        # regional versions) are fetched before playback starts: a title can
+        # have 90+ tracks, a request per segment each, which held the start up
+        # for over a minute. Every other track is handed to Kodi as a file
+        # holding just the WEBVTT header, and the service fills it in while
+        # the video plays. Kodi only reads a text subtitle when it is selected
+        # (CVideoPlayerSubtitle::OpenStream), so a filled file shows in full,
+        # and the service reselects a track that was picked before it was
+        # filled. The "all subtitles" setting off keeps to these languages.
+        now = [t for t in tracks if t[0][0] in preferred]
         import concurrent.futures
+        import threading
+        stop = threading.Event()
+        started = _time.monotonic()
+        seg_pool = concurrent.futures.ThreadPoolExecutor(max_workers=32)
+        track_pool = concurrent.futures.ThreadPoolExecutor(max_workers=8)
+
+        def build(key):
+            return self._subtitle_vtt(renditions[key], headers, delay,
+                                      pool=seg_pool, stop=stop, starts=starts)
+        fetched = {}
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-                built = list(pool.map(build, codes))
-        except Exception:
-            built = [build(c) for c in codes]
-        out = []
-        for code, vtt in built:
-            if not vtt:
-                continue
-            path = os.path.join(sub_dir, "%s.vtt" % code)
+            futures = {track_pool.submit(build, key): path for key, path in now}
+            done, _late = concurrent.futures.wait(
+                list(futures), timeout=self.SUBTITLE_BUDGET_SECS)
+            for fut in done:
+                if not fut.exception() and fut.result():
+                    fetched[futures[fut]] = fut.result()
+        finally:
+            stop.set()
+            for pool in (track_pool, seg_pool):
+                try:
+                    pool.shutdown(wait=False, cancel_futures=True)
+                except TypeError:   # Python < 3.9
+                    pool.shutdown(wait=False)
+        out, fill = [], []
+        for key, path in tracks:
+            vtt = fetched.get(path)
             try:
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(vtt)
-                out.append(path)
+                if vtt:
+                    write_track(path, vtt, origin)
+                else:
+                    write_vtt(path, EMPTY_VTT)
             except Exception as exc:
-                kodiutils.log_error("Could not write subtitle %s: %s" % (code, exc))
+                kodiutils.log_error("Could not write subtitle %s: %s"
+                                    % (os.path.basename(path), exc))
+                continue
+            out.append(path)
+            if not vtt:
+                fill.append([renditions[key], path])
+        # Where the feature starts, for the service's pre-roll jump to land in
+        # its section (default.apply_preroll_skip).
+        self.feature_start = origin or None
+        # What the service needs to fill the rest in, and to retime them all
+        # when a seek moves playback to another section: written even when
+        # there is nothing to fill, so a fill left from the last play is
+        # never resumed for this one.
+        kodiutils.write_json(SUBTITLE_FILL, {
+            "dir": sub_dir, "headers": headers, "delay": delay, "tracks": fill,
+            "starts": starts, "origin": origin})
         if out:
-            kodiutils.log("Fetched %d subtitle track(s); %s" % (
-                len(out), "delayed %.1fs (setting)" % delay if delay is not None
-                else "timed from X-TIMESTAMP-MAP"))
+            kodiutils.log("Subtitles: %d ready in %.1fs (%s), %d to fill in "
+                          "during playback; %s" % (
+                              len(out) - len(fill), _time.monotonic() - started,
+                              ", ".join(os.path.basename(p)[:-4] for p in out
+                                        if p in fetched) or "none",
+                              len(fill),
+                              "delayed %.1fs (setting)" % delay if delay is not None
+                              else "timed from X-TIMESTAMP-MAP"))
         return out
 
     @staticmethod
@@ -1509,7 +1882,8 @@ class AppleTVApi(object):
                 pass
         return None
 
-    def _subtitle_vtt(self, playlist_url, headers, delay=None):
+    def _subtitle_vtt(self, playlist_url, headers, delay=None, pool=None, stop=None,
+                      starts=None, origin=0.0):
         """Build one .vtt from a subtitle playlist's real (non-padding) WebVTT
         segments.
 
@@ -1529,24 +1903,38 @@ class AppleTVApi(object):
         Apple pads stretches it has no cues for with empty-*.webvtt segments.
         Those are skipped, but still count towards the running position.
         delay, when given, replaces each segment's X-TIMESTAMP-MAP offset with
-        a flat shift (see _merge_vtt).
+        a flat shift (see _merge_vtt). pool, when given, fetches the segments
+        in parallel; stop, a threading.Event, abandons the track once set.
+        starts, the video playlist's section starts (_section_starts), places
+        each asset where the picture has it: the subtitle playlist's own
+        durations run long (Tehran S1E2's episode began 0.9 s later in its
+        subtitle playlist than in its video playlist). Without them, or when
+        the two do not have the same number of sections, the subtitle
+        playlist's own positions are used.
         """
         from urllib.parse import urljoin
+        if stop is not None and stop.is_set():      # a track still queued
+            return None
         try:
-            resp = self.session.get(playlist_url, headers=headers, timeout=30)
+            resp = self.session.get(playlist_url, headers=headers, timeout=10)
             if resp.status_code != 200:
                 return None
         except Exception:
             return None
         base = playlist_url.rsplit("/", 1)[0] + "/"
-        parts = []
+        jobs = []           # (url, byterange, asset position, asset index)
         byterange = None
         cum = 0.0           # running position in the playlist
         pending = 0.0       # duration of the segment about to be named
         asset_start = 0.0   # position of the asset the segment belongs to
+        section = 0         # index of that asset, as _section_starts counts
+        section_used = False
         for ln in resp.text.splitlines():
             s = ln.strip()
-            if s.startswith("#EXT-X-DISCONTINUITY"):
+            if s.startswith("#EXT-X-DISCONTINUITY") and not s.startswith("#EXT-X-DISCONTINUITY-"):
+                if section_used:
+                    section += 1
+                    section_used = False
                 asset_start = cum
                 continue
             if s.startswith("#EXTINF:"):
@@ -1562,14 +1950,72 @@ class AppleTVApi(object):
                 continue
             url = s if s.startswith("http") else urljoin(base, s)
             name = url.split("?", 1)[0].rsplit("/", 1)[-1]
+            section_used = True
             if "empty-" not in name:
-                seg = self._fetch_vtt_segment(url, headers, byterange)
-                if seg:
-                    parts.append((seg, asset_start))
+                jobs.append((url, byterange, asset_start, section))
             cum += pending
             pending = 0.0
             byterange = None
+
+        def fetch(job):
+            if stop is not None and stop.is_set():
+                return None
+            return self._fetch_vtt_segment(job[0], headers, job[1])
+        segs = (list(pool.map(fetch, jobs)) if pool is not None and jobs
+                else [fetch(j) for j in jobs])
+        if stop is not None and stop.is_set():
+            return None
+        sections = section + 1 if section_used else section
+        video = starts if starts and len(starts) == sections else None
+        parts = [(seg, (video[job[3]] if video else job[2]) - origin)
+                 for seg, job in zip(segs, jobs) if seg]
         return self._merge_vtt(parts, delay) if parts else None
+
+    @staticmethod
+    def _section_starts(text):
+        """Where each asset (between #EXT-X-DISCONTINUITY tags) starts in a
+        media playlist, in seconds."""
+        starts, cum, pending, used = [0.0], 0.0, 0.0, False
+        for ln in (text or "").splitlines():
+            s = ln.strip()
+            if s.startswith("#EXT-X-DISCONTINUITY") and not s.startswith("#EXT-X-DISCONTINUITY-"):
+                if used:
+                    starts.append(cum)
+                    used = False
+                else:
+                    starts[-1] = cum
+            elif s.startswith("#EXTINF:"):
+                try:
+                    pending = float(s.split(":", 1)[1].split(",")[0])
+                except (ValueError, IndexError):
+                    pending = 0.0
+            elif s and not s.startswith("#"):
+                cum += pending
+                pending = 0.0
+                used = True
+        if not used and len(starts) > 1:
+            starts.pop()
+        return starts
+
+    def _video_section_starts(self, master_url, lines, headers):
+        """The section starts of the master's lowest video variant, or None."""
+        import re
+        from urllib.parse import urljoin
+        variants = []
+        for i, ln in enumerate(lines):
+            if ln.startswith("#EXT-X-STREAM-INF") and i + 1 < len(lines):
+                bw = re.search(r"BANDWIDTH=(\d+)", ln)
+                variants.append((int(bw.group(1)) if bw else 0, lines[i + 1].strip()))
+        if not variants:
+            return None
+        try:
+            resp = self.session.get(urljoin(master_url, min(variants)[1]),
+                                    headers=headers, timeout=30)
+            if resp.status_code != 200:
+                return None
+        except Exception:
+            return None
+        return self._section_starts(resp.text)
 
     def _fetch_vtt_segment(self, url, headers, byterange):
         h = dict(headers)
@@ -1582,7 +2028,7 @@ class AppleTVApi(object):
             except ValueError:
                 pass
         try:
-            resp = self.session.get(url, headers=h, timeout=30)
+            resp = self.session.get(url, headers=h, timeout=10)
             if resp.status_code in (200, 206):
                 return resp.text
         except Exception:
@@ -1597,12 +2043,21 @@ class AppleTVApi(object):
         Each cue is shifted by the position of the asset it came from, which
         places it in stream time, plus the segment's own offset onto the
         picture: its X-TIMESTAMP-MAP=MPEGTS:<90 kHz>,LOCAL:<cue time> says the
-        cue time LOCAL plays at MPEGTS (RFC 8216, 3.5), so a cue at t plays at
-        t - LOCAL + MPEGTS/90000. Apple's usual MPEGTS:900000,LOCAL:0 is 10 s,
-        the delay this used to apply to every title. A segment without a map
-        gets those 10 s; delay, when given (the setting), replaces the offset
-        for every segment. STYLE blocks and cue text pass through untouched.
-        X-TIMESTAMP-MAP is dropped, as Kodi ignores it on an external file.
+        cue time LOCAL plays at video timestamp MPEGTS (RFC 8216, 3.5), so a
+        cue at t is shifted by MPEGTS/90000 - LOCAL: 10 s for Apple's usual
+        MPEGTS:900000,LOCAL:0. That is not where the cue plays in the asset --
+        Apple's video timestamps also start at 10 s in every asset (each
+        section's first frame of Tehran S1E2 is at 10.000 s) -- but Kodi times
+        an external subtitle by a clock that, with InputStream Adaptive and a
+        play that starts at 0, runs those 10 s ahead of the position it shows
+        (measured with a test file whose cues name their own time: 05:58 on
+        screen at 5:48). A play that starts in a later asset is off by that
+        asset's start instead, which is why the pre-roll is skipped by a jump
+        after playback has begun (default.apply_preroll_skip). A segment
+        without a map gets 10 s; delay, when given (the setting), replaces the
+        offset for every segment. STYLE blocks and cue text pass through
+        untouched. X-TIMESTAMP-MAP is dropped, as Kodi ignores it on an
+        external file.
         """
         import re
         map_re = re.compile(r'X-TIMESTAMP-MAP=(.*)', re.I)
@@ -1626,8 +2081,8 @@ class AppleTVApi(object):
             return "%02d:%02d:%06.3f" % (h, m, s)
 
         def map_offset(part):
-            """Seconds from a segment's cue times to the picture, from its
-            X-TIMESTAMP-MAP; 10.0 without one."""
+            """Seconds from a segment's cue times to Kodi's subtitle clock,
+            from its X-TIMESTAMP-MAP; 10.0 without one."""
             m = map_re.search(part)
             if not m:
                 return 10.0
@@ -1645,23 +2100,35 @@ class AppleTVApi(object):
             offset = delay if delay is not None else map_offset(part)
             offsets.add(round(offset, 3))
             shift = start + offset
-            for line in part.splitlines():
-                s = line.strip()
-                if s.startswith("WEBVTT") or s.startswith("X-TIMESTAMP-MAP"):
+            # Block by block, so a cue that ends before 0 once shifted (one
+            # before the feature, when timed from it) is dropped whole rather
+            # than piled up at 0:00.
+            for block in re.split(r"\n\s*\n", part.replace("\r\n", "\n")):
+                lines = [ln for ln in block.split("\n")
+                         if not ln.strip().startswith(("WEBVTT", "X-TIMESTAMP-MAP"))]
+                if not any(ln.strip() for ln in lines):
                     continue
-                if shift and cue_re.search(line):
-                    line = ts_re.sub(lambda mt: fmt(to_sec(mt.group(1)) + shift), line)
-                out.append(line)
-            out.append("")
+                keep = True
+                for i, line in enumerate(lines):
+                    if cue_re.search(line):
+                        times = [to_sec(t) + shift for t in ts_re.findall(line)[:2]]
+                        if len(times) == 2 and times[1] <= 0:
+                            keep = False
+                        elif shift:
+                            lines[i] = ts_re.sub(
+                                lambda mt: fmt(to_sec(mt.group(1)) + shift), line)
+                if keep:
+                    out.extend(lines)
+                    out.append("")
         if delay is None:
-            # Something other than [10.0] here is a title whose subtitles were
-            # off by that much before this was read from the map.
+            # Something other than [10] here is a title whose map differs from
+            # Apple's usual one.
             kodiutils.log("Subtitle timing from X-TIMESTAMP-MAP: offset(s) %s s"
                           % ", ".join("%g" % o for o in sorted(offsets)))
         return "\n".join(out) + "\n"
 
     def _build_playback(self, assets, require_user_token=True, seek_plays=None,
-                        seek_seconds=None):
+                        seek_seconds=None, subtitles=True, from_feature=True):
         """Turn resolved stream assets into the dict default.py plays.
 
         Shared by features and trailers: both arrive as the same asset shape
@@ -1707,8 +2174,8 @@ class AppleTVApi(object):
         # A live event's captions are CEA-608 inside the video, with no file to
         # fetch; an on-demand title's are WebVTT that ISA lists but will not
         # render, so fetch those as external files Kodi can show itself.
-        subtitles = []
-        if (not live and not override
+        fetch_subs, subtitles = subtitles, []
+        if (fetch_subs and not live and not override
                 and kodiutils.get_setting_bool("external_subs", True)):
             # All of Apple's languages by default; a lighter option fetches only
             # Kodi's language and English.
@@ -1716,9 +2183,10 @@ class AppleTVApi(object):
                       else kodiutils.subtitle_languages())
             try:
                 subtitles = self._fetch_subtitles(
-                    assets["manifest"], stream_headers, wanted)
+                    assets["manifest"], stream_headers, wanted,
+                    from_feature=from_feature and not (seek_plays or seek_seconds))
             except Exception as exc:
-                kodiutils.log_error("Subtitle fetch failed: %s" % exc)
+                kodiutils.log_error("Subtitle fetch failed: %s" % type(exc).__name__)
         wv_keys = self._collect_widevine_keys(
             assets["manifest"], stream_headers, live=live)
         # None means the manifest could not be fetched to check for keys, not
@@ -1785,6 +2253,9 @@ class AppleTVApi(object):
             # WebVTT subtitle tracks fetched to local files (on-demand only),
             # so Kodi renders them itself where ISA lists but blanks them.
             "subtitles": subtitles,
+            # The feature's first section, when the subtitles are timed from
+            # it: the pre-roll jump aims just past it.
+            "feature_start": getattr(self, "feature_start", None) if subtitles else None,
             "pre_init_data": pre_init,
             # Trailers and some extras are served in the clear. Asking
             # InputStream Adaptive for a Widevine session on an unencrypted
@@ -2313,7 +2784,7 @@ class AppleTVApi(object):
             resp = self.session.get(UTS_STORE_BASE + path, params=params,
                                     headers=headers, timeout=20)
         except Exception as exc:
-            kodiutils.log_error("Android UTS request %s failed: %s" % (path, exc))
+            kodiutils.log_error("Android UTS request %s failed: %s" % (path, type(exc).__name__))
             return None
         # Apple states whether it accepted the session in a response header;
         # a false here with an empty shelf means the cookie, not the request.
@@ -2406,7 +2877,7 @@ class AppleTVApi(object):
                     positions[cid] = {"position": resume["position"],
                                       "total": resume["total"]}
         except Exception as exc:
-            kodiutils.log("Continue Watching positions unavailable: %s" % exc)
+            kodiutils.log("Continue Watching positions unavailable: %s" % type(exc).__name__)
         self._cw_pos_cache = (now, positions)
         return positions
 
@@ -2425,7 +2896,7 @@ class AppleTVApi(object):
                     if hit:
                         item["resume"] = dict(hit)
         except Exception as exc:
-            kodiutils.log("Resume stamp skipped: %s" % exc)
+            kodiutils.log("Resume stamp skipped: %s" % type(exc).__name__)
         return items
 
     def _enrich_cw_posters(self, items):
@@ -2452,7 +2923,7 @@ class AppleTVApi(object):
                 data = self._get_json(
                     "/movies/%s" % cid, {"ctx_brand": APPLE_TV_PLUS_CHANNEL})
             except Exception as exc:
-                kodiutils.log_error("CW poster fetch %s failed: %s" % (cid, exc))
+                kodiutils.log_error("CW poster fetch %s failed: %s" % (cid, type(exc).__name__))
                 continue
             images = (((data or {}).get("data") or {}).get("content")
                       or {}).get("images") or {}
@@ -2489,7 +2960,7 @@ class AppleTVApi(object):
             owned = self.media_purchases("movie", max_pages=max_pages,
                                          sort="mostRecent")
         except Exception as exc:
-            kodiutils.log_error("iTunes Continue Watching lookup failed: %s" % exc)
+            kodiutils.log_error("iTunes Continue Watching lookup failed: %s" % type(exc).__name__)
             return []
         in_progress = []
         for entry in owned:
@@ -2777,16 +3248,7 @@ class AppleTVApi(object):
         # the whole catalogue.
         path = ("/v1/me/purchases/tv-episodes" if kind == "episodes"
                 else "/v1/me/purchases")
-        headers = {
-            "Authorization": "Bearer " + bearer,
-            "media-user-token": mut,
-            "Origin": WEB_HOME,
-            "Referer": WEB_HOME + "/",
-            "Content-Type": "application/json",
-            "Accept": "*/*",
-            "User-Agent": self.session.headers.get("User-Agent", ""),
-            "X-Apple-Store-Front": "%s-1,42" % self._storefront(),
-        }
+        headers = self._purchase_headers(bearer, mut)
         # Params exactly as the app's LibraryPage builds them (types values from
         # app.js: movies / tv-shows). Owned, paged in 100s; sharedPurchases
         # pulls a family member's copies when one is asked.
@@ -2879,7 +3341,7 @@ class AppleTVApi(object):
             try:
                 info = self.get_title_info(cid, "Show")
             except Exception as exc:
-                kodiutils.log_error("Show info %s failed: %s" % (cid, exc))
+                kodiutils.log_error("Show info %s failed: %s" % (cid, type(exc).__name__))
                 continue
             if not info:
                 continue
@@ -3053,13 +3515,43 @@ class AppleTVApi(object):
         kodiutils.log("MediaAPI genres: %d genre(s)" % len(out))
         return out
 
+    def _purchase_headers(self, bearer, mut):
+        """The headers the MediaAPI purchases route is called with."""
+        return {
+            "Authorization": "Bearer " + bearer,
+            "media-user-token": mut,
+            "Origin": WEB_HOME,
+            "Referer": WEB_HOME + "/",
+            "Content-Type": "application/json",
+            "Accept": "*/*",
+            "User-Agent": self.session.headers.get("User-Agent", ""),
+            "X-Apple-Store-Front": "%s-1,42" % self._storefront(),
+        }
+
+    def purchases_probe(self):
+        """One page of owned films, for Test connection: the number of rows,
+        or None when Apple refused (media_purchases reads both as empty)."""
+        boot = self._bootstrap()
+        bearer = boot.get("developer_token")
+        mut = self._media_user_token()
+        if not bearer or not mut:
+            return None
+        data = self._media_get(
+            MEDIA_API_HOST, "/v1/me/purchases",
+            {"filter": "owned", "sort": "name", "types": "movies",
+             "limit": 100, "offset": 0},
+            self._purchase_headers(bearer, mut))
+        if data is None:
+            return None
+        return len(self._as_list(data.get("data")))
+
     def _media_get(self, host, path, params, headers):
         """GET a MediaAPI (amp-api) endpoint, returning parsed JSON or None."""
         try:
             resp = self.session.get("https://%s%s" % (host, path),
                                     params=params, headers=headers, timeout=30)
         except Exception as exc:
-            kodiutils.log_error("MediaAPI %s failed: %s" % (path, exc))
+            kodiutils.log_error("MediaAPI %s failed: %s" % (path, type(exc).__name__))
             return None
         if resp.status_code != 200:
             kodiutils.log_error("MediaAPI %s -> %s %s"
@@ -3119,7 +3611,7 @@ class AppleTVApi(object):
                              " (finished)" if finished else ""))
             return True
         except Exception as exc:
-            kodiutils.log_error("iTunes position report failed: %s" % exc)
+            kodiutils.log_error("iTunes position report failed: %s" % type(exc).__name__)
             return False
 
     def _purchase_entry(self, row, kind, included=None):
@@ -3644,7 +4136,7 @@ class AppleTVApi(object):
             resp = self.session.get(UTS_STORE_BASE + path, params=params,
                                     headers=headers, timeout=20)
         except Exception as exc:
-            kodiutils.log_error("Store request %s failed: %s" % (path, exc))
+            kodiutils.log_error("Store request %s failed: %s" % (path, type(exc).__name__))
             return None
         if resp.status_code != 200:
             # A caller sweeping many ids expects some to be absent and says so
@@ -3668,7 +4160,7 @@ class AppleTVApi(object):
                 return None
             return resp.text
         except Exception as exc:
-            kodiutils.log_error("UTS request error %s: %s" % (path, exc))
+            kodiutils.log_error("UTS request error %s: %s" % (path, type(exc).__name__))
             return None
 
     def _collect_widevine_keys(self, manifest_url, headers=None, live=False):
@@ -3770,7 +4262,7 @@ class AppleTVApi(object):
                 try:
                     vresp = self.session.get(url, headers=plain, timeout=30)
                 except Exception as exc:
-                    kodiutils.log_error("Variant fetch failed: %s" % exc)
+                    kodiutils.log_error("Variant fetch failed: %s" % type(exc).__name__)
                     continue
                 if vresp.status_code != 200:
                     kodiutils.log_error("Variant -> %s during key collection"
@@ -3796,7 +4288,7 @@ class AppleTVApi(object):
             # the stream having no keys. Returning an empty map here makes the
             # caller play in the clear and fail with "DRM license server not
             # configured"; signal "could not determine" so it assumes DRM.
-            kodiutils.log_error("Widevine key collection failed: %s" % exc)
+            kodiutils.log_error("Widevine key collection failed: %s" % type(exc).__name__)
             return None
         return keys
 
@@ -3838,7 +4330,7 @@ class AppleTVApi(object):
                 import base64
                 return base64.b64encode(resp.content).decode("ascii")
         except Exception as exc:
-            kodiutils.log_error("Widevine cert fetch failed: %s" % exc)
+            kodiutils.log_error("Widevine cert fetch failed: %s" % type(exc).__name__)
         return None
 
     @staticmethod
@@ -3959,9 +4451,12 @@ class AppleTVApi(object):
 
     @staticmethod
     def _release_date(value):
-        """Apple's release dates are epoch milliseconds; Kodi wants a date."""
+        """Apple's release dates are epoch milliseconds; Kodi wants a date.
+
+        They are midnight UTC: read in local time, west of it, every title
+        premiered a day early."""
         try:
-            return time.strftime("%Y-%m-%d", time.localtime(float(value) / 1000.0))
+            return time.strftime("%Y-%m-%d", time.gmtime(float(value) / 1000.0))
         except (TypeError, ValueError, OverflowError, OSError):
             return None
 
@@ -4036,7 +4531,8 @@ class AppleTVApi(object):
         if not item_id or not title or item_type in CONTAINER_TYPES:
             return None
         rel = raw.get("releaseDate")
-        year = rel[:4] if isinstance(rel, str) and len(rel) >= 4 else None
+        year = (rel[:4] if isinstance(rel, str) and len(rel) >= 4
+                else (self._release_date(rel) or "")[:4] or None)
         long_desc = raw.get("longDescription")
         # A title's own page sends "description", but a shelf item does not:
         # it carries the marketing lines instead, so those stand in rather

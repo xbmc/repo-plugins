@@ -253,7 +253,7 @@ class AppleAuth(object):
             kodiutils.log_error("Unexpected sign-in response (missing %s)" % exc)
             return STATUS_ERROR
         except Exception as exc:
-            kodiutils.log_error("Sign-in error: %s" % exc)
+            kodiutils.log_error("Sign-in error: %s" % type(exc).__name__)
             return STATUS_ERROR
 
     def _bootstrap(self):
@@ -288,7 +288,7 @@ class AppleAuth(object):
             self._capture(resp)
             info = resp.json() if resp.content else {}
         except Exception as exc:
-            kodiutils.log_error("2FA state query failed: %s" % exc)
+            kodiutils.log_error("2FA state query failed: %s" % type(exc).__name__)
             info = {}
 
         device_count = info.get("trustedDeviceCount", 0)
@@ -311,7 +311,7 @@ class AppleAuth(object):
                         "SMS code request returned HTTP %s; no message will "
                         "arrive" % resp.status_code)
             except Exception as exc:
-                kodiutils.log_error("SMS code request failed: %s" % exc)
+                kodiutils.log_error("SMS code request failed: %s" % type(exc).__name__)
         else:
             self.tokens.pop("_2fa_phone_id", None)
         return STATUS_NEEDS_2FA
@@ -350,7 +350,7 @@ class AppleAuth(object):
             self._finish()
             return STATUS_OK
         except Exception as exc:
-            kodiutils.log_error("2FA submit error: %s" % exc)
+            kodiutils.log_error("2FA submit error: %s" % type(exc).__name__)
             return STATUS_ERROR
 
     def _finish(self):
@@ -393,5 +393,5 @@ class AppleAuth(object):
                 return mut
             kodiutils.log_error("Store login did not return a media-user-token")
         except Exception as exc:
-            kodiutils.log_error("Media authorization failed: %s" % exc)
+            kodiutils.log_error("Media authorization failed: %s" % type(exc).__name__)
         return None

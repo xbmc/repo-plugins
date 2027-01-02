@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="32000">
+        <setting id="test_connection" type="action" label="32120" help="32121" option="close" action="RunPlugin(plugin://plugin.video.appletv/?action=test_connection)" />
         <setting id="account_status" type="action" label="32001" action="RunPlugin(plugin://plugin.video.appletv/?action=sign_in)" />
         <setting id="subscription_status" type="action" label="32057" action="RunPlugin(plugin://plugin.video.appletv/?action=subscription)" />
         <setting id="sign_out" type="action" label="32015" action="RunPlugin(plugin://plugin.video.appletv/?action=sign_out)" />
@@ -16,6 +17,8 @@
         <setting id="sdr_only" type="bool" label="32043" default="true" />
         <setting id="avc_only" type="bool" label="32044" default="true" />
         <setting id="autoplay_next" type="bool" label="32115" default="true" />
+        <setting id="next_countdown" type="bool" label="32118" default="true" enable="eq(-1,true)" />
+        <setting id="use_upnext" type="bool" label="32119" default="true" enable="eq(-2,true)" />
         <setting id="apple_auto_resume" type="bool" label="32116" default="true" />
         <setting id="apple_skip_preroll" type="bool" label="32117" default="true" />
     </category>

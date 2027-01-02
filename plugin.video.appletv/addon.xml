@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.appletv" name="Apple TV" version="2026.12.13" provider-name="Breezyslasher">
+<addon id="plugin.video.appletv" name="Apple TV" version="2027.1.3" provider-name="Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.requests" version="2.31.0"/>
@@ -34,6 +34,19 @@ Features:
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
 		<news>
+2027.1.1
+- Quitting Kodi no longer waits for every subtitle track
+- Stream addresses and account tokens stay out of the log
+- The add-on no longer reads Kodi's log
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+2026.12.29.1
+- Test connection asks before it plays a title for the licence test
+
+2026.12.29
+- Settings: Test connection checks that the add-on works here and shows a report for bug reports (no private data)
+
 2026.12.8
 - Release notes shortened; ready for Kodi's official repository
 
@@ -50,14 +63,6 @@ Features:
   markers (optional script.module.skipbuttons).
 
 2026.11.18 - Sign-in works when the keyboard capitalised the Apple ID.
-
-2026.8 - First releases
-- Apple ID sign-in with two-factor authentication.
-- Apple TV+ originals, live sports (MLS, Formula 1, MLB), your iTunes movie
-  and TV library, and search.
-- Widevine playback through InputStream Adaptive: standard definition on
-  software Widevine (L3), HD on hardware (L1) Android; subtitles in every
-  language Apple has.
     </news>
 	</extension>
 </addon>

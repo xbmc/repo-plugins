@@ -1,7 +1,7 @@
 # Shout! TV for Kodi *(unofficial)*
 
 Shout! TV (formerly Shout! Factory TV) in Kodi: cult films, classic TV and its
-live channels, with a free account.
+live channels. Most of it plays without an account; a free one adds the rest.
 
 ## Why this replaces the Kodi-repository version
 
@@ -15,12 +15,16 @@ The Shout! Factory TV add-on in the official Kodi repository
   and Zype streams it scraped no longer exist.
 
 This version is rebuilt on the API the new web app uses. Its version
-(`2026.x`) is higher than 4.0.1, so it updates over the old one. See
+(`2027.x`) is higher than 4.0.1, so it updates over the old one. See
 [docs/recon.md](docs/recon.md).
 
 ## Features
 
+- **No account needed** for most films, episodes and channels. A title that
+  needs one offers the login
 - **Browse** the home rows, film and TV genres, shows by season, with paging
+- **Browse all:** every film and episode or show, A-Z or newest first, and
+  film collections
 - **Search** everything, films and episodes, shows, or live channels
 - **Live channels** with Now/Next, and in Kodi's TV guide through
   [IPTV Manager](https://github.com/add-ons/service.iptv.manager) (48-hour guide)
@@ -33,27 +37,39 @@ This version is rebuilt on the API the new web app uses. Its version
 - **History:** your full watch history (Continue Watching)
 - **My List:** your Shout! TV lists, with Add to / Remove from My List in
   context menus, and New list / Rename list / Delete list
+- **Favourites:** Shout! TV's own, for films, episodes and live channels
 - **Autoplay** the next episode, into the next season too
-- Premium-only titles are hidden on a free account (a setting shows them,
-  marked)
+- Premium-only titles are hidden (a setting shows them, marked)
+
+Resume, progress sync, History, My List and Favourites need an account.
 
 ## Setup
 
-Shout! TV's free, ad-supported tier needs a free account: sign up at
-watch.shout-tv.com, then enter the email and password in the add-on
-settings. A paid account works too.
+None: open the add-on and play. For the titles and features that need a free
+account, sign up at watch.shout-tv.com, then choose Login and sign in with a
+code (enter it at watch.shout-tv.com/tv-login on a phone or computer) or
+with the email and password. A paid account works too.
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| Email / Password | | Your Shout! TV account |
+| Login | | With email and password, a device code, or a QR code to scan (neither code keeps a password) |
+| Show my plan | | Which Shout! TV plan your account has |
+| Logout | | Back to watching without an account |
 | Play through InputStream Adaptive | on | Off plays the HLS with Kodi's own player |
 | Autoplay the next episode | on | Queues the next episode when one starts |
 | Sync watch progress to Shout! TV | on | Reports your position while playing |
 | Show premium-only titles | off | Lists paid-tier titles, marked Premium |
 | IPTV Manager | on | Live channels and guide in Kodi's TV section |
 | Debug logging | off | More detail in the Kodi log |
+
+## Reporting a problem
+Run **Settings → Account → Test connection** and add its report to the bug report. It checks
+the service and search, your sign-in (or guest access), the home rows, one show's seasons and one stream
+address, the live channels and the guide, without playing anything or changing your lists.
+The report holds no titles, names or e-mail; Kodi's log has the full errors (check it before
+sharing).
 
 ## Known gaps
 
@@ -62,10 +78,10 @@ settings. A paid account works too.
 
 ## How it is tested
 
-The cloud dev container cannot reach Shout! TV, so
-the endpoint checks (`.github/workflows/endpoint-checks.yml`) run
+The endpoint checks (`.github/workflows/endpoint-checks.yml`) run
 `tools/smoke_test.py` on GitHub's runners on every change and daily (only
-this add-on's job is given its secrets). It signs in with the owner's
+this add-on's job is given its secrets). It first goes through the add-on as
+a guest (the only part that runs without the secrets), then signs in with the owner's
 test account (Actions secrets `SHOUT_EMAIL` / `SHOUT_PASSWORD`) and drives the
 add-on's own router with Kodi stubbed: rows, genres, a show's seasons and
 episodes, playback (checking the playlist and its segments), autoplay,

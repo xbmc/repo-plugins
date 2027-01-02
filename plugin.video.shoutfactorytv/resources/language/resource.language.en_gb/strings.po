@@ -22,7 +22,19 @@ msgid "Password"
 msgstr ""
 
 msgctxt "#32003"
-msgid "Sign out"
+msgid "Logout"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32005"
+msgid "Checks that the add-on can reach Shout! TV with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32006"
+msgid "Also play a title for a few seconds, muted, to check that it plays on this device? Nothing is reported to Shout! TV (no watch position, no next episode)."
 msgstr ""
 
 msgctxt "#32010"
@@ -63,10 +75,6 @@ msgstr ""
 
 msgctxt "#32102"
 msgid "Search"
-msgstr ""
-
-msgctxt "#32110"
-msgid "Shout! TV's free tier needs a free account. Enter its email and password in the add-on settings (sign up at watch.shout-tv.com)."
 msgstr ""
 
 msgctxt "#32111"
@@ -182,5 +190,125 @@ msgid "Sync watch progress to Shout! TV"
 msgstr ""
 
 msgctxt "#32116"
-msgid "Shout! TV did not accept that email and password. Check them in the add-on settings."
+msgid "Shout! TV did not accept that email and password. Please try again."
+msgstr ""
+
+msgctxt "#32170"
+msgid "Favourites"
+msgstr ""
+
+msgctxt "#32171"
+msgid "Add to Shout! TV favourites"
+msgstr ""
+
+msgctxt "#32172"
+msgid "Remove from Shout! TV favourites"
+msgstr ""
+
+msgctxt "#32173"
+msgid "Browse all"
+msgstr ""
+
+msgctxt "#32174"
+msgid "Films and episodes A-Z"
+msgstr ""
+
+msgctxt "#32175"
+msgid "Films and episodes, newest first"
+msgstr ""
+
+msgctxt "#32176"
+msgid "Shows A-Z"
+msgstr ""
+
+msgctxt "#32177"
+msgid "Shows, newest first"
+msgstr ""
+
+msgctxt "#32178"
+msgid "Collections"
+msgstr ""
+
+msgctxt "#32179"
+msgid "No favourites yet: add films and episodes from their context menu"
+msgstr ""
+
+msgctxt "#32180"
+msgid "Popular"
+msgstr ""
+
+msgctxt "#32181"
+msgid "Upcoming"
+msgstr ""
+
+msgctxt "#32182"
+msgid "Added to favourites"
+msgstr ""
+
+msgctxt "#32183"
+msgid "Removed from favourites"
+msgstr ""
+
+msgctxt "#32184"
+msgid "This title needs a paid Shout! TV plan: %s. You can subscribe at watch.shout-tv.com."
+msgstr ""
+
+msgctxt "#32185"
+msgid "Show my plan"
+msgstr ""
+
+msgctxt "#32186"
+msgid "Your Shout! TV plan: %s"
+msgstr ""
+
+msgctxt "#32187"
+msgid "Your account has the free Shout! TV plan, with ads."
+msgstr ""
+
+msgctxt "#32188"
+msgid "Device Code"
+msgstr ""
+
+msgctxt "#32189"
+msgid "Email / Password"
+msgstr ""
+
+msgctxt "#32191"
+msgid "On a phone or computer, go to [B]{page}[/B][CR]and enter the code  [B]{code}[/B]"
+msgstr ""
+
+msgctxt "#32192"
+msgid "That code has run out. Get a new one?"
+msgstr ""
+
+msgctxt "#32193"
+msgid "Signed in to Shout! TV"
+msgstr ""
+
+msgctxt "#32194"
+msgid "With a code you enter at watch.shout-tv.com/tv-login or scan with a phone, so no password is kept in Kodi, or with email and password."
+msgstr ""
+
+msgctxt "#32195"
+msgid "Login"
+msgstr ""
+
+msgctxt "#32190"
+msgid "Shout! TV login"
+msgstr ""
+
+msgctxt "#32197"
+msgid "QR Code"
+msgstr ""
+
+msgctxt "#32198"
+msgid "{time} left. Press Back to cancel."
+msgstr ""
+
+msgctxt "#32199"
+msgid "This title needs a free Shout! TV account."
+msgstr ""
+
+msgctxt "#32200"
+msgid "Nobody is logged in to Shout! TV. Many titles play without an account."
 msgstr ""

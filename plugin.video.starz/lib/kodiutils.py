@@ -72,10 +72,10 @@ def ok_dialog(message, heading=None):
     xbmcgui.Dialog().ok(heading or ADDON_NAME, message)
 
 
-def input_text(heading, hidden=False):
+def input_text(heading, hidden=False, default=""):
     keyboard_type = xbmcgui.INPUT_ALPHANUM
     option = xbmcgui.ALPHANUM_HIDE_INPUT if hidden else 0
-    result = xbmcgui.Dialog().input(heading, type=keyboard_type, option=option)
+    result = xbmcgui.Dialog().input(heading, defaultt=default, type=keyboard_type, option=option)
     return result or None
 
 

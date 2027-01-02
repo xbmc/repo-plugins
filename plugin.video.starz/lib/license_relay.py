@@ -33,6 +33,26 @@ LICENSE_FILE = "license.json"
 
 TIMEOUT = 20
 
+# Test connection plays a title for a few seconds and reads how it went:
+# the licence (asked here, in the service), the play's start (in the plugin)
+# and the closing of its Starz session (in the service). Each is handed over
+# in a home-window property as JSON {"ok": bool, "detail": short text, "t":
+# time}: codes and sizes only, never Starz's own text.
+TEST_LICENCE = "plugin.video.starz.test.licence"
+TEST_PLAY = "plugin.video.starz.test.play"
+TEST_RELEASE = "plugin.video.starz.test.release"
+
+
+def note_for_test(name, ok, detail):
+    try:
+        import json
+        import time
+        import xbmcgui
+        xbmcgui.Window(10000).setProperty(name, json.dumps(
+            {"ok": bool(ok), "detail": detail, "t": time.time()}))
+    except Exception:
+        pass
+
 
 def relay_url():
     """The localhost licence URL for ISA, or None if the service's relay is
@@ -47,6 +67,7 @@ def _forward(challenge):
     lic = kodiutils.read_json(LICENSE_FILE, default=None) or {}
     url, headers = lic.get("url"), dict(lic.get("headers") or {})
     if not url:
+        note_for_test(TEST_LICENCE, False, "no licence address for the play")
         return 500, b"no licence URL for the current play"
     resp = requests.post(url, data=challenge, headers=headers, timeout=TIMEOUT)
     kodiutils.log("Licence: challenge %d bytes -> HTTP %d, %d bytes (%s)" % (
@@ -65,6 +86,8 @@ def _forward(challenge):
             resp.status_code,
             {k: v for k, v in resp.headers.items() if k.lower().startswith("x-")},
             resp.text[:500]))
+    note_for_test(TEST_LICENCE, resp.status_code == 200 and len(resp.content) > 0,
+                  "HTTP %d, %d bytes" % (resp.status_code, len(resp.content)))
     return resp.status_code, resp.content
 
 
@@ -80,8 +103,9 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             status, body = _forward(challenge)
         except Exception as exc:
-            kodiutils.log_error("Licence relay failed: %s" % exc)
-            status, body = 502, str(exc).encode("utf-8", "replace")
+            # Not the text: it holds the licence address and its token
+            kodiutils.log_error("Licence relay failed: %s" % type(exc).__name__)
+            status, body = 502, b"Licence relay failed"
         self.send_response(status)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))

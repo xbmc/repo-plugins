@@ -21,6 +21,7 @@ registered". Kodi either links its own code with the user's credentials
 (sign_in) or shows the code to be entered on another device (poll_activation).
 """
 
+import re
 import time
 import uuid
 
@@ -82,6 +83,16 @@ def normalise_username(username):
     if "@" in username:
         username = username.lower()
     return username
+
+
+def masked(exc):
+    """The same error, without the PIN, device id or activation code that the
+    address in a request's error text holds."""
+    text = re.sub(r"(pin=|/starz/%s/|/Activate/)[^&\s'\")]+" % COUNTRY, r"\1***", str(exc))
+    try:
+        return type(exc)(text, response=getattr(exc, "response", None))
+    except TypeError:
+        return requests.RequestException(text)
 
 
 def _play_headers(resp):
@@ -159,13 +170,16 @@ class StarzAuth(object):
     def auth_token(self):
         """A freshly minted PLAYAUTH token. The web client mints one per call,
         so do the same rather than guess at its lifetime."""
-        resp = self.http.get(
-            "%s/sapi/header/v1/starz/%s/%s" % (WEB, COUNTRY, self.device_id),
-            headers={"Accept": "text/html; charset=utf-8",
-                     "Content-Type": "text/html; charset=utf-8",
-                     "Referer": WEB + "/us/en/login"},
-            timeout=TIMEOUT)
-        resp.raise_for_status()
+        try:
+            resp = self.http.get(
+                "%s/sapi/header/v1/starz/%s/%s" % (WEB, COUNTRY, self.device_id),
+                headers={"Accept": "text/html; charset=utf-8",
+                         "Content-Type": "text/html; charset=utf-8",
+                         "Referer": WEB + "/us/en/login"},
+                timeout=TIMEOUT)
+            resp.raise_for_status()
+        except requests.RequestException as exc:
+            raise masked(exc) from None
         token = resp.text.strip().strip('"')
         if not token.startswith("PLAYAUTH"):
             raise StarzAuthError("Unexpected auth token response: %s"
@@ -316,8 +330,12 @@ class StarzAuth(object):
     def link_code(self, code, email, password):
         """Activate/{code} check, then Activate/Login for that code: links
         whatever device is showing the code (see sign_in for this device)."""
-        check = self.http.get(AUTH_API + "Activate/%s" % code,
-                              headers=self.app_headers(), timeout=TIMEOUT)
+        headers = self.app_headers()
+        try:
+            check = self.http.get(AUTH_API + "Activate/%s" % code,
+                                  headers=headers, timeout=TIMEOUT)
+        except requests.RequestException as exc:
+            raise masked(exc) from None
         if check.status_code != 200:
             log_response("Activate/{code}", check)
             raise _error(check)
@@ -390,12 +408,18 @@ class StarzAuth(object):
 
     # -- signed-in requests -------------------------------------------------
 
+    def _send(self, method, url, **kwargs):
+        headers = self.session_headers()
+        try:
+            return self.http.request(method, url, headers=headers, timeout=TIMEOUT, **kwargs)
+        except requests.RequestException as exc:
+            raise masked(exc) from None
+
     def request(self, method, url, **kwargs):
         """A SessionTokenAuthorization call, re-issuing the session once on 401."""
-        resp = self.http.request(method, url, headers=self.session_headers(),
-                                 timeout=TIMEOUT, **kwargs)
+        resp = self._send(method, url, **kwargs)
         if resp.status_code == 401:
-            kodiutils.log("401 from %s, re-issuing session" % url)
+            kodiutils.log("401 from %s, re-issuing session" % url.split("?")[0])
             try:
                 self.refresh()
             except DeviceSignedOutError:
@@ -405,8 +429,7 @@ class StarzAuth(object):
                 raise DeviceSignedOutError(
                     "Starz has signed this Kodi out (it was removed from the "
                     "account's devices). Please sign in again.", status=412)
-            resp = self.http.request(method, url, headers=self.session_headers(),
-                                     timeout=TIMEOUT, **kwargs)
+            resp = self._send(method, url, **kwargs)
         if resp.status_code >= 400:
             log_response("%s %s" % (method, url.split("?")[0]), resp)
             raise _error(resp)

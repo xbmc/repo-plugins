@@ -819,6 +819,18 @@ class StarzApi(object):
         resp.raise_for_status()
         return resp.json()
 
+    # -- account (website code, docs/recon.md "Account details") -----------
+
+    def account(self):
+        """(GET User, GET StoreUser/AccountDetails). The website asks for the
+        second only when userSubscriptionType is "Subscription"; a TV-provider
+        account ("Affiliate") has none, so it is {} then."""
+        user = self.auth.request("GET", AUTH_API + "User").json() or {}
+        if user.get("userSubscriptionType") == "Affiliate":
+            return user, {}
+        return user, self.auth.request(
+            "GET", AUTH_API + "StoreUser/AccountDetails").json() or {}
+
     # -- devices (device HARs) ---------------------------------------------
 
     def devices(self):

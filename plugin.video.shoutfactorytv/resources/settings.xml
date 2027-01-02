@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="32000">
-        <setting id="email" type="text" label="32001" default="" />
-        <setting id="password" type="text" label="32002" option="hidden" default="" />
-        <setting id="logout" type="action" label="32003" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=logout)" />
+        <setting id="test_connection" type="action" label="32004" help="32005" option="close" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=test_connection)" />
+        <setting id="sign_in" type="action" label="32195" help="32194" option="close" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=sign_in)" />
+        <setting id="email" type="text" label="32001" default="" visible="false" />
+        <setting id="password" type="text" label="32002" option="hidden" default="" visible="false" />
+        <setting id="plan" type="action" label="32185" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=plan)" />
+        <setting id="logout" type="action" label="32003" option="close" action="RunPlugin(plugin://plugin.video.shoutfactorytv/?action=logout)" />
     </category>
     <category label="32010">
         <setting id="use_isa" type="bool" label="32011" default="true" />

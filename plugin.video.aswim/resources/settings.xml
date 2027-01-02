@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="32000">
+        <setting id="test_connection" type="action" label="32003" help="32004" option="close" action="RunPlugin(plugin://plugin.video.aswim/?action=test_connection)" />
         <setting id="use_isa" type="bool" label="32001" default="true" />
         <setting id="debug_log" type="bool" label="32002" default="false" />
+    </category>
+    <category label="32138">
+        <setting id="iptv.enabled" type="bool" label="32139" default="true" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.video.aswim/?action=iptv_channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.video.aswim/?action=iptv_epg" visible="false" />
+        <setting id="iptv.refresh" type="action" label="32140" action="RunScript(service.iptv.manager,refresh)" enable="System.HasAddon(service.iptv.manager)" />
     </category>
 </settings>

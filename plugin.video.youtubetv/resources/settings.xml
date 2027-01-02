@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings version="1">
+	<section id="plugin.video.youtubetv">
+		<category id="diagnostics" label="30030">
+			<group id="1">
+				<setting id="test_connection" type="action" label="30103" help="30104">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=test_connection)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<setting id="probe_clients" type="boolean" label="30033" help="30034">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="dump_manifest" type="boolean" label="30031" help="30032">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+			</group>
+		</category>
+		<category id="playback" label="30010">
+			<group id="1">
+				<setting id="resume" type="boolean" label="30035" help="30036">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="report_progress" type="boolean" label="30039" help="30040">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="subtitles" type="boolean" label="30093" help="30094">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="autoplay_next" type="boolean" label="30097" help="30098">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="audio_tracks" type="boolean" label="30095" help="30096">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="max_height" type="integer" label="30011" help="30012">
+					<level>0</level>
+					<default>0</default>
+					<constraints>
+						<options>
+							<option label="30013">0</option>
+							<option label="30014">1080</option>
+							<option label="30015">720</option>
+							<option label="30016">480</option>
+						</options>
+					</constraints>
+					<control type="list" format="integer"/>
+				</setting>
+			</group>
+		</category>
+		<category id="advanced" label="30020">
+			<group id="1">
+				<setting id="client_version" type="string" label="30021" help="30022">
+					<level>2</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+				</setting>
+				<setting id="proxy_port" type="integer" label="30023" help="30024">
+					<level>2</level>
+					<default>57814</default>
+					<constraints><minimum>1024</minimum><maximum>65535</maximum></constraints>
+					<control type="edit" format="integer"/>
+				</setting>
+				<setting id="po_token" type="string" label="30026" help="30027">
+					<level>2</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+				</setting>
+				<setting id="respell_audio_crypto" type="boolean" label="30081" help="30082">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="audio_itag" type="integer" label="30072" help="30073">
+					<level>0</level>
+					<default>0</default>
+					<constraints>
+						<options>
+							<option label="30074">0</option>
+							<option label="30075">150</option>
+							<option label="30076">149</option>
+							<option label="30077">148</option>
+							<option label="30078">381</option>
+						</options>
+					</constraints>
+					<control type="list" format="integer"/>
+				</setting>
+				<setting id="sabr_floor" type="integer" label="30067" help="30068">
+					<level>1</level>
+					<default>0</default>
+					<constraints>
+						<options>
+							<option label="30069">0</option>
+							<option label="30070">720</option>
+							<option label="30071">1080</option>
+						</options>
+					</constraints>
+					<control type="list" format="integer"/>
+				</setting>
+				<!-- Named for a JavaScript runtime this add-on no longer has
+				     any use for: the n transform is solved in Python and there
+				     is no fallback to shell out to. The id is kept so a box
+				     that has it set keeps its setting; all it does now is
+				     stop a proof-of-origin token being minted, which is what
+				     lib/potoken.py reads it for. -->
+				<setting id="no_js_runtime" type="boolean" label="30065" help="30066">
+					<level>2</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="sabr_url" type="string" label="30063" help="30064">
+					<level>2</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+				</setting>
+				<setting id="visitor_id" type="string" label="30025" help="30062">
+					<level>2</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+				</setting>
+			</group>
+		</category>
+		<category id="account" label="30052">
+			<group id="1">
+				<setting id="login" type="action" label="30106" help="30107">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=login)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<setting id="signout" type="action" label="30108" help="30112">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=signout)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<!-- Only for Login, and only if nothing else has one. Your own Google API
+				     project, the same pair plugin.video.youtube asks for; the
+				     add-on ships none. -->
+				<setting id="oauth_client_id" type="string" label="30053" help="30054">
+					<level>1</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+				</setting>
+				<setting id="oauth_client_secret" type="string" label="30055" help="30054">
+					<level>1</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string">
+						<hidden>true</hidden>
+					</control>
+				</setting>
+				<!-- YouTube TV's own Settings > Privacy has these two; its app
+				     posts an empty request to history/clear_watch_history and
+				     history/clear_search_history (ytvlr, 2026-12-07). -->
+				<setting id="clear_watch_history" type="action" label="30099" help="30100">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=clear_history&amp;what=watch)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<setting id="clear_search_history" type="action" label="30101" help="30102">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=clear_history&amp;what=search)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<!-- For the repository's online check, not for playback:
+				     shows the YOUTUBETV_OAUTH secret on screen. -->
+				<setting id="export_oauth" type="action" label="30091" help="30092">
+					<level>2</level>
+					<data>RunPlugin(plugin://plugin.video.youtubetv/?action=export_oauth)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+			</group>
+		</category>
+		<category id="integration" label="30045">
+			<group id="1">
+				<!-- An integer with non-empty values, like every other list
+				     in this file. The first cut of this was a string setting
+				     whose "leave it alone" option had an empty value, with
+				     allowempty beside options; Kodi stopped starting with
+				     that in place, and settings.xml is the only thing in
+				     that build Kodi itself parses. -->
+				<setting id="epg.order" type="integer" label="30083" help="30084">
+					<level>0</level>
+					<default>0</default>
+					<constraints>
+						<options>
+							<option label="30085">0</option>
+							<option label="30086">1</option>
+							<option label="30087">2</option>
+							<option label="30088">3</option>
+							<option label="30089">4</option>
+							<option label="30090">5</option>
+						</options>
+					</constraints>
+					<control type="list" format="integer"/>
+				</setting>
+				<setting id="iptv.install" type="action" label="30046">
+					<level>0</level>
+					<data>InstallAddon(service.iptv.manager)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+					<visible>!System.HasAddon(service.iptv.manager)</visible>
+				</setting>
+				<setting id="iptv.enabled" type="boolean" label="30047" help="30048">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+					<visible>System.HasAddon(service.iptv.manager)</visible>
+				</setting>
+				<setting id="iptv.settings" type="action" label="30049">
+					<level>0</level>
+					<data>Addon.OpenSettings(service.iptv.manager)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+					<dependencies>
+						<dependency type="enable" setting="iptv.enabled" operator="is">true</dependency>
+					</dependencies>
+					<visible>System.HasAddon(service.iptv.manager)</visible>
+				</setting>
+				<!-- IPTV Manager reads these two to know where to call. They are
+				     not choices, so they are not shown; it merges port= into the
+				     query it finds here, which is why ?action= survives. -->
+				<setting id="iptv.channels_uri" type="string" label="30050">
+					<level>0</level>
+					<default>plugin://plugin.video.youtubetv/?action=iptv_channels</default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+					<visible>false</visible>
+				</setting>
+				<setting id="iptv.epg_uri" type="string" label="30051">
+					<level>0</level>
+					<default>plugin://plugin.video.youtubetv/?action=iptv_epg</default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"/>
+					<visible>false</visible>
+				</setting>
+			</group>
+		</category>
+	</section>
+</settings>

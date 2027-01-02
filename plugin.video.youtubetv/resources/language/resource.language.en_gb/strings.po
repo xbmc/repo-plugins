@@ -1,0 +1,351 @@
+# Kodi Media Center language file
+# Addon Name: YouTube TV
+# Addon id: plugin.video.youtubetv
+# Addon Provider: Breezyslasher
+msgid ""
+msgstr ""
+"Project-Id-Version: Kodi Addons\n"
+"Report-Msgid-Bugs-To: https://github.com/Breezyslasher/Kodi-Addons\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30030"
+msgid "Diagnostics"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Save the stream manifest"
+msgstr ""
+
+msgctxt "#30032"
+msgid "Writes the DASH manifest of the next stream you play into the addon's profile folder as last-manifest.mpd, for diagnosing playback failures."
+msgstr ""
+
+msgctxt "#30010"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Maximum resolution"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Caps the video height InputStream Adaptive will select. Useful on hardware that cannot decode 1080p smoothly."
+msgstr ""
+
+msgctxt "#30013"
+msgid "Unlimited"
+msgstr ""
+
+msgctxt "#30014"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#30015"
+msgid "720p"
+msgstr ""
+
+msgctxt "#30016"
+msgid "480p"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Advanced"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Client version"
+msgstr ""
+
+msgctxt "#30022"
+msgid "The YouTube TV web player version this addon claims to be. Google bumps it regularly; a stale value is the likeliest cause of sudden sign-in failures."
+msgstr ""
+
+msgctxt "#30023"
+msgid "Licence proxy port"
+msgstr ""
+
+msgctxt "#30024"
+msgid "Local port for the Widevine licence proxy. Change it only if something else on this machine already uses it."
+msgstr ""
+
+msgctxt "#30025"
+msgid "Visitor ID (set automatically)"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Proof-of-origin token"
+msgstr ""
+
+msgctxt "#30027"
+msgid "Google requires a proof-of-origin token on media requests. Without one the CDN refuses every segment. Tokens are tied to a browser session and expire after a few hours."
+msgstr ""
+
+msgctxt "#30033"
+msgid "Compare YouTube TV client identities"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Before playing, asks every YouTube TV client (web, Android, iOS, TV) for the same video and logs what each is offered. Used to find a client served plain URLs rather than SABR."
+msgstr ""
+
+
+
+msgctxt "#30035"
+msgid "Resume where you left off"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Start a title at the position YouTube has for this account, the same one the web player resumes from. It comes back with the stream, so nothing is stored on this machine. Live channels always start at the live edge."
+msgstr ""
+
+msgctxt "#30039"
+msgid "Report progress to YouTube"
+msgstr ""
+
+msgctxt "#30040"
+msgid "Send the playing position to YouTube while a title plays, so it counts as watched and resumes here and on every other device. Turn this off to watch without it reaching your account."
+msgstr ""
+
+msgctxt "#30045"
+msgid "Integration"
+msgstr ""
+
+msgctxt "#30046"
+msgid "Install IPTV Manager add-on"
+msgstr ""
+
+msgctxt "#30047"
+msgid "Enable IPTV Manager integration"
+msgstr ""
+
+msgctxt "#30048"
+msgid "Publish the YouTube TV channel list and guide to IPTV Manager, so the channels appear in Kodi's own TV section with a full EPG instead of only inside this add-on."
+msgstr ""
+
+msgctxt "#30049"
+msgid "IPTV Manager settings…"
+msgstr ""
+
+msgctxt "#30050"
+msgid "IPTV Manager channels endpoint"
+msgstr ""
+
+msgctxt "#30051"
+msgid "IPTV Manager EPG endpoint"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Account"
+msgstr ""
+
+msgctxt "#30053"
+msgid "Google API client ID"
+msgstr ""
+
+msgctxt "#30054"
+msgid "Signing in needs a Google API project. Three places are tried in order: these two settings, then the YouTube add-on's own project if that add-on is set up (it is the same pair, and this add-on spends none of its quota -- the calls go to tv.youtube.com with a token, never to googleapis.com), then one built into the build. Fill these in only if none of that applies: create a project at console.cloud.google.com, enable the YouTube Data API v3, and make an OAuth client ID of type \"TVs and Limited Input devices\"."
+msgstr ""
+
+msgctxt "#30055"
+msgid "Google API client secret"
+msgstr ""
+
+msgctxt "#30062"
+msgid "Paste this together with the proof-of-origin token, from the same browser capture. A session-bound token is bound to the visitorData that minted it: the addon bootstraps its own visitorData from the page it loads, which is a different session from your browser's, so a token minted there can never satisfy urls bound to this one. Same account, different session identity, and the media is refused with an empty-bodied 403."
+msgstr ""
+
+msgctxt "#30063"
+msgid "SABR endpoint override"
+msgstr ""
+
+msgctxt "#30064"
+msgid "Diagnostic. A url pasted here is used instead of the one the player response carries, exactly as pasted. Paste one a browser was served and this answers whether the urls we are issued are refused or our client is: the same url that returned megabytes to the browser either works here or it does not. Leave empty for normal playback."
+msgstr ""
+
+msgctxt "#30065"
+msgid "Cold start the proof-of-origin token"
+msgstr ""
+
+msgctxt "#30066"
+msgid "Nothing in this addon needs a JavaScript runtime: n is solved by the bundled Python interpreter, and the proof-of-origin token is minted by running BotGuard's own interpreter inside a JavaScript engine written in Python. Turn this on to skip the mint and compute a token arithmetically instead -- it costs nothing and works while YouTube reports StreamProtectionStatus 2, but it is good for thirty minutes rather than twelve hours."
+msgstr ""
+
+msgctxt "#30067"
+msgid "Least quality to accept on the bridge"
+msgstr ""
+
+msgctxt "#30068"
+msgid "The SABR endpoint serves the height you ask it for, and asking is three fields rather than one -- a height, a viewport and a capability list. With those it serves HD, so this is a floor rather than a workaround: set it and the bridge offers nothing shorter, stepping down only if the title has nothing that tall. An earlier version of this note said the endpoint would only serve the tier the player response authorised, which reads AUDIO and SD on every title measured. That was wrong: the browser reads the same and is served HD."
+msgstr ""
+
+msgctxt "#30069"
+msgid "Whatever the server picks"
+msgstr ""
+
+msgctxt "#30070"
+msgid "720p or better"
+msgstr ""
+
+msgctxt "#30071"
+msgid "1080p or better"
+msgstr ""
+
+msgctxt "#30072"
+msgid "Audio rendition"
+msgstr ""
+
+msgctxt "#30073"
+msgid "Which of YouTube TV's audio tracks to ask the SABR endpoint for. It is applied to the offer, not to the manifest: the endpoint chooses from whatever it is given, so the only way to be served a rendition is to offer nothing else -- and if it refuses an offer of one, playback fails rather than quietly widening. Leave on automatic unless you are testing which rendition a decoder can handle, or you want AC-3 for a receiver. Not every title carries every itag; 381 was absent from the one this was written against."
+msgstr ""
+
+msgctxt "#30074"
+msgid "Automatic (best available)"
+msgstr ""
+
+msgctxt "#30075"
+msgid "150 -- AAC-LC, high"
+msgstr ""
+
+msgctxt "#30076"
+msgid "149 -- AAC-LC, medium"
+msgstr ""
+
+msgctxt "#30077"
+msgid "148 -- HE-AAC, low"
+msgstr ""
+
+msgctxt "#30078"
+msgid "381 -- AC-3"
+msgstr ""
+
+msgctxt "#30081"
+msgid "Describe audio encryption as subsamples"
+msgstr ""
+
+msgctxt "#30082"
+msgid "Leave this on. YouTube TV encrypts audio whole-sample: the auxiliary data is one IV per sample and nothing else, which CENC spells as a subsample count of zero. inputstream.adaptive 21.5.22 decodes that to noise -- silently, reporting no error at all -- while it plays the video track, which is subsample encrypted, perfectly. Saying the same thing the other way round fixes it: one subsample per sample, no clear bytes, the whole sample encrypted. The encrypted bytes are never touched, only how they are described. Measured on both: ISA 21.5.22 plays 103 seconds with zero audio errors where it used to die at 9.5, and ISA 22.3.20 is unaffected either way. Turn it off only to reproduce the old failure."
+msgstr ""
+
+msgctxt "#30083"
+msgid "Channel order"
+msgstr ""
+
+msgctxt "#30084"
+msgid "The order channels are listed in, here and in the Kodi TV section. These are YouTube TV's own five orderings, asked for the way its live tab asks: a token sent alongside the guide request. \"As set on the account\" sends no token at all and takes whatever order the account last chose on tv.youtube.com, which is what this add-on has always done. \"Custom\" is the order arranged on tv.youtube.com under the guide's Custom option."
+msgstr ""
+
+msgctxt "#30085"
+msgid "As set on the account"
+msgstr ""
+
+msgctxt "#30086"
+msgid "Default -- locals first"
+msgstr ""
+
+msgctxt "#30087"
+msgid "Custom -- as arranged on tv.youtube.com"
+msgstr ""
+
+msgctxt "#30088"
+msgid "Most watched"
+msgstr ""
+
+msgctxt "#30089"
+msgid "A to Z"
+msgstr ""
+
+msgctxt "#30090"
+msgid "Z to A"
+msgstr ""
+
+msgctxt "#30091"
+msgid "Export sign-in for the GitHub check"
+msgstr ""
+
+msgctxt "#30092"
+msgid "Shows the YOUTUBETV_OAUTH secret for the repository's online check: this add-on's Google API project and the refresh token it signed in with. Anyone who has it can use your YouTube TV account -- paste it only into GitHub's secret settings, never into an issue, a chat or a log."
+msgstr ""
+
+msgctxt "#30093"
+msgid "Load subtitles"
+msgstr ""
+
+msgctxt "#30094"
+msgid "Fetch a title's captions from YouTube TV and offer them to Kodi as subtitles, one per language. Whether they show is up to Kodi's own subtitle setting; YouTube TV starts with them off."
+msgstr ""
+
+msgctxt "#30095"
+msgid "Offer every audio track"
+msgstr ""
+
+msgctxt "#30096"
+msgid "List a title's other audio tracks in Kodi's audio menu: a live channel's second audio, a film's dubs. Each is fetched once when playback starts, which adds a moment to starting a channel. Multiview channels are always offered."
+msgstr ""
+
+msgctxt "#30097"
+msgid "Play the next episode automatically"
+msgstr ""
+
+msgctxt "#30098"
+msgid "When an episode opened from a season list plays to the end, play the next one. With Up Next installed, its pop-up offers it; without, a ten-second countdown does, and Cancel or Stop prevents it. Live TV and films are never followed."
+msgstr ""
+
+msgctxt "#30099"
+msgid "Clear watch history"
+msgstr ""
+
+msgctxt "#30100"
+msgid "What YouTube TV's own Settings > Privacy > Clear watch history does: removes what you have watched from YouTube TV, which empties Resume watching and resets what it recommends. Asks first; cannot be undone."
+msgstr ""
+
+msgctxt "#30101"
+msgid "Clear search history"
+msgstr ""
+
+msgctxt "#30102"
+msgid "What YouTube TV's own Settings > Privacy > Clear search history does: forgets what you have searched for. Asks first; cannot be undone."
+msgstr ""
+
+msgctxt "#30103"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#30104"
+msgid "Checks that the add-on can reach YouTube TV with your sign-in -- the guide, the Library, search, a show's page, a channel's stream and captions -- and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#30105"
+msgid "Also play a live channel for a few seconds, muted, to test the licence and the heartbeat? It takes one of your account's streams while it plays."
+msgstr ""
+
+msgctxt "#30106"
+msgid "Login"
+msgstr ""
+
+msgctxt "#30107"
+msgid "With a code from Google, entered at google.com/device on a phone or computer. No password is kept in Kodi."
+msgstr ""
+
+msgctxt "#30108"
+msgid "Logout"
+msgstr ""
+
+msgctxt "#30109"
+msgid "On a phone or computer, go to [B]{url}[/B][CR]and enter the code  [B]{code}[/B]"
+msgstr ""
+
+msgctxt "#30110"
+msgid "That code has run out. Get a new one?"
+msgstr ""
+
+msgctxt "#30111"
+msgid "YouTube TV login"
+msgstr ""
+
+msgctxt "#30112"
+msgid "Forgets this device's sign-in. Nothing on your account changes."
+msgstr ""

@@ -9,10 +9,10 @@ import xbmcaddon
 import xbmcgui
 import xbmcplugin
 
-from lib import kodiutils
+from lib import kodiutils, selftest
 from lib.auth import AppleAuth, STATUS_OK, STATUS_NEEDS_2FA
 from lib.api import (AppleTVApi, APPLE_TV_PLUS_CHANNEL, F1_CHANNEL,
-                     MLB_ROOM, PLAYBACK_REPORT_CACHE)
+                     MLB_ROOM, PLAYBACK_REPORT_CACHE, PREROLL_SKIP)
 
 HANDLE = int(sys.argv[1])
 BASE_URL = sys.argv[0]
@@ -90,6 +90,12 @@ S = {
     "rentals": 32114,
     "shared_by": 32104,
     "season_n": 32105,
+    "trending": 32123,
+    "browse_genre": 32124,
+    "standings": 32125,
+    "points": 32126,
+    "playoff_line": 32127,
+    "wildcard_line": 32128,
 }
 
 
@@ -240,6 +246,13 @@ def apply_entry_info(tag, entry):
         try:
             tag.setPremiered(entry["premiered"])
         except (TypeError, ValueError, AttributeError):
+            pass
+    if entry.get("cast"):
+        try:
+            tag.setCast([xbmc.Actor(person["name"], person.get("role") or "",
+                                    order, (person.get("art") or {}).get("thumb") or "")
+                         for order, person in enumerate(entry["cast"])])
+        except (TypeError, ValueError, AttributeError, KeyError):
             pass
     if entry.get("watched"):
         # Apple says whether the account has finished a title; Kodi shows that
@@ -395,6 +408,8 @@ def add_playable(entry, cast=None):
 def main_menu(auth, api):
     # The featured Apple Originals hero shelf, as the TV app leads with it.
     add_dir(L("featured"), "featured")
+    add_dir(L("trending"), "mcp", path="trending")
+    add_dir(L("browse_genre"), "genres")
     # One entry per brand tab along the top of tv.apple.com's home page. The
     # list is read live from Apple's own nav (get_channels) rather than
     # hardcoded, so a brand Apple adds -- a new league, say -- shows up without
@@ -491,6 +506,58 @@ def add_item(entry, channel_id=APPLE_TV_PLUS_CHANNEL, cast=None):
         add_playable(entry, cast)
 
 
+def show_genres(api):
+    for ident, name in api.get_genres():
+        add_dir(name, "mcp", path="apple-tv-browse-by-genre/%s" % ident, title=name)
+    xbmcplugin.endOfDirectory(HANDLE)
+
+
+def show_mcp(api, path, title=""):
+    name, items = api.get_mcp_shelf(path)
+    if title or name:
+        xbmcplugin.setPluginCategory(HANDLE, title or name)
+    show_items(items, content="videos")
+
+
+def _logo(row):
+    logo = (row.get("teamLogo") or {}).get("url") or ""
+    return logo.replace("{w}", "400").replace("{h}", "400").replace("{c}", "bb").replace("{f}", "png")
+
+
+def show_standings(api, league_id, channel_id, group=None):
+    """A league's tables. More than one (MLS' conferences) opens to a list
+    of them; each row opens the club's or team's page."""
+    tables = api.get_standings(league_id) if league_id else []
+    if not tables:
+        kodiutils.notify(L("no_results"))
+        return xbmcplugin.endOfDirectory(HANDLE)
+    if len(tables) > 1 and group is None:
+        for n, table in enumerate(tables):
+            add_dir(table["title"], "standings", league=league_id,
+                    channel_id=channel_id, group=str(n))
+        return xbmcplugin.endOfDirectory(HANDLE)
+    table = tables[int(group or 0)]
+    xbmcplugin.setPluginCategory(HANDLE, table["title"])
+    for n, row in enumerate(table["rows"], 1):
+        label = "%s. %s  -  %s %s" % (row.get("ranking") or n, row.get("title") or "",
+                                       row.get("points") or "0", L("points"))
+        if row.get("gamesPlayed") is not None:
+            label += "  (GP %s  -  W-T-L %s-%s-%s)" % (row.get("gamesPlayed"), row.get("wins") or "0",
+                                                      row.get("ties") or "0", row.get("losses") or "0")
+        logo = _logo(row)
+        add_dir(label, "team", art={"thumb": logo, "icon": logo} if logo else None,
+                team_id=row.get("id") or "", channel_id=channel_id)
+        # A cutoff's index counts the rows above Apple's line (MLS: 7 for the
+        # direct playoff places, 9 for the wild cards), not the ranking, which
+        # ties before the season starts.
+        cut = table["cutoffs"].get(n)
+        if cut and n < len(table["rows"]):
+            # Apple's kinds: Regular (the direct playoff places), Wildcard
+            line = xbmcgui.ListItem(label=L("wildcard_line" if cut == "Wildcard" else "playoff_line"))
+            xbmcplugin.addDirectoryItem(HANDLE, "", line, isFolder=False)
+    xbmcplugin.endOfDirectory(HANDLE)
+
+
 def show_people(people):
     """List a title's cast and crew; each opens the person's own page."""
     if not people:
@@ -579,7 +646,7 @@ def do_sign_in(auth, api):
             if not api._media_user_token():
                 kodiutils.log_error("Signed in but could not mint media-user-token")
         except Exception as exc:
-            kodiutils.log_error("Token mint error after sign-in: %s" % exc)
+            kodiutils.log_error("Token mint error after sign-in: %s" % type(exc).__name__)
         kodiutils.notify(L("sign_in_ok"))
     else:
         kodiutils.ok_dialog(L("sign_in_failed"))
@@ -594,7 +661,7 @@ def do_sign_out(auth, api):
         if not api.logout():
             kodiutils.log("Apple did not acknowledge the sign-out")
     except Exception as exc:
-        kodiutils.log_error("Sign-out request failed: %s" % exc)
+        kodiutils.log_error("Sign-out request failed: %s" % type(exc).__name__)
     auth.clear()
     # Playback left the account's bearer / media-user-token in these caches;
     # a sign-out must not leave them on disk for the licence proxy or the
@@ -923,7 +990,12 @@ def pick_live_mode(resume_seconds=None):
 
 
 def do_play(api, item_id, item_type, external_id=None, kp_start=None, kp_end=None,
-            resume_pos=None, has_kodi_resume=False):
+            resume_pos=None, has_kodi_resume=False, selftest=False):
+    # selftest: Test connection's few-second play. Nothing is reported to
+    # Apple (no watch history, so Continue Watching and resume points stay as
+    # they were), no subtitles are fetched and no notice is shown; the
+    # pre-roll skip stays, as the licence is only asked once the title itself
+    # starts.
     # An event carried in with its own feed (Continue Watching) plays that
     # feed directly. Only when the feed is not already known is the picker
     # offered, and only for an event that has more than one.
@@ -971,17 +1043,26 @@ def do_play(api, item_id, item_type, external_id=None, kp_start=None, kp_end=Non
                     # Nothing has happened yet: watch from the start instead.
                     kodiutils.notify(L("no_key_plays"))
                     start_over = True
+    # Where playback will run from decides how the subtitles are timed (see
+    # AppleTVApi._fetch_subtitles): in the episode or film itself after the
+    # pre-roll jump or a resume, else from the very start.
+    from_feature = (kodi_resuming()
+                    or kodiutils.get_setting_bool("apple_skip_preroll", True))
     playback = api.get_playback(item_id, item_type, external_id,
                                 start_over=start_over, seek_plays=seek_plays,
-                                seek_seconds=seek_seconds)
+                                seek_seconds=seek_seconds,
+                                subtitles=not selftest, from_feature=from_feature)
     if not playback:
         kodiutils.ok_dialog(api.last_error or L("playback_failed"))
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
         return
 
-    kodiutils.notify(L("sd_notice"))
-    write_report_context(playback, content_id=item_id, item_type=item_type,
-                         has_kodi_resume=has_kodi_resume)
+    if selftest:
+        kodiutils.write_json(PLAYBACK_REPORT_CACHE, {})   # nothing to report
+    else:
+        kodiutils.notify(L("sd_notice"))
+        write_report_context(playback, content_id=item_id, item_type=item_type,
+                             has_kodi_resume=has_kodi_resume)
     play_item = build_isa_listitem(playback)
     if is_live:
         # A live game starts where the menu said (live edge, from start, catch
@@ -997,7 +1078,7 @@ def do_play(api, item_id, item_type, external_id=None, kp_start=None, kp_end=Non
     # page carries the description and the cast, which shelf items do not.
     # A pasted manifest has no catalogue id behind it, so asking would only
     # log Apple refusing "debug" as an invalid id.
-    if not playback.get("override"):
+    if not playback.get("override") and not selftest:
         apply_title_info(play_item, api.get_title_info(item_id, item_type))
 
     xbmcplugin.setResolvedUrl(HANDLE, True, play_item)
@@ -1014,16 +1095,19 @@ def kodi_resuming():
 
 
 def apply_preroll_skip(play_item, playback):
-    """Start playback past Apple's intro ident with a seek on open.
+    """Have the service jump past Apple's intro idents into the feature.
 
-    The ident is unencrypted and the title after it is not, so seeking over it
-    once playback is running crosses from a clear period into an encrypted one
-    after the audio engine has buffered the clear part -- on some video drivers
-    that wedges the picture or leaves ~20s of audio to drain. Setting Kodi's
-    StartOffset instead makes Kodi seek as the stream opens, the same way its
-    own resume does, before anything is buffered. A Resume is left alone: Kodi
-    seeks to the resume point itself, which is already past the ident.
+    Kodi times external subtitles by a clock counted from the start of the
+    stream section the last seek landed in (Apple's sections each restart
+    their timestamps), so the subtitles are timed from the feature's start
+    when the pre-roll is skipped (AppleTVApi._fetch_subtitles), and the jump
+    must land in the feature's section: the service jumps just past the
+    pre-roll's end (at its end exactly it landed in the recap before it).
+    Not StartOffset: Kodi 22 ignores it on a resolved plugin item, and the
+    service's jump does the same on Kodi 21. A Resume is left alone: Kodi
+    seeks to the resume point.
     """
+    kodiutils.write_json(PREROLL_SKIP, {})     # this play's, or none
     if not kodiutils.get_setting_bool("apple_skip_preroll", True):
         return
     if kodi_resuming():
@@ -1031,8 +1115,12 @@ def apply_preroll_skip(play_item, playback):
     pre = (playback.get("start_markers") or {}).get("pre_roll_end") or 0.0
     if pre < 2:
         return
-    play_item.setProperty("StartOffset", "%.3f" % pre)
-    kodiutils.log("Start offset: skip pre-roll ident, open at %.1fs" % pre)
+    # Aim at the feature's first section as the video playlist has it, which
+    # the subtitles are timed from; Apple's stated pre-roll end can fall a
+    # little short of it (Tehran S1E2: 154.364 s landed in the recap).
+    target = playback.get("feature_start") or pre
+    kodiutils.write_json(PREROLL_SKIP, {"start": target})
+    kodiutils.log("Pre-roll: the service jumps past %.1fs once playback runs" % target)
 
 
 def apply_title_info(item, info):
@@ -1332,6 +1420,26 @@ def build_isa_listitem(playback):
     return item
 
 
+def _version_parts(raw):
+    """(major, minor, patch) from a version string.
+
+    Some builds put a number in front of the real version: CoreELEC 21.3
+    community builds call 21.5.26 "666.21.5.26-p3i.2" (#206). Real versions
+    follow Kodi's (19-23), so a leading number of 100 or more is dropped, and
+    each part is read up to its first non-digit ("26-p3i" is 26)."""
+    parts = []
+    for token in str(raw).split("."):
+        num = ""
+        for ch in token:
+            if not ch.isdigit():
+                break
+            num += ch
+        parts.append(int(num) if num else 0)
+    while len(parts) > 1 and parts[0] >= 100:
+        parts = parts[1:]
+    return tuple((parts + [0, 0, 0])[:3])
+
+
 def _isa_has_json_drm():
     """Whether InputStream Adaptive here supports the JSON `drm` property.
 
@@ -1346,13 +1454,7 @@ def _isa_has_json_drm():
         raw = xbmcaddon.Addon("inputstream.adaptive").getAddonInfo("version")
     except Exception:
         return False
-    parts = []
-    for token in str(raw).split("."):
-        num = "".join(ch for ch in token if ch.isdigit())
-        parts.append(int(num) if num else 0)
-    while len(parts) < 3:
-        parts.append(0)
-    return tuple(parts[:3]) >= (22, 1, 5)
+    return _version_parts(raw) >= (22, 1, 5)
 
 
 def ensure_widevine():
@@ -1368,6 +1470,34 @@ def ensure_widevine():
         return False
 
 
+def test_connection():
+    """Settings > Test connection: checks that Apple TV answers here and
+    shows a report without private data (lib/selftest.py)."""
+    name = kodiutils.localize(32120)
+    # The play at the end takes one of the account's streams: asked first
+    with_playback = bool(xbmcgui.Dialog().yesno(name, kodiutils.localize(32122)))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 9), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, with_playback)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    kodiutils.log("test, %d failed:\n%s" % (failed, report))
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
+
+
 # -- router --------------------------------------------------------------
 
 def router(paramstring):
@@ -1377,14 +1507,27 @@ def router(paramstring):
     auth = AppleAuth()
     api = AppleTVApi(auth)
 
-    if not action:
+    if action == "test_connection":
+        # A settings action: no directory to end (selftest makes its own api)
+        test_connection()
+    elif not action:
         main_menu(auth, api)
     elif action == "originals":
         show_shelves(api, api.get_originals_shelves())
     elif action == "channel":
         channel_id = params.get("channel_id") or APPLE_TV_PLUS_CHANNEL
+        league = api.get_league_for_channel(channel_id) if channel_id in api.LEAGUE_CHANNELS.values() else None
+        if league:
+            add_dir(L("standings"), "standings", league=league, channel_id=channel_id)
         show_shelves(api, api.get_channel_shelves(channel_id),
                      channel_id, channel_id)
+    elif action == "standings":
+        show_standings(api, params.get("league"), params.get("channel_id") or APPLE_TV_PLUS_CHANNEL,
+                       params.get("group"))
+    elif action == "mcp":
+        show_mcp(api, params.get("path") or "trending", params.get("title") or "")
+    elif action == "genres":
+        show_genres(api)
     elif action == "room":
         room_id = params.get("room_id")
         brand = params.get("channel_id") or APPLE_TV_PLUS_CHANNEL
@@ -1421,8 +1564,9 @@ def router(paramstring):
         do_subscription(api)
     elif action == "shelf":
         brand = params.get("brand") or APPLE_TV_PLUS_CHANNEL
-        show_items(api.get_shelf_items(params.get("shelf_id"),
-                                       params.get("cache_key")),
+        show_items(api.add_title_details(
+                       api.get_shelf_items(params.get("shelf_id"),
+                                           params.get("cache_key"))),
                    channel_id=brand)
     elif action == "show":
         do_show(api, params.get("show_id"))
@@ -1432,9 +1576,9 @@ def router(paramstring):
                    content="episodes",
                    cast=api.get_cast(show_id, "Show"))
     elif action == "featured":
-        show_items(api.get_featured())
+        show_items(api.add_title_details(api.get_featured()))
     elif action == "continue_watching":
-        show_items(api.get_continue_watching())
+        show_items(api.add_title_details(api.get_continue_watching()))
     elif action == "itunes":
         do_itunes_library(api, auth)
     elif action == "itunes_movies":
@@ -1468,7 +1612,8 @@ def router(paramstring):
                 params.get("external_id"),
                 kp_start=params.get("kp_start"), kp_end=params.get("kp_end"),
                 resume_pos=params.get("resume_pos"),
-                has_kodi_resume=params.get("has_kodi_resume") == "1")
+                has_kodi_resume=params.get("has_kodi_resume") == "1",
+                selftest=params.get("selftest") == "1")
     elif action == "key_plays":
         show_key_plays(api, params.get("item_id"),
                        params.get("item_type", "SportingEvent"),

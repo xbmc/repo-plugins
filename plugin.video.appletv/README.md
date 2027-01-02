@@ -243,6 +243,13 @@ Common cases:
   — reinstall a known-good CDM. On Kodi 20 or older (ISA < 21) the addon does
   not install at all.
 
+## Reporting a problem
+
+Run **Settings → Account → Test connection** and add its report to the bug
+report. It checks the sign-in, Apple's tokens, the catalogue, search, live
+sports and a stream address, and holds no private data (counts and error codes
+only). Kodi's log has the full details; read it before sharing it.
+
 ## Legal
 
 Not affiliated with or endorsed by Apple Inc. Apple, Apple TV, Apple TV+ and

@@ -249,6 +249,62 @@ _LAST_MASTER = None
 # limit. Filled and drained in the service process.
 _ACTIVE_LEASES = []
 
+# The master the plugin fetched to build the subtitles, for the proxy to serve
+# the player too. Apple builds each master fetch with its own pre-roll (ident,
+# promos, recap; a promo slot is filled per request, and lengths were seen to
+# change between fetches), each with its own playlist addresses, while one
+# address always returns the same playlist. Video and subtitles from two
+# fetches can therefore have different timelines, putting every subtitle late
+# or early by the difference (#147: about 50 s on Tehran S1E2); from one
+# fetch they match.
+SHARED_MASTER = "shared_master.json"
+SHARED_MASTER_AGE = 300     # seconds: the player asks within the play's start
+
+
+def share_master(url, text):
+    try:
+        kodiutils.write_json(SHARED_MASTER, {"url": url, "text": text, "t": time.time()})
+    except Exception as exc:
+        kodiutils.log_error("Could not keep the master for the player: %s" % type(exc).__name__)
+
+
+def _shared_master(url):
+    """The plugin's master for this address, if it is fresh; else None."""
+    data = kodiutils.read_json(SHARED_MASTER, default=None) or {}
+    if data.get("url") != url or time.time() - float(data.get("t") or 0) > SHARED_MASTER_AGE:
+        return None
+    return data.get("text") or None
+
+
+def pre_roll_seconds(text):
+    """The pre-roll's length a master states, in seconds; 0.0 if none."""
+    m = re.search(r'DATA-ID="com\.apple\.hls\.pre-roll\.duration",VALUE="([0-9.]+)"', text or "")
+    return float(m.group(1)) if m else 0.0
+
+
+def pre_roll_total(text):
+    """The pre-roll's length Apple states in a master (com.apple.hls.
+    pre-roll.duration), as text for the log; "none" if it states none."""
+    m = re.search(r'DATA-ID="com\.apple\.hls\.pre-roll\.duration",VALUE="([0-9.]+)"', text or "")
+    return ("%s s" % m.group(1)) if m else "none"
+
+# Test connection plays a title for a few seconds and reads how its licence
+# and the release of its stream slot went: the proxy runs in the service, so
+# the result is handed over in a home-window property, as JSON
+# {"ok": bool, "detail": short text, "t": time}. Only codes and counts, never
+# Apple's own text.
+TEST_LICENCE = "plugin.video.appletv.test.licence"
+TEST_RELEASE = "plugin.video.appletv.test.release"
+
+
+def note_for_test(name, ok, detail):
+    try:
+        import xbmcgui
+        xbmcgui.Window(10000).setProperty(name, json.dumps(
+            {"ok": bool(ok), "detail": detail, "t": time.time()}))
+    except Exception:
+        pass
+
 # Apple refuses a content key with status -1004. For a stream we are entitled to
 # and have already capped to the HD band (the SD band's own -1004 is handled by
 # not requesting it), the remaining cause is the account's concurrent-stream
@@ -304,6 +360,7 @@ def release_leases(timeout=15):
     timeout is used on shutdown so it cannot hold Kodi's quit up for long.
     """
     leases, _ACTIVE_LEASES[:] = list(_ACTIVE_LEASES), []
+    results = []
     for lease in leases:
         try:
             key = dict(lease["key"])
@@ -315,8 +372,14 @@ def release_leases(timeout=15):
             kodiutils.log("Lease released (%s) -> HTTP %s"
                           % (key.get("service-id") or key.get("svcId") or "vod",
                              resp.status_code))
+            results.append("HTTP %s" % resp.status_code)
         except Exception as exc:
-            kodiutils.log_error("Lease release failed: %s" % exc)
+            kodiutils.log_error("Lease release failed: %s" % type(exc).__name__)
+            results.append(type(exc).__name__)
+    if results:
+        # One note for the play's slots (video and audio have one each)
+        note_for_test(TEST_RELEASE, all(r == "HTTP 200" for r in results),
+                      ", ".join(results))
 
 
 def variant_unwanted(tag, max_h, sdr_only, avc_only, allowed_hdcp=None):
@@ -531,16 +594,26 @@ class _Handler(BaseHTTPRequestHandler):
                 headers["media-user-token"] = ctx["media_user_token"]
 
         try:
-            resp = requests.get(target, headers=headers, timeout=30)
-            if resp.status_code != 200:
-                kodiutils.log_error("Manifest proxy %s -> HTTP %s"
-                                    % ("master" if is_master else "variant", resp.status_code))
-                self.send_response(resp.status_code)
-                self.end_headers()
-                return
-            body = self._rewrite(resp.text, target, is_clear).encode("utf-8")
+            shared = _shared_master(target) if is_master else None
+            if shared:
+                text = shared
+                kodiutils.log("Manifest proxy: master shared with the subtitles "
+                              "(pre-roll %s)" % pre_roll_total(text))
+            else:
+                resp = requests.get(target, headers=headers, timeout=30)
+                if resp.status_code != 200:
+                    kodiutils.log_error("Manifest proxy %s -> HTTP %s"
+                                        % ("master" if is_master else "variant", resp.status_code))
+                    self.send_response(resp.status_code)
+                    self.end_headers()
+                    return
+                text = resp.text
+                if is_master:
+                    kodiutils.log("Manifest proxy: master fetched (pre-roll %s)"
+                                  % pre_roll_total(text))
+            body = self._rewrite(text, target, is_clear).encode("utf-8")
         except Exception as exc:
-            kodiutils.log_error("Manifest proxy error: %s" % exc)
+            kodiutils.log_error("Manifest proxy error: %s" % type(exc).__name__)
             self.send_response(502)
             self.end_headers()
             return
@@ -582,7 +655,7 @@ class _Handler(BaseHTTPRequestHandler):
             kodiutils.log("Init segment %s: patched %d tenc KID(s) -> %s"
                           % (target.rsplit("/", 1)[-1][:48], patched, kid_hex))
         except Exception as exc:
-            kodiutils.log_error("Init segment proxy error: %s" % exc)
+            kodiutils.log_error("Init segment proxy error: %s" % type(exc).__name__)
             self.send_response(502)
             self.end_headers()
             return
@@ -688,7 +761,7 @@ class _Handler(BaseHTTPRequestHandler):
                               % (_SKIP_MARKERS, _START_MARKERS))
         except Exception as exc:
             _SKIP_MARKERS, _START_MARKERS = {}, {}
-            kodiutils.log("Master marker parse failed: %s" % exc)
+            kodiutils.log("Master marker parse failed: %s" % type(exc).__name__)
         # Two of the three limits exist to keep the Widevine CDM happy: it
         # refuses the higher tiers' keys and cannot decode HEVC. An unencrypted
         # stream never reaches the CDM, so it plays at whatever quality and
@@ -863,7 +936,7 @@ class _Handler(BaseHTTPRequestHandler):
             except (ConnectionResetError, BrokenPipeError):
                 pass
         except Exception as exc:
-            kodiutils.log_error("License proxy error: %s" % exc)
+            kodiutils.log_error("License proxy error: %s" % type(exc).__name__)
             try:
                 self.send_response(500)
                 self.end_headers()
@@ -881,6 +954,7 @@ class _Handler(BaseHTTPRequestHandler):
         # override, which supplies its own stream, is exempt.
         if (not bearer or not mut) and not ctx.get("override"):
             kodiutils.log_error("License proxy missing bearer/media-user-token")
+            note_for_test(TEST_LICENCE, False, "no sign-in to send")
             return None
 
         # Apple needs the data: URI of the exact key this challenge is for
@@ -1028,10 +1102,17 @@ class _Handler(BaseHTTPRequestHandler):
             # request, sent back later with lease-action "stop".
             _ACTIVE_LEASES.append({"key": dict(key), "url": url,
                                    "headers": dict(headers)})
+            note_for_test(TEST_LICENCE, True,
+                          "%d key(s)" % len(_license_key_ids(licence)))
             return licence
 
         kodiutils.log_error("fpsRequest failed after %d attempt(s): %s"
                             % (len(candidates), last_error))
+        # "status -1004" from Apple's answer, else "HTTP 403" and the like:
+        # the first two words of the error, never Apple's message.
+        note_for_test(TEST_LICENCE, False,
+                      "status %s" % last_status if last_status is not None
+                      else " ".join((last_error or "no answer").split()[:2]))
         if last_status == STREAM_LIMIT_STATUS:
             _warn_stream_limit()
         elif last_status == ITUNES_KEYBAG_STATUS and ctx.get("itunes"):

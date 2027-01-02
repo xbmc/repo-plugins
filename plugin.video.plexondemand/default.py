@@ -1,17 +1,21 @@
 """Plex On Demand (free, ad-supported) - entry point and router."""
 
+import os
 import sys
+import time
 from urllib.parse import urlencode, parse_qsl
 
+import requests
 import xbmc
 import xbmcgui
 import xbmcplugin
 
-from lib import kodiutils
+from lib import elsewhere, kodiutils
 from lib.api import PlexVodApi, PlexApiError, PAGE_SIZE, TYPE_MOVIE, TYPE_SHOW, is_store_item, image
 from lib import playback
 from lib.listing import art as _art, info as _info
-from lib.auth import account_name
+from lib import qr
+from lib.auth import (LINK_URL, BadLogin, NeedsCode, PinExpired, PlexAuth, account_name, base_headers)
 
 HANDLE = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip("-").isdigit() else -1
 BASE_URL = sys.argv[0]
@@ -60,6 +64,7 @@ S = {
     "region_notice": 32053,
     "related": 32054,
     "more_cast": 32062,
+    "no_more_cast": 32088,
     "rate": 32063,
     "rentals": 32068,
     "my_rentals": 32069,
@@ -73,6 +78,29 @@ S = {
     "not_interested": 32066,
     "undo_not_interested": 32067,
     "remove_search": 32047,
+    "test_connection": 32089,
+    "test_playback": 32091,
+    "email_password": 32092,
+    "device_code": 32093,
+    "qr_code": 32094,
+    "email": 32095,
+    "password": 32096,
+    "two_factor": 32097,
+    "two_factor_again": 32098,
+    "bad_login": 32099,
+    "code_ran_out": 32100,
+    "time_left": 32101,
+    "discover": 32102,
+    "where": 32103,
+    "where_none": 32104,
+    "offer_free": 32105,
+    "offer_subscription": 32106,
+    "offer_rent": 32107,
+    "offer_buy": 32108,
+    "offer_from": 32109,
+    "most_watchlisted": 32110,
+    "row_empty": 32112,
+    "open_in": 32113,
 }
 
 
@@ -131,6 +159,8 @@ def _menu(m, in_cw=False, in_wl=False):
         entries.append((L("rate"), "RunPlugin(%s)" % url(action="rate", rk=rk)))
     if m.get("type") in ("movie", "show"):
         entries.append((L("trailer"), "RunPlugin(%s)" % url(action="trailer", rk=rk)))
+        entries.append((L("where"), "RunPlugin(%s)" % url(
+            action="where", rk=rk, title=m.get("title") or "", show=int(m["type"] == "show"))))
     if m.get("type") in ("movie", "episode"):
         if m.get("viewCount"):
             entries.append((L("mark_unwatched"), "RunPlugin(%s)" % url(action="mark", rk=rk, how="unscrobble")))
@@ -187,6 +217,46 @@ def add_items(items, api=None, in_cw=False, in_wl=False, in_store=False, prices=
     return content
 
 
+def add_discover(items, api, in_wl=False):
+    """Titles from any service. Those free on Plex are listed as anywhere else;
+    another opens its page (title_page); a trailer plays."""
+    here = api.free_here([m.get("parentRatingKey" if m.get("type") == "season" else "ratingKey")
+                          for m in items if m.get("type") in ("movie", "show", "season")])
+    watchlisted = set() if in_wl else api.watchlist_keys()
+    _apply_user_state(api, [m for m in items if m.get("ratingKey") in here])
+    today, kinds = time.strftime("%Y-%m-%d"), []
+    for m in items:
+        kind, rk = m.get("type"), m.get("ratingKey")
+        if not rk or not m.get("title"):
+            continue
+        if rk in here:
+            # One at a time, to keep the row's own order
+            kinds.append(add_items([m], in_wl=in_wl or rk in watchlisted))
+            continue
+        label, date = m["title"], m.get("originallyAvailableAt") or ""
+        if kind in ("season", "clip") and m.get("parentTitle"):
+            label = "%s - %s" % (m["parentTitle"], label)
+        item = xbmcgui.ListItem("%s  [COLOR gray]%s[/COLOR]" % (label, date) if date > today else label)
+        item.setArt(_art(m))
+        _info(item, m)
+        if kind == "clip":
+            kinds.append("videos")
+            item.setProperty("IsPlayable", "true")
+            xbmcplugin.addDirectoryItem(HANDLE, url(action="clip", key=m.get("key") or ""), item, False)
+            continue
+        kinds.append("tvshows" if kind != "movie" else "movies")
+        if kind == "season":
+            if m.get("parentRatingKey") in here:
+                xbmcplugin.addDirectoryItem(HANDLE, url(action="children", rk=rk), item, True)
+                continue
+            rk = m.get("parentRatingKey") or rk
+        else:
+            item.addContextMenuItems([e for e in _menu(m, in_wl=in_wl or rk in watchlisted)
+                                      if "action=related" not in e[1]])
+        xbmcplugin.addDirectoryItem(HANDLE, url(action="title", rk=rk), item, True)
+    return max(set(kinds), key=kinds.count) if kinds else "videos"
+
+
 def add_next(query, start, count, total):
     nxt = int(start) + count
     if count and total and nxt < total:
@@ -213,6 +283,7 @@ def root():
     if kodiutils.get_setting_bool("show_live", True):
         folder(L("live_tv"), {"action": "live"})
     folder(L("featured"), {"action": "hubs"})
+    folder(L("discover"), {"action": "discover"})
     folder(L("brands"), {"action": "brands"})
     folder(L("categories"), {"action": "categories"})
     folder(L("movies"), {"action": "genres", "type": TYPE_MOVIE})
@@ -220,7 +291,7 @@ def root():
     folder(L("search"), {"action": "search"})
     if api.auth.signed_in():
         name = account_name() or "Plex"
-        item = xbmcgui.ListItem(L("signed_in_as") % name)
+        item = xbmcgui.ListItem("%s (%s)" % (L("sign_out"), name))
         xbmcplugin.addDirectoryItem(HANDLE, url(action="sign_out"), item, False)
     else:
         item = xbmcgui.ListItem(L("sign_in"))
@@ -300,6 +371,117 @@ def hubs():
     end("files")
 
 
+def discover(key=None, start=0):
+    """Plex's Discover: its rows, or one of them."""
+    api = PlexVodApi()
+    if not key:
+        folders, items, count, total = api.discover_hubs(), [], 0, 0
+    else:
+        folders, items, count, total = api.discover_list(key, start)
+    for f in folders:
+        picture = next((i.get("url") for i in f.get("Image") or [] if i.get("type") == "background"), "")
+        picture = image(picture, 640, 360)
+        folder(f.get("title") or "?", {"action": "discover", "key": f["key"]},
+               art={"thumb": picture, "icon": picture} if picture else None)
+    if key and not folders and not items and not start:
+        kodiutils.notify(L("row_empty"))        # some rows depend on the account
+    content = add_discover(items, api) if items else "files"
+    if items:
+        add_next({"action": "discover", "key": key}, start, count, total)
+    end(content)
+
+
+OFFER_NAMES = {"free": "offer_free", "subscription": "offer_subscription", "rent": "offer_rent", "buy": "offer_buy"}
+
+
+def _openers(records, is_show, title):
+    """The installed add-ons that have the title (lib/elsewhere.py)."""
+    return elsewhere.openers([(a.get("platform"), a.get("platformUrl"), a.get("offerType"),
+                               a.get("platformColorThumb") or "") for a in records], is_show, title,
+                             lambda addon: xbmc.getCondVisibility("System.HasAddon(%s)" % addon))
+
+
+def _offers(api, rk, records):
+    """Where to watch a title, as list items: the service, and how."""
+    out = []
+    for name, kind, price, logo in api.where_to_watch(rk, records):
+        how = L(OFFER_NAMES[kind])
+        if price:
+            how = L("offer_from").format(how=how, price=price)
+        item = xbmcgui.ListItem(name, how)
+        if logo:
+            item.setArt({"icon": logo, "thumb": logo})
+        out.append((item, name, how, logo))
+    return out
+
+
+def where(rk, title="", is_show=False):
+    """Where to watch, from a title's menu: first the add-ons that can open it
+    here, then every service, to read only."""
+    api = PlexVodApi()
+    records = api.availabilities(rk)
+    opens, rows = _openers(records, is_show, title), _offers(api, rk, records)
+    if not rows:
+        kodiutils.notify(L("where_none"))
+        return
+    items = []
+    for name, _path, _plays, logo in opens:
+        item = xbmcgui.ListItem("[B]%s[/B]" % L("open_in").format(name=name))
+        item.setArt({"icon": logo, "thumb": logo})
+        items.append(item)
+    pick = xbmcgui.Dialog().select("%s: %s" % (L("where"), title) if title else L("where"),
+                                   items + [r[0] for r in rows], useDetails=True)
+    if 0 <= pick < len(opens):
+        _name, path, plays, _logo = opens[pick]
+        xbmc.executebuiltin("PlayMedia(%s)" % path if plays else "ActivateWindow(Videos,%s,return)" % path)
+
+
+def title_page(rk):
+    """A Discover title that is not free on Plex: the add-ons here that have it,
+    its trailer, the Watchlist, and where else it can be watched."""
+    api = PlexVodApi()
+    m = api.discover_metadata(rk)
+    art = _art(m)
+
+    def row(label, query, icon=""):
+        item = xbmcgui.ListItem(label)
+        _info(item, m)
+        item.getVideoInfoTag().setTitle(label)
+        item.setArt(dict(art, icon=icon, thumb=icon) if icon else art)
+        xbmcplugin.addDirectoryItem(HANDLE, url(**query), item, False)
+    records = api.availabilities(rk)
+    for name, path, plays, logo in _openers(records, m.get("type") != "movie", m.get("title") or ""):
+        # The other add-on's own address: Kodi plays or opens it itself
+        item = xbmcgui.ListItem("[B]%s[/B]" % L("open_in").format(name=name))
+        _info(item, m)
+        item.setArt(dict(art, icon=logo, thumb=logo) if logo else art)
+        if plays:
+            item.setProperty("IsPlayable", "true")
+        xbmcplugin.addDirectoryItem(HANDLE, path, item, not plays)
+    if m.get("primaryExtraKey"):
+        row(L("trailer"), {"action": "trailer", "rk": rk})
+    listed = rk in api.watchlist_keys()
+    row(L("remove_watchlist" if listed else "add_watchlist"),
+        {"action": "mark", "rk": rk, "how": "removeFromWatchlist" if listed else "addToWatchlist"})
+    rows = _offers(api, rk, records)
+    for _item, name, how, logo in rows:
+        row("%s  [COLOR gray]%s[/COLOR]" % (name, how), {"action": "noop"}, logo)
+    if not rows:
+        row(L("where_none"), {"action": "noop"})
+    xbmcplugin.setPluginCategory(HANDLE, m.get("title") or "")
+    end("videos", cache=False)
+
+
+def clip(key):
+    """Play a trailer from a Discover row."""
+    found = PlexVodApi().clip_url(key) if key.startswith("/library/metadata/") else None
+    if not found:
+        kodiutils.notify(L("no_trailer"))
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        return
+    xbmcplugin.setResolvedUrl(HANDLE, True, _trailer_item(*found))
+
+
 SORTS = ["", "titleSort", "titleSort:desc", "audienceRating:desc"]  # setting order
 
 
@@ -357,6 +539,7 @@ def search_menu():
     # (the results then only opened from the recent-search entry).
     new = xbmcgui.ListItem("[B]%s[/B]" % L("new_search"))
     xbmcplugin.addDirectoryItem(HANDLE, url(action="search_new"), new, False)
+    folder(L("most_watchlisted"), {"action": "discover", "key": "/zeroState"})
     for q in kodiutils.read_json(HISTORY_FILE, []) or []:
         item = xbmcgui.ListItem(q)
         item.addContextMenuItems([(L("remove_search"), "RunPlugin(%s)" % url(action="search_forget", query=q))])
@@ -407,7 +590,7 @@ def watchlist(start=0):
     items, total = api.watchlist(start)
     if not items and not start:
         kodiutils.notify(L("watchlist_empty"))
-    content = add_items(items, api, in_wl=True)
+    content = add_discover(items, api, in_wl=True)
     add_next({"action": "watchlist"}, start, len(items), total)
     end(content, cache=False)
 
@@ -419,6 +602,12 @@ def related(rk, kind="similarTitles"):
     if kind == "similarTitles":
         folder("[B]%s[/B]" % L("more_cast"), {"action": "related", "rk": rk, "kind": "more-from-credits"})
     items = api.related(rk, kind)
+    if not items and kind == "more-from-credits":
+        # No one in it has other free titles: say so and stay where we
+        # were, rather than open an empty list.
+        kodiutils.notify(L("no_more_cast"))
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        return
     content = add_items(items, api)
     end(content)
 
@@ -430,22 +619,28 @@ def continue_watching():
     end(content, cache=False)
 
 
-def trailer(rk):
-    api = PlexVodApi()
-    try:
-        found = api.trailer(api.metadata(rk))
-    except PlexApiError as exc:
-        kodiutils.log_error("trailer %s: %s" % (rk, exc))
-        found = None
-    if not found:
-        kodiutils.notify(L("no_trailer"))
-        return
-    title, stream = found
+def _trailer_item(title, stream):
     li = xbmcgui.ListItem(title, path=stream)
     li.setProperty("inputstream", "inputstream.adaptive")
     li.setMimeType("application/vnd.apple.mpegurl")
     li.setContentLookup(False)
-    xbmc.Player().play(stream, li)
+    return li
+
+
+def trailer(rk):
+    api, found = PlexVodApi(), None
+    for look in (lambda: api.trailer(api.metadata(rk)), lambda: api.discover_trailer(rk)):
+        try:
+            found = look()
+        except PlexApiError as exc:
+            kodiutils.log("trailer %s: %s" % (rk, exc))
+        if found:
+            break
+    if not found:
+        kodiutils.notify(L("no_trailer"))
+        return
+    title, stream = found
+    xbmc.Player().play(stream, _trailer_item(title, stream))
 
 
 def rate(rk):
@@ -676,27 +871,153 @@ def _close_settings():
         xbmc.sleep(300)
 
 
-def sign_in():
-    _close_settings()
-    api = PlexVodApi()
-    dlg = xbmcgui.DialogProgress()
-    dlg.create(L("link_heading"), "")
+class CodeDialog(object):
+    """Device Code: the code to type in, in Kodi's own progress dialog."""
 
-    def progress(code, pct):
-        if dlg.iscanceled():
-            return False
-        dlg.update(min(99, pct), L("link_text") % code)
-        return True
+    def __init__(self, code):
+        self.text = L("link_text").format(page="plex.tv/link", code=code)
+        self.dialog = xbmcgui.DialogProgress()
+        self.dialog.create(L("device_code"), self.text)
 
+    def update(self, left, lifetime):
+        self.dialog.update(int(100 * left / lifetime), self.text)
+
+    def given_up(self):
+        return self.dialog.iscanceled()
+
+    def done(self):
+        self.dialog.close()
+
+
+class QrWindow(xbmcgui.WindowDialog):
+    """QR Code: a card with the picture to scan, over whatever Kodi is showing.
+    It opens plex.tv/link with the code filled in. Back gives up. Laid out on
+    1280x720, which Kodi scales."""
+
+    BACK = (9, 10, 92)      # parent folder, previous menu, back
+
+    def __init__(self, code):
+        super(QrWindow, self).__init__()
+        self.cancelled = False
+        # A name of its own: Kodi keeps showing the first picture of a name
+        self.image = os.path.join(kodiutils.profile_dir(), "login-%d.png" % int(time.time() * 1000))
+        qr.png("%s/?pin=%s" % (LINK_URL, code), self.image)
+        # One white square, stretched and tinted, is every plain shape here
+        white = "special://home/addons/%s/resources/media/white.png" % kodiutils.ADDON_ID
+
+        def box(left, top, width, height, color):
+            return xbmcgui.ControlImage(left, top, width, height, white, colorDiffuse=color)
+
+        def line(top, height, text, color):
+            # 2 centres it across, 4 down
+            return xbmcgui.ControlLabel(390, top, 500, height, text, font="font13", textColor=color, alignment=2 | 4)
+        self.clock = line(608, 42, "", "FFBBBBBB")
+        self.addControls([
+            box(0, 0, 1280, 720, "99000000"), box(390, 60, 500, 600, "FF1C1C1C"), box(390, 60, 500, 58, "FFE5A00D"),
+            line(60, 58, L("link_heading"), "FF1C1C1C"), xbmcgui.ControlImage(405, 133, 470, 470, self.image),
+            self.clock])
+        self.show()
+
+    def onAction(self, action):
+        if action.getId() in self.BACK:
+            self.cancelled = True
+
+    def update(self, left, lifetime):
+        self.clock.setLabel(L("time_left").format(time="%d:%02d" % divmod(int(left), 60)))
+
+    def given_up(self):
+        return self.cancelled
+
+    def done(self):
+        self.close()
+        try:
+            os.remove(self.image)               # it holds the code
+        except OSError:
+            pass
+
+
+LINK_EVERY = 3      # seconds between asking whether the code was entered
+
+
+def _wait_for_link(auth, screen):
+    """Show a new code until it is entered: its token, False if given up, None
+    if it ran out. Counted on a clock that setting the time does not move."""
+    headers = base_headers()
+    pin = auth.create_pin(headers)
+    lifetime = int(pin.get("expiresIn") or 900)
+    monitor, shown = xbmc.Monitor(), screen(pin["code"])
+    began = asked = time.monotonic()
     try:
-        tok = api.auth.link(progress)
-    except Exception as exc:
-        kodiutils.log_error("sign in failed: %s" % exc)
-        tok = None
+        while True:
+            left = lifetime - (time.monotonic() - began)
+            if left <= 0:
+                return None
+            shown.update(left, lifetime)
+            if monitor.waitForAbort(0.5) or shown.given_up():
+                return False
+            if time.monotonic() - asked < LINK_EVERY:
+                continue
+            try:
+                token = auth.check_pin(pin["id"], headers)
+                if token:
+                    return token
+            except PinExpired:
+                return None
+            except (requests.RequestException, ValueError) as exc:
+                kodiutils.log("sign-in code: %s" % type(exc).__name__)      # asked again soon
+            asked = time.monotonic()
     finally:
-        dlg.close()
-    kodiutils.notify(L("sign_in_ok") if tok else L("sign_in_failed"))
-    xbmc.executebuiltin("Container.Refresh")
+        shown.done()
+
+
+def _sign_in_code(auth, screen):
+    while True:
+        token = _wait_for_link(auth, screen)
+        if token is not None:
+            break
+        if not xbmcgui.Dialog().yesno(kodiutils.ADDON_NAME, L("code_ran_out")):
+            return False
+    if token:
+        auth.signed_in_with(token)
+    return bool(token)
+
+
+def _sign_in_password(auth):
+    """The password is asked for, used once and not kept."""
+    login = (kodiutils.input_text(L("email")) or "").strip()
+    password = kodiutils.input_text(L("password"), hidden=True) if login else None
+    if not password:
+        return False
+    code = ""
+    while True:
+        try:
+            auth.sign_in(login, password, code)
+            return True
+        except NeedsCode:
+            code = kodiutils.input_numeric(L("two_factor_again") if code else L("two_factor"))
+            if not code:
+                return False
+        except BadLogin:
+            kodiutils.ok_dialog(L("bad_login"))
+            return False
+
+
+def sign_in():
+    """Login, in the menu and in the settings: asks which way, then does it."""
+    _close_settings()
+    way = xbmcgui.Dialog().contextmenu([L("email_password"), L("device_code"), L("qr_code")])
+    if way < 0:
+        return
+    auth = PlexAuth()
+    try:
+        done = _sign_in_password(auth) if way == 0 else _sign_in_code(auth, CodeDialog if way == 1 else QrWindow)
+    except (requests.RequestException, OSError, ValueError, KeyError) as exc:
+        kodiutils.log_error("sign in failed: %s" % type(exc).__name__)
+        kodiutils.ok_dialog(L("sign_in_failed"))
+        return
+    if done:
+        kodiutils.notify(L("sign_in_ok"))
+        xbmc.executebuiltin("Container.Refresh")
 
 
 def sign_out():
@@ -704,6 +1025,48 @@ def sign_out():
     if xbmcgui.Dialog().yesno(kodiutils.ADDON_NAME, L("confirm_sign_out")):
         PlexVodApi().auth.sign_out()
         xbmc.executebuiltin("Container.Refresh")
+
+
+def test_connection():
+    """Settings > Test connection: checks what the add-on needs and shows a
+    report without private data (lib/selftest.py); asks first whether to also
+    play a title for a few seconds."""
+    from lib import selftest
+    _close_settings()
+    name = L("test_connection")
+    # Playing is only done when chosen (it takes a while and uses the screen);
+    # a cancelled dialog answers False too, so it counts as No
+    with_playback = xbmcgui.Dialog().yesno(name, L("test_playback"))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 12), step)
+        if stopped():
+            return False
+        if step == "Playback":
+            # Kodi must not wait for the play route behind this dialog: it
+            # would draw only the dialog, and a message of the route's own
+            # could never be answered. Gone means faded out too.
+            progress.close()
+            while xbmc.getCondVisibility("Window.IsVisible(progressdialog)"):
+                if monitor.waitForAbort(0.1):
+                    return False
+        return True
+
+    try:
+        failed, report = selftest.run(on_step, with_playback=with_playback)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    xbmc.log("[%s] test, %d failed:\n%s" % (kodiutils.ADDON_ID, failed, report), xbmc.LOGINFO)
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
 
 
 def router(paramstring):
@@ -742,6 +1105,16 @@ def router(paramstring):
             categories()
         elif action == "hubs":
             hubs()
+        elif action == "discover":
+            discover(p.get("key"), int(p.get("start", 0)))
+        elif action == "title":
+            title_page(p["rk"])
+        elif action == "where":
+            where(p["rk"], p.get("title", ""), p.get("show") == "1")
+        elif action == "clip":
+            clip(p.get("key", ""))
+        elif action == "noop":
+            return
         elif action == "genres":
             genres(p.get("type", TYPE_MOVIE))
         elif action == "list":
@@ -762,10 +1135,14 @@ def router(paramstring):
             sign_in()
         elif action == "sign_out":
             sign_out()
+        elif action == "test_connection":
+            test_connection()
     except PlexApiError as exc:
         kodiutils.log_error(str(exc))
         kodiutils.notify("%s: %s" % (L("error"), exc), icon=xbmcgui.NOTIFICATION_ERROR)
-        if HANDLE >= 0 and action not in ("play", "live_play"):
+        if action == "clip":
+            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        elif HANDLE >= 0 and action not in ("play", "live_play", "test_connection", "where", "trailer", "mark"):
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
 

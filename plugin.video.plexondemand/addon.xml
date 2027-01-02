@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.plexondemand" name="Plex On Demand" version="2026.12.8" provider-name="Breezyslasher">
+<addon id="plugin.video.plexondemand" name="Plex On Demand" version="2027.1.2.1" provider-name="Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.requests" version="2.31.0"/>
@@ -13,7 +13,9 @@
 	<extension point="xbmc.service" library="service.py"/>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="en_GB">Plex's free, ad-supported Movies &amp; Shows and Live TV (unofficial)</summary>
-		<description lang="en_GB">Browse and play the free on-demand movies and TV shows Plex streams from its own cloud. No Plex Media Server and no account needed; signing in with plex.tv/link is optional and only syncs watch progress to your Plex account.
+		<description lang="en_GB">Browse and play the free on-demand movies and TV shows Plex streams from its own cloud. No Plex Media Server and no account needed; signing in (email and password, a code at plex.tv/link or a QR code) is optional: it syncs watch progress, ratings and the Watchlist with your Plex account.
+
+Discover: what is new, trending and coming soon on any streaming service, with trailers and where to watch. Titles that are free on Plex play here; others can open in the service's own Kodi add-on when it is installed.
 
 Live TV: Plex's free live channels (about 700 in the US) by genre, with what's on now and next, and in Kodi's TV guide through IPTV Manager (optional).
 
@@ -30,34 +32,37 @@ Unofficial; not affiliated with or endorsed by Plex, Inc.</description>
 			<icon>resources/icon.png</icon>
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
-		<news>v2026.12.8
+		<news>
+v2027.1.2.1
+- Categories: pictures for Anime, Family, News, Reality, Sci-Fi &amp; Fantasy and War
+
+v2027.1.2
+- Discover: Plex's rows of what is new, trending and coming soon on any service, trailers, and titles by genre, award or decade. Those free on Plex play; the others show their trailer and where to watch them
+- Where to watch, in every title's menu. Open in plays the title, or opens the show, in the service's own Kodi add-on when it is installed (Netflix, Disney+, Apple TV, Tubi, Shout! TV, Adult Swim and others)
+- Login asks which way: Email / Password, Device Code or QR Code
+- The Watchlist no longer offers to play titles that are not on Plex
+
+v2027.1.1
+- Test connection no longer freezes Kodi when its title is slow to start
+- The Test connection play no longer clears the resume point of the title it plays
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+v2026.12.29.2
+- Test connection can also play a title for a few seconds (asked first)
+
+v2026.12.29.1
+- Settings: Test connection checks that the add-on works here and shows a report for bug reports (no private data)
+
+v2026.12.29
+- More from cast &amp; crew says when there are none, instead of opening an empty list
+
+v2026.12.23
+- The TV guide no longer fails for every channel with "Unknown addon id"
+  (it is fetched in background threads, which now reuse the profile folder)
+
+v2026.12.8
 - Release notes shortened; ready for Kodi's official repository
-
-v2026.11.24
-- A title whose playback never started is no longer reported to Plex (or counted down) when the next, unrelated video plays
-- Pausing at the credits pauses the Next episode countdown (Skip Buttons 1.0.2)
-- Paused playback is reported to Plex as paused
-- No connection: an error message instead of a broken menu
-- A revoked Plex sign-in falls back to anonymous with a notice instead of failing every call
-- Android on Kodi 21: Widevine titles ask for the secure decoder the way InputStream Adaptive 21 expects
-- Live TV: a channel without an id no longer breaks IPTV Manager
-
-v2026.11.20.12
-- Live TV channels are never marked as watched (no resume prompt either)
-- What's on later: a channel's context menu lists the next 24 hours
-
-v2026.11.20.11
-- Live TV: Plex's free live channels (Featured, All channels and genres) with what's on now and next
-- IPTV Manager support: Live TV channels and a day of guide in Kodi's TV section (Settings &gt; Live TV)
-
-v2026.11.20.10
-- Categories show their artwork with the name on it, like Plex's website
-
-v2026.11.20.9
-- Rentals store rows hide the few free titles Plex mixes in (rent/buy titles only)
-
-v2026.11.20.8
-- My Rentals &amp; Purchases is on the home menu (only when signed in and you have some), independent of the Rentals store setting
 </news>
 	</extension>
 </addon>

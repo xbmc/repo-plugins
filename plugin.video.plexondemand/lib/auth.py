@@ -7,6 +7,10 @@ Confirmed by capture (tools/probe.py, run from GitHub Actions):
       metadata, playQueues and the HLS manifests. No account needed.
   POST https://plex.tv/api/v2/pins              -> 201 {id, code (4 chars), authToken: null}
       (?strong=true gives a 25-char code for a QR/redirect flow instead.)
+      https://plex.tv/link/?pin=<code> opens with the code filled in, also
+      after signing in on the way: what the QR code holds.
+  POST https://plex.tv/api/v2/users/signin (form: login, password,
+      verificationCode) -> 201 {authToken}; refused: 401, code 1001
   GET  https://plex.tv/api/v2/pins/{id}         -> 200 {authToken: null | "<token>"}
       Same X-Plex-Client-Identifier as the create call. Codes live 15 min.
 
@@ -14,7 +18,6 @@ Signing in is optional: it only makes watch state / Continue Watching belong
 to the user's real Plex account instead of a throwaway anonymous one.
 """
 
-import time
 import uuid
 
 import requests
@@ -102,6 +105,14 @@ class PinExpired(Exception):
     pass
 
 
+class BadLogin(Exception):
+    """Plex turned the email and password down."""
+
+
+class NeedsCode(Exception):
+    """The account has two-factor sign-in: its code is missing or wrong."""
+
+
 class PlexAuth(object):
 
     def signed_in(self):
@@ -169,32 +180,32 @@ class PlexAuth(object):
         resp.raise_for_status()
         return resp.json()
 
-    def link(self, progress):
-        """Run the plex.tv/link flow. progress(code, percent) -> False to cancel."""
-        headers = base_headers()
-        pin = self.create_pin(headers)
-        if pin.get("clientIdentifier") and pin["clientIdentifier"] != headers["X-Plex-Client-Identifier"]:
-            kodiutils.log_error("PIN created for a different client id than sent")
-        expires = time.time() + int(pin.get("expiresIn") or 900)
-        started = time.time()
-        while time.time() < expires:
-            pct = int(100 * (time.time() - started) / max(1, expires - started))
-            if progress(pin["code"], pct) is False:
-                return None
-            tok = self.check_pin(pin["id"], headers)
-            if tok:
-                _save_account(plex_token=tok)
-                try:
-                    user = self.account(tok)
-                    _save_account(account_name=user.get("username") or user.get("title") or "")
-                except Exception as exc:
-                    kodiutils.log_error("account lookup failed: %s" % exc)
-                return tok
-            for _ in range(4):
-                time.sleep(0.5)
-                if progress(pin["code"], pct) is False:
-                    return None
-        return None
+    def sign_in(self, login, password, code=""):
+        """With an email or username and password; code: from the account's
+        authenticator app, when it has two-factor sign-in. Only the token is
+        kept. Raises BadLogin, NeedsCode or requests' own errors."""
+        form = {"login": login, "password": password}
+        if code:
+            form["verificationCode"] = code
+        resp = requests.post(PLEX_TV + "/users/signin", headers=base_headers(), data=form, timeout=TIMEOUT)
+        if resp.status_code in (400, 401, 403, 422):
+            if "verification code" in resp.text.lower():
+                raise NeedsCode("wrong" if code else "asked")
+            raise BadLogin("HTTP %s" % resp.status_code)
+        resp.raise_for_status()
+        token = resp.json().get("authToken")
+        if not token:
+            raise BadLogin("no token")
+        self.signed_in_with(token)
+
+    def signed_in_with(self, token):
+        """Keep the token of a finished sign-in, and whose it is."""
+        _save_account(plex_token=token, account_name="")
+        try:
+            user = self.account(token)
+            _save_account(account_name=user.get("username") or user.get("title") or "")
+        except (requests.RequestException, ValueError) as exc:
+            kodiutils.log_error("account lookup failed: %s" % type(exc).__name__)
 
     def sign_out(self):
         global _CLIENT_ID

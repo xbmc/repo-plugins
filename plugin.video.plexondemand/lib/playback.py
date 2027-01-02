@@ -157,6 +157,11 @@ def build(api, rating_key):
 
     li.setArt(listing.art(item_meta))
     listing.info(li, item_meta)
+    if kodiutils.selftest_playing():
+        # Test connection's play (kodiutils.SELFTEST_PLAY): no handoff, so the
+        # service neither reports it to Plex nor counts down to a next episode
+        xbmcgui.Window(10000).clearProperty("plexondemand.playing")
+        return li
     nxt = None
     if item_meta.get("type") == "episode":
         try:
@@ -193,13 +198,32 @@ def _widevine(li, license_url, headers):
             li.setProperty("inputstream.adaptive.license_flags", "force_secure_decoder")
 
 
+def _version_parts(raw):
+    """(major, minor, patch) from a version string.
+
+    Some builds put a number in front of the real version: CoreELEC 21.3
+    community builds call 21.5.26 "666.21.5.26-p3i.2" (#206). Real versions
+    follow Kodi's (19-23), so a leading number of 100 or more is dropped, and
+    each part is read up to its first non-digit ("26-p3i" is 26)."""
+    parts = []
+    for token in str(raw).split("."):
+        num = ""
+        for ch in token:
+            if not ch.isdigit():
+                break
+            num += ch
+        parts.append(int(num) if num else 0)
+    while len(parts) > 1 and parts[0] >= 100:
+        parts = parts[1:]
+    return tuple((parts + [0, 0, 0])[:3])
+
+
 def _isa_version():
     try:
         raw = xbmcaddon.Addon("inputstream.adaptive").getAddonInfo("version")
     except Exception:
         return (0, 0, 0)
-    parts = [int("".join(c for c in t if c.isdigit()) or 0) for t in str(raw).split(".")]
-    return tuple((parts + [0, 0, 0])[:3])
+    return _version_parts(raw)
 
 
 def _remember(m, nxt=None, path=None):

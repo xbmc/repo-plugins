@@ -21,9 +21,16 @@ Verified playing on **Kodi 21.3** (ISA 21.5.22) and **Kodi 22**.
 ## Setting it up
 
 1. Install the addon.
-2. Open its settings and enter the email address and password you sign in to
-   Friendly TV with, or open the addon and choose **Sign in** to be prompted.
-3. That is all. There is no pairing step and no browser round trip.
+2. Open it and choose **Login** (also under *Settings → Account*), then one of:
+   - **QR Code**, to scan with a phone that is signed in to Friendly TV.
+   - **Device Code**, which shows a short code to enter at
+     `watch.frndlytv.com/activate`, on a phone or computer where you are signed
+     in to Friendly TV. Nothing to type with a remote, and no password is
+     stored.
+   - **Email / Password**, which are kept on this device.
+
+The difference shows when Friendly TV ends a session. With a saved password the
+addon signs in again by itself; after either code it asks you for a new one.
 
 ## What is in the menu
 
@@ -120,7 +127,14 @@ only.
 Friendly TV limits how many streams an account runs at once, and **Active
 streams** in the menu shows what it currently counts. The symptom of a leaked
 slot — "too many devices" with nothing actually watching — is otherwise
-invisible from inside Kodi.
+invisible from inside Kodi. Select a stream to stop it, on any device.
+It can take a few minutes: the other device finds out the next time it checks
+in, and then says it is over the device limit.
+
+**Linked devices**, under *Settings → Account*, lists every device signed in to
+the account. Select one to remove it; it will have to sign in again. Friendly TV
+gives only a number for what each one is, so some are named once you have
+opened either list while one of that kind was playing. Both ask first.
 
 ## IPTV Manager
 
@@ -161,6 +175,18 @@ plays, with "too many devices" and no device actually watching.
 
 ## Troubleshooting
 
+**Reporting a problem:** run *Settings → Account → Test connection* and add its
+report to the bug report. It checks the sign-in, the account's add-on
+packages and linked devices, the Widevine setup, Home, a title's page, the live channels, the
+guide, one stream address, and playback itself -- a channel played muted for
+a couple of seconds, which is the only way to ask for a Widevine licence, and
+is asked for first and skipped if Kodi is already playing. Stream slots are
+given straight back and the release is checked. It holds no titles, names or
+addresses, and neither does what it writes to the log: an error's own text can
+carry a signed address or a token, so the report and the log alike are limited
+to the step's own words and an HTTP status. The report is the whole of what
+the test found.
+
 Turn on Kodi's debug logging (*Settings → System → Logging*) and look for lines
 tagged `[plugin.video.frndlytv]`. The addon logs its platform and ISA version
 once per run, which is the first thing worth knowing.
@@ -192,13 +218,13 @@ what is *not* known and where the gaps are.
 
 ## Checks
 
-The cloud dev container cannot reach Friendly TV, so the endpoint checks
-(`.github/workflows/endpoint-checks.yml`) run `tools/smoke_test.py` on
-GitHub's runners on every change and daily. It signs in with the owner's
-account (Actions secrets `FRNDLY_EMAIL` / `FRNDLY_PASSWORD`, given to this
-check only) and drives the add-on's own code: Home, live channels, the guide,
-search, a details page and one live stream, whose slot it gives straight
-back. It skips when the secrets are not set.
+The endpoint checks (`.github/workflows/endpoint-checks.yml`) run
+`tools/smoke_test.py` on GitHub's runners on every change and daily. It drives
+the addon's own code as a guest, with no account: a sign-in code and its QR,
+Home, live channels, the guide, search and a details page.
+
+What needs an account is checked by the addon itself, with your own sign-in:
+*Settings → Account → Test connection*.
 
 ## Licence
 

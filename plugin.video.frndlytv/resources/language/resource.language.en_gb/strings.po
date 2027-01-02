@@ -34,15 +34,15 @@ msgid "Stored in Kodi's settings on this device and sent only to Friendly TV."
 msgstr ""
 
 msgctxt "#30015"
-msgid "Sign in"
+msgid "Login"
 msgstr ""
 
 msgctxt "#30016"
-msgid "Sign in with the email address and password above, or be prompted for them."
+msgid "With a code you enter at watch.frndlytv.com/activate or scan with a phone, so no password is kept in Kodi, or with email and password. With a password saved, the add-on can sign in again by itself when Friendly TV ends the session."
 msgstr ""
 
 msgctxt "#30017"
-msgid "Sign out"
+msgid "Logout"
 msgstr ""
 
 msgctxt "#30018"
@@ -151,4 +151,52 @@ msgstr ""
 
 msgctxt "#30051"
 msgid "When something finishes, play whatever Friendly TV says comes after it. Only for on-demand titles, and only when playback reaches the end -- stopping it yourself stops there."
+msgstr ""
+
+msgctxt "#30052"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#30053"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It offers to play a channel muted for a couple of seconds to test the Widevine licence, and skips that if something is already playing. The report holds no private data, and it is the whole of what the test found."
+msgstr ""
+
+msgctxt "#30054"
+msgid "Also play a channel for a few seconds, muted, to test the licence? It uses one of your Friendly TV streams for a moment. Nothing is saved to your account."
+msgstr ""
+
+msgctxt "#30055"
+msgid "Device Code"
+msgstr ""
+
+msgctxt "#30056"
+msgid "Email / Password"
+msgstr ""
+
+msgctxt "#30057"
+msgid "On a phone or computer, go to [B]{url}[/B][CR]and enter the code  [B]{code}[/B]"
+msgstr ""
+
+msgctxt "#30058"
+msgid "That code has run out. Get a new one?"
+msgstr ""
+
+msgctxt "#30059"
+msgid "Friendly TV login"
+msgstr ""
+
+msgctxt "#30060"
+msgid "{time} left. Press Back to cancel."
+msgstr ""
+
+msgctxt "#30062"
+msgid "QR Code"
+msgstr ""
+
+msgctxt "#30063"
+msgid "Linked devices"
+msgstr ""
+
+msgctxt "#30064"
+msgid "Every device signed in to your Friendly TV account. Select one to remove it; it will have to sign in again."
 msgstr ""

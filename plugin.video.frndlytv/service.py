@@ -15,13 +15,36 @@ import time
 
 import xbmc
 
-from lib import api, auth, kodiutils, parse, playback, progress
+from lib import api, auth, hosts, kodiutils, parse, playback, progress
+
+# Kodi's exit waits for a request this service still has running: short limits
+# here. The plugin runs on its own and keeps the longer ones.
+api.TIMEOUT = auth.TIMEOUT = hosts.TIMEOUT = 5
 
 # How long to let the player settle before believing its clock,
 # and how many times to look. Kept short: this is a log line, and
 # nothing else waits on it.
 WHERE_TRIES = 5
 WHERE_WAIT = 1
+
+# How long after it is written a stream context can still be the play that
+# is starting. The gap it has to cover is the plugin handing Kodi a url and
+# Kodi having the stream open: about two and a half seconds on the hardware
+# this was tested on, DRM and manifest included. Generous by a wide margin,
+# and the point is only to be far shorter than "some later video".
+ADOPT_WINDOW = 120
+
+# How far short of the end a play may stop and still count as having
+# finished. onPlayBackEnded is also what Kodi reports when a stream simply
+# stops -- a manifest that runs out, a dropped connection -- and jumping to
+# the next episode because this one broke is worse than not jumping at all.
+NEAR_END_MS = 120000
+
+# How often to look for a slot left behind by a play that failed. The tick
+# itself runs every two seconds, and reading the file that often for the
+# whole of an idle Kodi session would be work for nothing: a leftover slot
+# is not urgent, only eventual.
+REAP_EVERY = 30
 
 
 class Player(xbmc.Player):
@@ -62,6 +85,11 @@ class Service(xbmc.Monitor):
         self._next_poll = 0.0
         self._poll_every = 0.0
         self._context = {}
+        self._declined = ""
+        # Tracked here rather than in the reporter: autoplay needs it even
+        # when progress reporting is switched off.
+        self._last_seen = (None, 0)
+        self._next_reap = 0.0
 
     def run(self):
         kodiutils.log("service starting; %s" % kodiutils.platform())
@@ -82,24 +110,110 @@ class Service(xbmc.Monitor):
         kodiutils.log("service stopping")
 
     def _tick(self, player):
-        if player.isPlayingVideo():
-            if not self._playing_key:
-                context = kodiutils.read_json(playback.CONTEXT_FILE,
-                                              default={}) or {}
-                key = context.get("poll_key") or ""
-                if key:
-                    self._playing_key = key
-                    kodiutils.log("holding a stream slot for %s"
-                                  % (context.get("path") or "?"))
-                    self._context = context
-                    self._begin_polling(context)
-                    self._begin_reporting(context)
-                    self._report_position(player, context)
+        if not player.isPlayingVideo():
+            if self._playing_key:
+                self._release(player)
             else:
-                self._keep_alive()
-                self._follow(player)
-        elif self._playing_key:
-            self._release(player)
+                self._reap_orphan()
+            return
+
+        # Re-read every tick rather than only when nothing is held. Zapping
+        # straight from one title to another never stops the player, so a
+        # stop event is not what announces the second play -- this file
+        # changing is.
+        context = kodiutils.read_json(playback.CONTEXT_FILE, default={}) or {}
+        key = context.get("poll_key") or ""
+
+        if key and key != self._playing_key and self._adoptable(player,
+                                                                context):
+            if self._playing_key:
+                # The previous play's slot is still taken: nothing released
+                # it, because the player never stopped. Give it back before
+                # taking this one, or the account pays for both and locks
+                # itself out with "too many devices".
+                kodiutils.log("a new play began while a slot was still held; "
+                              "giving the old one back first")
+                self._release()
+            self._adopt(player, context)
+            return
+
+        if self._playing_key:
+            seen = self._clock(player)
+            if seen[0] is not None:
+                self._last_seen = seen
+            self._keep_alive()
+            self._follow(player)
+
+    def _adopt(self, player, context):
+        """Start following the play this context describes."""
+        self._playing_key = context.get("poll_key") or ""
+        self._context = context
+        self._declined = ""
+        self._last_seen = (None, 0)
+        kodiutils.log("holding a stream slot for %s"
+                      % (context.get("path") or "?"))
+        self._begin_polling(context)
+        self._begin_reporting(context)
+        self._report_position(player, context)
+
+    def _adoptable(self, player, context):
+        """Is this context describing the video that is playing right now?
+
+        Two things have to hold, because the file alone cannot say. It is
+        written before Kodi opens the stream and only deleted when a slot is
+        given back, so a play that failed in between leaves one behind -- and
+        adopting that on the next video of any kind is how progress for the
+        wrong title got reported, and how an unrelated local file came to be
+        followed by a Friendly TV episode.
+        """
+        mine = _mine(player)
+        if mine is False:
+            why = "the player is not playing this addon"
+        else:
+            age = time.time() - _float(context.get("written_at"))
+            why = ("written %ds ago, too long before this video to be its own"
+                   % age) if age > ADOPT_WINDOW else ""
+        if not why:
+            return True
+        # Once per leftover, not once every two seconds.
+        key = context.get("poll_key") or ""
+        if self._declined != key:
+            self._declined = key
+            kodiutils.log("not adopting the slot noted for %s: %s"
+                          % (context.get("path") or "?", why))
+        return False
+
+    def _reap_orphan(self):
+        """Give back a slot a play took but never used.
+
+        ``page/stream`` establishes the session before Kodi opens the stream,
+        so a play that dies in between -- a Widevine failure, a manifest Kodi
+        will not parse -- leaves the slot held with nothing left running to
+        release it, and the account keeps paying for it until the backend
+        reaps it. Only done while no video is playing, so there is no play
+        this can take down, and only once the file is too old to be a play
+        that is still starting up.
+        """
+        now = time.time()
+        if now < self._next_reap:
+            return
+        self._next_reap = now + REAP_EVERY
+        context = kodiutils.read_json(playback.CONTEXT_FILE, default={}) or {}
+        key = context.get("poll_key") or ""
+        if not key:
+            return
+        age = now - _float(context.get("written_at"))
+        if age <= ADOPT_WINDOW:
+            return
+        kodiutils.log("releasing a slot left behind by %s (noted %ds ago, "
+                      "nothing playing)" % (context.get("path") or "?", age))
+        try:
+            api.Api().end_session(key)
+        except (api.ApiError, auth.AuthError) as exc:
+            kodiutils.log("could not release the abandoned slot: %s" % exc)
+        # Deleted either way: a slot the service cannot end is one it must
+        # stop trying to end, or this runs every two seconds forever.
+        kodiutils.delete_file(playback.CONTEXT_FILE)
 
     # -- what comes next ----------------------------------------------------
 
@@ -123,6 +237,32 @@ class Service(xbmc.Monitor):
         if not path or context.get("is_live"):
             return
         if not kodiutils.get_setting_bool("autoplay_next", True):
+            return
+
+        # Kodi reports a stream that broke the same way it reports one that
+        # finished, so "it ended" is not on its own enough. Where the player
+        # said how far it got, playback has to have reached the end for this
+        # to be an episode finishing rather than a stream failing. Where it
+        # would not say, the benefit of the doubt: _clock answers None for an
+        # answer it cannot trust, and a multi-period manifest often does.
+        where, total = self._last_seen
+        if where is not None and total > 0 and total - where > NEAR_END_MS:
+            kodiutils.log("not playing anything after %s: it stopped %s "
+                          "short of the end, which is a stream that failed "
+                          "rather than one that finished"
+                          % (path, _hms((total - where) / 1000.0)))
+            return
+
+        # A Kodi playlist has its own idea of what comes next, and PlayMedia
+        # would talk over it.
+        try:
+            queued = xbmc.PlayList(xbmc.PLAYLIST_VIDEO).size()
+        except Exception:
+            queued = 0
+        if queued > 1:
+            kodiutils.log("not playing anything after %s: Kodi has %d items "
+                          "queued and picks the next one itself"
+                          % (path, queued))
             return
         client = api.Api()
         try:
@@ -310,13 +450,51 @@ class Service(xbmc.Monitor):
             # Nothing to retry against: the session may already have been
             # reaped server-side, and a slot left behind times out on its own.
             kodiutils.log("could not release the stream slot: %s" % exc)
-        kodiutils.delete_file(playback.CONTEXT_FILE)
+        # Only if the file still describes the play just released. Zapping
+        # from one title to another leaves it describing the *new* play, and
+        # deleting that one is what used to leak the second slot entirely:
+        # the old key was ended, the new file was removed, and nothing was
+        # left to tell the service the second slot was ever taken.
+        noted = kodiutils.read_json(playback.CONTEXT_FILE, default={}) or {}
+        if (noted.get("poll_key") or "") == key:
+            kodiutils.delete_file(playback.CONTEXT_FILE)
         # Only now, with the slot given back, is it safe to start another:
         # the account's concurrent-stream count is what this service exists
         # to protect, and an autoplay that jumped the queue would spend the
         # very slot it is about to need.
         if player is not None and getattr(player, "ended", False):
             self._play_next(context)
+
+
+def _mine(player):
+    """Is Kodi playing this addon's own item?
+
+    True, False, or None where Kodi does not say. A resolved plugin item can
+    report either the plugin url it came from or the stream url it was
+    resolved to, and the second is indistinguishable from any other stream,
+    so "not ours" is only ever claimed for something positively different --
+    a local file, or another addon's path. Guessing the other way would risk
+    releasing the slot of a play that is still running.
+    """
+    try:
+        playing = player.getPlayingFile() or ""
+    except Exception:
+        # Kodi raises if playback stopped between the check and this call.
+        return None
+    if not playing:
+        return None
+    if kodiutils.ADDON_ID in playing:
+        return True
+    if playing.startswith(("http://", "https://")):
+        return None
+    return False
+
+
+def _float(value):
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _is_paused():

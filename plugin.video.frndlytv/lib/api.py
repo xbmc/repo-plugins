@@ -168,6 +168,10 @@ class Api(object):
         try:
             body = reply.json() or {}
         except ValueError:
+            if reply.status_code == 400:
+                # Plain text naming the field it wanted, and nothing else.
+                kodiutils.log("request refused: %s"
+                              % " ".join((reply.text or "").split())[:200])
             raise ApiError("Friendly TV sent something that was not JSON "
                            "(HTTP %s)" % reply.status_code)
 
@@ -190,7 +194,11 @@ class Api(object):
         rebuilt the session and this one has nothing to do.
         """
         with self._signing_in:
-            if stale_id and self.session.session_id != stale_id:
+            current = self.session.session_id
+            # A different, usable id means another thread has already done
+            # it. Compared this way round so that no value of stale_id --
+            # empty included -- can turn the check off.
+            if current and current != stale_id:
                 return
             self.session.refresh()
 
@@ -220,7 +228,11 @@ class Api(object):
             kodiutils.write_json(CONFIG_FILE, {"fetched_at": time.time(),
                                                "body": self._config})
         except ApiError as exc:
-            # A stale copy is better than no menu at all.
+            # A stale copy is better than no menu at all. AuthError is
+            # deliberately not caught: it means the stored session is dead,
+            # and answering with a cached menu would draw a screen of folders
+            # that every one of them fails to open. The routes let it through
+            # to say so -- route_root offers the way back in.
             kodiutils.log("could not refresh the config (%s)" % exc)
             self._config = (cached or {}).get("body") or {}
         return self._config
@@ -785,18 +797,40 @@ class Api(object):
         return marked
 
     def active_sessions(self):
-        """The streams this account currently has open.
+        """The streams this account currently has open, on any device.
 
         Friendly TV counts concurrent streams and this is the count it is
-        counting. Every capture caught it empty (`{"response": [], "status":
-        true}`), so the list itself is ground truth and **the shape of an
-        entry is not** -- which is why the caller renders whatever fields an
-        entry turns out to have rather than reaching for names it has never
-        seen.
+        counting. Each entry carries the viewer's IP address and postal code
+        in ``userLocation``; nothing here needs them, so they go no further.
         """
         body = self.get("/service/api/v1/stream/active/sessions")
         found = body.get("response")
-        return found if isinstance(found, list) else []
+        return [dict((k, v) for k, v in entry.items() if k != "userLocation")
+                if isinstance(entry, dict) else entry
+                for entry in (found if isinstance(found, list) else [])]
+
+    def linked_devices(self):
+        """Every device signed in to this account."""
+        try:
+            body = self.get("/service/api/auth/linked/devices/list")
+        except ApiError as exc:
+            if "no linked devices" in str(exc).lower():
+                return []
+            raise
+        found = body.get("response")
+        return [d for d in (found if isinstance(found, list) else [])
+                if isinstance(d, dict) and d.get("boxId")]
+
+    def delink_device(self, device):
+        """Sign another device out. Only ever on the viewer's say-so.
+
+        ``device`` is an entry of ``linked_devices``. Its ``deviceId`` is the
+        kind of device, the same number ``get/token`` takes as ``device_id``.
+        """
+        self._call("POST", API_BASE() + "/service/api/auth/delink/device",
+                   json={"box_id": device["boxId"],
+                         "device_type": device.get("deviceId")})
+        kodiutils.log("removed a linked device")
 
     def lineup(self):
         """The channels, joined so each one has both an id and a playable path.

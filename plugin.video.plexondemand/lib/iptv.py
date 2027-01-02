@@ -89,6 +89,7 @@ def _entry(m):
 def epg(api, chans=None, hours=GUIDE_HOURS):
     """JSON-EPG from now to `hours` ahead for every channel."""
     now = time.time()
+    kodiutils.profile_dir()              # found here, on Kodi's thread, for the workers
     chans = chans if chans is not None else api.channels(ALL)
 
     def one(c):

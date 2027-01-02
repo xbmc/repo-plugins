@@ -1,6 +1,9 @@
 """Background service: reports playback progress to Plex and offers the next
 episode at the credits.
 
+Nothing is reported, counted down or autoplayed while Test connection's
+playback step plays (kodiutils.SELFTEST_PLAY is set).
+
 Capture-confirmed:
   GET {vod}/timeline?ratingKey&key&state&time&duration -> 200 (POST/PUT 404);
       the reported time is what userState / Continue Watching return later.
@@ -48,6 +51,8 @@ class Player(xbmc.Player):
     def _report(self, state):
         if not self.current or not kodiutils.get_setting_bool("report_progress", True):
             return
+        if kodiutils.selftest_playing():  # Test connection's play: not reported
+            return
         try:
             PlexVodApi()._get("/timeline", {
                 "ratingKey": self.current["ratingKey"], "key": self.current["key"],
@@ -61,6 +66,12 @@ class Player(xbmc.Player):
         """Final report; mark watched when the end (or nearly) was reached."""
         cur = self.current
         if not cur:
+            return
+        if kodiutils.selftest_playing():
+            # Test connection's play: no "stopped" report, no scrobble
+            self.current = None
+            if self.skip:
+                self.skip.reset()
             return
         duration = (cur.get("duration") or 0) / 1000.0
         if ended and duration:
@@ -93,6 +104,10 @@ class Player(xbmc.Player):
         raw = xbmcgui.Window(10000).getProperty(PROP)
         xbmcgui.Window(10000).clearProperty(PROP)
         self.current = self._claim(json.loads(raw)) if raw else None
+        if kodiutils.selftest_playing():
+            # Test connection plays a title for a few seconds (lib/selftest.py):
+            # it is not ours to report, count down or autoplay after
+            self.current = None
         self.next_started = False
         self.paused = False
         if not self.current:
@@ -176,6 +191,8 @@ class Player(xbmc.Player):
 
     @staticmethod
     def _play(rating_key):
+        if kodiutils.selftest_playing():  # no next episode after a test play
+            return
         xbmc.executebuiltin("PlayMedia(plugin://plugin.video.plexondemand/?action=play&rk=%s)" % rating_key)
 
 

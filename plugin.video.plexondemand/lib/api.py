@@ -76,6 +76,8 @@ The VOD base is read from plex.tv/media/providers once per run (falls back to
 the constant; the Advanced setting overrides both).
 """
 
+from concurrent.futures import ThreadPoolExecutor
+
 import requests
 
 from . import kodiutils
@@ -93,6 +95,10 @@ TYPE_SHOW = 2
 
 class PlexApiError(Exception):
     pass
+
+
+# Kinds of offer in where_to_watch, in the order they are shown
+OFFERS = ("free", "subscription", "rent", "buy")
 
 
 class PlexVodApi(object):
@@ -274,6 +280,83 @@ class PlexVodApi(object):
     def rate(self, rating_key, rating):
         """rating 0..10 (Plex scale), or -1 to clear."""
         return self.action("rate", rating_key, rating=int(rating))
+
+    # ---- Discover (titles on any service; most are not free on Plex)
+    def discover_hubs(self):
+        """Discover's rows. Two of them are made from the services chosen on a
+        Plex account, and are empty without one."""
+        personal = () if self.auth.signed_in() else ("home.preferred-services", "home.recommended-on-services")
+        return [h for h in self._get(DISCOVER_BASE + "/hubs").get("Hub") or []
+                if h.get("key") and h.get("hubIdentifier") not in personal]
+
+    def discover_list(self, key, start=0):
+        """(folders, titles, entries on this page, total) of a Discover key: a
+        row of titles, or genres, awards and decades that lead to more rows.
+        Plex puts advertising tiles (type placeholder) among the titles."""
+        if not key.startswith("/"):
+            raise PlexApiError("not a Discover key")
+        c = self._get(DISCOVER_BASE + key, self.page_params(start))
+        folders = [f for f in (c.get("Hub") or []) + (c.get("Directory") or []) if f.get("key")]
+        entries = c.get("Metadata") or []
+        return folders, [m for m in entries if m.get("type") in ("movie", "show", "season", "clip")], \
+            len(entries), _total(c)
+
+    def discover_metadata(self, rating_key):
+        items = self._get(DISCOVER_BASE + "/library/metadata/%s" % rating_key).get("Metadata") or []
+        if not items:
+            raise PlexApiError("no metadata for %s" % rating_key)
+        return items[0]
+
+    def free_here(self, rating_keys):
+        """Which of these titles play free on Plex. Its VOD host leaves out
+        shows it does not have; a movie it has comes with its Media, also when
+        it is for rent, and then with a price."""
+        keys = list(dict.fromkeys(k for k in rating_keys if k))
+
+        def ask(some):
+            try:
+                found = self._get("/library/metadata/%s" % ",".join(some)).get("Metadata") or []
+            except PlexApiError as exc:
+                kodiutils.log("free titles: %s" % exc)      # none of these: 404
+                return []
+            return [m.get("ratingKey") for m in found if not is_store_item(m)
+                    and (m.get("leafCount") if m.get("type") == "show" else m.get("Media"))]
+        # Plex answers for the first 20 and says nothing of the others
+        self.auth.token()                       # once, before the threads ask for it
+        with ThreadPoolExecutor(5) as pool:
+            return {k for some in pool.map(ask, [keys[i:i + 20] for i in range(0, len(keys), 20)]) for k in some}
+
+    def availabilities(self, rating_key):
+        """Plex's record of each offer of a title, on any service."""
+        return self._get(DISCOVER_BASE + "/library/metadata/%s/availabilities" % rating_key).get("Availability") or []
+
+    def where_to_watch(self, rating_key, records=None):
+        """[(service, "free" | "subscription" | "rent" | "buy", lowest price as
+        "$4.99" or "", logo)], a service once per kind, in that order."""
+        found = {}
+        for a in self.availabilities(rating_key) if records is None else records:
+            kind, name = a.get("offerType") or "", a.get("title") or a.get("platform")
+            if not name or kind not in OFFERS:
+                continue
+            price, old = a.get("price"), found.get((kind, name))
+            if old is None or (price and (not old[0] or price < old[0])):
+                found[(kind, name)] = (price, a.get("platformColorThumb") or "", "$" if a.get("country") == "US" else "")
+        return sorted(((name, kind, "%s%.2f" % (sign, float(price)) if price else "", logo)
+                       for (kind, name), (price, logo, sign) in found.items()),
+                      key=lambda w: (OFFERS.index(w[1]), w[0].lower()))
+
+    def clip_url(self, key):
+        """(title, address) of a Discover trailer; the address needs no token."""
+        for clip in self._get(DISCOVER_BASE + key).get("Metadata") or []:
+            for media in clip.get("Media") or []:
+                if str(media.get("url") or "").startswith("https://"):
+                    return clip.get("title") or "Trailer", media["url"]
+        return None
+
+    def discover_trailer(self, rating_key):
+        """As trailer(), for a title that is not on Plex's VOD host."""
+        key = self.discover_metadata(rating_key).get("primaryExtraKey")
+        return self.clip_url(key) if key else None
 
     # ---- extras / up next
     def trailer(self, item):

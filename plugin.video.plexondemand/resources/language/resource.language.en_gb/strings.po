@@ -40,11 +40,11 @@ msgid "Search"
 msgstr ""
 
 msgctxt "#32014"
-msgid "Sign in with plex.tv/link (optional)"
+msgid "Login"
 msgstr ""
 
 msgctxt "#32015"
-msgid "Sign out"
+msgid "Logout"
 msgstr ""
 
 msgctxt "#32016"
@@ -52,11 +52,11 @@ msgid "Signed in as %s"
 msgstr ""
 
 msgctxt "#32017"
-msgid "Link your Plex account"
+msgid "Plex login"
 msgstr ""
 
 msgctxt "#32018"
-msgid "Go to plex.tv/link and enter the code:[CR][B]%s[/B][CR]Signing in is optional; free titles play without an account."
+msgid "On a phone or computer, go to [B]{page}[/B][CR]and enter the code  [B]{code}[/B]"
 msgstr ""
 
 msgctxt "#32019"
@@ -64,7 +64,7 @@ msgid "Signed in to Plex"
 msgstr ""
 
 msgctxt "#32020"
-msgid "Sign in did not complete"
+msgid "Could not reach Plex to sign in. Try again in a moment."
 msgstr ""
 
 msgctxt "#32021"
@@ -325,4 +325,108 @@ msgstr ""
 
 msgctxt "#32087"
 msgid "Your Plex sign-in has expired. Sign in again to sync watch progress."
+msgstr ""
+
+msgctxt "#32088"
+msgid "No other free titles from this cast & crew"
+msgstr ""
+
+msgctxt "#32089"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32090"
+msgid "Checks that the add-on can reach Plex with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32091"
+msgid "Also play a title for a few seconds, muted, to check that it plays on this device? Nothing is reported to Plex (no progress, nothing marked watched)."
+msgstr ""
+
+msgctxt "#32092"
+msgid "Email / Password"
+msgstr ""
+
+msgctxt "#32093"
+msgid "Device Code"
+msgstr ""
+
+msgctxt "#32094"
+msgid "QR Code"
+msgstr ""
+
+msgctxt "#32095"
+msgid "Email or username"
+msgstr ""
+
+msgctxt "#32096"
+msgid "Password"
+msgstr ""
+
+msgctxt "#32097"
+msgid "Code from your authenticator app"
+msgstr ""
+
+msgctxt "#32098"
+msgid "That code was not right. Code from your authenticator app"
+msgstr ""
+
+msgctxt "#32099"
+msgid "Plex did not accept that email and password. An account made with Google, Apple or Facebook has no password: use a code instead."
+msgstr ""
+
+msgctxt "#32100"
+msgid "That code has run out. Get a new one?"
+msgstr ""
+
+msgctxt "#32101"
+msgid "{time} left. Press Back to cancel."
+msgstr ""
+
+msgctxt "#32102"
+msgid "Discover"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Where to watch"
+msgstr ""
+
+msgctxt "#32104"
+msgid "Not on any streaming service Plex knows"
+msgstr ""
+
+msgctxt "#32105"
+msgid "Free"
+msgstr ""
+
+msgctxt "#32106"
+msgid "Subscription"
+msgstr ""
+
+msgctxt "#32107"
+msgid "Rent"
+msgstr ""
+
+msgctxt "#32108"
+msgid "Buy"
+msgstr ""
+
+msgctxt "#32109"
+msgid "{how} from {price}"
+msgstr ""
+
+msgctxt "#32110"
+msgid "Most watchlisted this week"
+msgstr ""
+
+msgctxt "#32111"
+msgid "Optional: free titles play without an account. With a code you enter at plex.tv/link or scan with a phone, or with email and password, which is not kept."
+msgstr ""
+
+msgctxt "#32112"
+msgid "Plex has nothing in this row for you now"
+msgstr ""
+
+msgctxt "#32113"
+msgid "Open in {name}"
 msgstr ""

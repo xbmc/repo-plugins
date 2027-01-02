@@ -105,6 +105,7 @@ class LiveApi(PlexVodApi):
     def now_next(self, channels, now=None):
         """{gridKey: (now, next)} for each channel, fetched in parallel."""
         now = now or time.time()
+        kodiutils.profile_dir()          # found here, on Kodi's thread, for the workers
 
         def one(c):
             gk = c.get("gridKey")

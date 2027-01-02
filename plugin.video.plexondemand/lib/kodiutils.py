@@ -24,6 +24,18 @@ def addon():
 ADDON_ID = addon().getAddonInfo("id")
 ADDON_NAME = addon().getAddonInfo("name")
 
+# Set on the Home window by Test connection's playback step (lib/selftest.py)
+# while it plays a title muted for a few seconds, cleared when it stops. While
+# it is set nothing about that play may reach Plex: service.py sends no
+# /timeline report and no scrobble, and starts no Next episode countdown,
+# Skip intro button or autoplay; playback.build() hands no title to the
+# service and looks up no next episode.
+SELFTEST_PLAY = "plugin.video.plexondemand.selftest_play"
+
+
+def selftest_playing():
+    return bool(xbmcgui.Window(10000).getProperty(SELFTEST_PLAY))
+
 
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("[%s] %s" % (ADDON_ID, message), level)
@@ -84,27 +96,20 @@ def input_numeric(heading):
     return result or None
 
 
+_PROFILE = []
+
+
 def profile_dir():
-    path = xbmcvfs.translatePath(addon().getAddonInfo("profile"))
+    """The add-on's profile folder, looked up once per run. The guide is
+    fetched in worker threads, and an Addon handle made there can fail
+    ("Unknown addon id"), which failed every channel's guide; the folder
+    does not change, so the threads reuse the one found first."""
+    if not _PROFILE:
+        _PROFILE.append(xbmcvfs.translatePath(addon().getAddonInfo("profile")))
+    path = _PROFILE[0]
     if not os.path.exists(path):
         os.makedirs(path)
     return path
-
-
-def subtitle_languages():
-    """Two-letter codes of the subtitles to fetch: Kodi's language, then
-    English as a fallback. Kept short so a play does not fetch dozens of
-    tracks it will never show."""
-    langs = []
-    try:
-        code = (xbmc.getLanguage(xbmc.ISO_639_1) or "").strip().lower()
-        if code:
-            langs.append(code)
-    except Exception:
-        pass
-    if "en" not in langs:
-        langs.append("en")
-    return langs
 
 
 def _safe_name(filename):

@@ -223,7 +223,7 @@ class Tve(object):
         try:
             self._call("DELETE", "/api/v1/logout", params=self._dev())
         except (requests.RequestException, TveError, KeyError, ValueError) as exc:
-            self.log("remote logout failed (signed out here anyway): %r" % (exc,))
+            self.log("remote logout failed (signed out here anyway): %s" % type(exc).__name__)
         for k in ("signed_in", "mvpd", "mvpd_name"):
             self.state.pop(k, None)
 

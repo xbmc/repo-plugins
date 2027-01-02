@@ -3,6 +3,7 @@
 import json
 import os
 
+import requests
 import xbmc
 import xbmcaddon
 import xbmcgui
@@ -31,6 +32,16 @@ def log(message, level=xbmc.LOGINFO):
 
 def log_error(message):
     log(message, xbmc.LOGERROR)
+
+
+def error_text(exc):
+    """The error for the log. A request's own text holds its whole address,
+    with tokens, device ids or sign-in codes, so only its type and the HTTP
+    status are kept."""
+    if isinstance(exc, requests.RequestException):
+        status = getattr(exc.response, "status_code", None)
+        return "%s%s" % (type(exc).__name__, " HTTP %s" % status if status else "")
+    return repr(exc)
 
 
 def get_setting(setting_id, default=""):

@@ -21,6 +21,8 @@ updates over the old one. See [docs/recon.md](docs/recon.md).
 ## Features
 
 - **Shows:** every show on adultswim.com, with its free episodes in season order
+- **Recently added** and **Leaving soon** (with the day an episode goes)
+- **Clips:** over 4,000 free ones by show
 - **Live streams:** the 13 24/7 marathon channels (Rick and Morty, Aqua Teen
   Hunger Force, The Venture Bros., Metalocalypse, Robot Chicken, Samurai Jack
   and more)
@@ -28,7 +30,7 @@ updates over the old one. See [docs/recon.md](docs/recon.md).
 - **TV provider sign-in:** main menu -> Sign in with your TV provider ->
   pick yours (YouTube TV, DIRECTV, Xfinity, Spectrum and about 400 more) ->
   scan the QR code Kodi shows and sign in on your phone (the link is also
-  shown as text and written to the Kodi log). Signed in, every episode is
+  shown as text). Signed in, every episode is
   listed and the locked ones play. No password is typed into Kodi; the
   provider's own page takes it. Signing out is on the main menu too.
 
@@ -36,7 +38,9 @@ updates over the old one. See [docs/recon.md](docs/recon.md).
 
 - **Without a sign-in, free episodes only**; some shows have none. Locked
   episodes need a TV provider account that includes Adult Swim.
-- **Captions** are only in-band (CEA-608), and may not show in Kodi.
+- **Captions** come from the site's caption files where it still has them. For
+  the other videos, and those in several sections, they are only in-band
+  (CEA-608) and may not show in Kodi.
 - **US-only** site; ads are not played.
 
 ## How it is tested
@@ -48,5 +52,12 @@ stubbed) on every change to the add-on and daily. It checks the TV-provider sign
 point a person has to sign in (provider list, registration code, sign-in
 link, a locked episode refused without a sign-in); the signed-in path was
 tested with YouTube TV on the owner's Kodi.
+
+## Reporting a problem
+
+Run **Settings > Test connection** and add its report to the bug report. It
+checks each step the add-on needs here and holds no private data; Kodi's log
+has the details (read it before you share it). It asks first whether to
+also play a free episode for a few seconds, muted; nothing is saved by that play.
 
 Not affiliated with or endorsed by Adult Swim or Warner Bros. Discovery.

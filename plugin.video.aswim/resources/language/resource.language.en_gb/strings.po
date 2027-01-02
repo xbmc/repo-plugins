@@ -21,6 +21,18 @@ msgctxt "#32002"
 msgid "Debug logging"
 msgstr ""
 
+msgctxt "#32003"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32005"
+msgid "Also play a free episode for a few seconds, muted, to check that it plays on this device? Nothing is saved."
+msgstr ""
+
 msgctxt "#32100"
 msgid "Shows"
 msgstr ""
@@ -70,7 +82,7 @@ msgid "This episode needs a TV provider sign-in: choose 'Sign in with your TV pr
 msgstr ""
 
 msgctxt "#32128"
-msgid "No camera? Type this link into a browser (it is also in the Kodi log):"
+msgid "No camera? Type this link into a browser:"
 msgstr ""
 
 msgctxt "#32129"
@@ -79,4 +91,60 @@ msgstr ""
 
 msgctxt "#32130"
 msgid "Your %s account does not include Adult Swim, so this episode cannot play. Sign out and sign in with a TV provider account that has Adult Swim."
+msgstr ""
+
+msgctxt "#32131"
+msgid "This episode is no longer available on Adult Swim"
+msgstr ""
+
+msgctxt "#32132"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32133"
+msgid "On TV"
+msgstr ""
+
+msgctxt "#32134"
+msgid "Search Adult Swim"
+msgstr ""
+
+msgctxt "#32135"
+msgid "Nothing found"
+msgstr ""
+
+msgctxt "#32136"
+msgid "Season %s"
+msgstr ""
+
+msgctxt "#32137"
+msgid "Other"
+msgstr ""
+
+msgctxt "#32138"
+msgid "IPTV Manager"
+msgstr ""
+
+msgctxt "#32139"
+msgid "Add the 24/7 channels to Kodi's Live TV"
+msgstr ""
+
+msgctxt "#32140"
+msgid "Refresh the TV guide now"
+msgstr ""
+
+msgctxt "#32141"
+msgid "Sign in with your TV provider to watch the live channel"
+msgstr ""
+
+msgctxt "#32142"
+msgid "Recently added"
+msgstr ""
+
+msgctxt "#32143"
+msgid "Leaving soon"
+msgstr ""
+
+msgctxt "#32144"
+msgid "Clips"
 msgstr ""

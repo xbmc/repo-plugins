@@ -37,7 +37,8 @@ def handover():
     if not _on_clip(playing, int(pos)):
         if playing != _LAST_SEEN.get("file"):
             _LAST_SEEN["file"] = playing
-            kodiutils.log("Hand-over to item %s waiting: playing %s" % (pos, playing[:120]))
+            # Not what is playing: a path can hold a network share's login
+            kodiutils.log("Hand-over to item %s is waiting for the silent clip" % pos)
         return False
     # Marks the jump, so the addon resolves the song normally rather than
     # treating the music player (playing the clip) as forcing it again.
@@ -143,17 +144,33 @@ def note_for_lyrics(playing, item, live):
         home.clearProperty(LYRICS_NOTE)
 
 
+# Set by Test connection while it plays a song to test the licence.
+TEST_PLAYING = "plugin.audio.applemusic.test.playing"
+
+
 class Reporter(xbmc.Player):
     """Sends a PLAY_START when one of this addon's streams starts and a
     PLAY_END when it finishes, is skipped or is stopped, so the play counts
     towards Apple's Recently Played, recommendations and Replay."""
 
+    # Songs of this add-on that start but end or fail before any sound, in a
+    # row, before the queue is stopped. With every song failing the same way
+    # (#206: no decrypter on a CoreELEC build), Kodi moved on to the next each
+    # time, running the add-on again every few seconds, and stopped
+    # responding after about 50.
+    FAILURES_BEFORE_STOP = 3
+
     def __init__(self):
         super().__init__()
         self.api = Api()
         self.cur = None
+        self._unstarted = False     # one of ours started, no sound yet
+        self._failures = 0
 
     def _enabled(self):
+        # Test connection's few-second play is not a play to count
+        if xbmcgui.Window(10000).getProperty(TEST_PLAYING):
+            return False
         return media_user_token() and kodiutils.get_setting_bool("report_plays", True)
 
     def _ours(self):
@@ -200,6 +217,8 @@ class Reporter(xbmc.Player):
         self._send(False, cur, reason)
 
     def onAVStarted(self):
+        self._unstarted = False
+        self._failures = 0
         if handover():
             return    # Kodi is between players now; the song's own start follows
         item = self._ours()
@@ -225,11 +244,59 @@ class Reporter(xbmc.Player):
 
     def onPlayBackStarted(self):
         handover()
+        self._unstarted = self._queued_is_ours()
 
     def onPlayBackEnded(self):
+        self._check_failed()
         self.end(NATURAL_END)
 
+    def onPlayBackError(self):
+        self._check_failed()
+
+    def _queued_is_ours(self):
+        """Whether the item Kodi is starting is one of this add-on's."""
+        try:
+            if self.getPlayingFile().startswith(proxy_mod.base() + "/"):
+                return True
+        except Exception:
+            pass
+        for kind in (xbmc.PLAYLIST_MUSIC, xbmc.PLAYLIST_VIDEO):
+            try:
+                playlist = xbmc.PlayList(kind)
+                pos = playlist.getposition()
+                if 0 <= pos < playlist.size() and playlist[pos].getPath().startswith(
+                        "plugin://plugin.audio.applemusic/"):
+                    return True
+            except Exception:
+                continue
+        return False
+
+    def _check_failed(self):
+        """One of ours ended or failed before any sound: count it, and stop
+        the queue after FAILURES_BEFORE_STOP in a row."""
+        if not self._unstarted:
+            return
+        self._unstarted = False
+        self._failures += 1
+        kodiutils.log_error("Song %d in a row ended before it started" % self._failures)
+        if self._failures < self.FAILURES_BEFORE_STOP:
+            return
+        self._failures = 0
+        for kind in (xbmc.PLAYLIST_MUSIC, xbmc.PLAYLIST_VIDEO):
+            try:
+                xbmc.PlayList(kind).clear()
+            except Exception:
+                pass
+        try:
+            self.stop()
+        except Exception:
+            pass
+        kodiutils.notify("%d songs in a row did not start; the queue was stopped. "
+                         "Kodi's log has the details." % self.FAILURES_BEFORE_STOP)
+
     def onPlayBackStopped(self):
+        self._unstarted = False
+        self._failures = 0
         xbmcgui.Window(10000).clearProperty(LYRICS_NOTE)
         # A stop between the silent clip and the jump leaves the note; it
         # must not move a later, unrelated playlist.

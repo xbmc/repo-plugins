@@ -10,12 +10,17 @@ its session model is two steps:
    subsequent call.
 
 Both steps were read from a capture of the web player at watch.frndlytv.com;
-see docs/frndlytv-protocol.md. Every authenticated request then carries three
+see docs/frndlytv-protocol.md. The other way in is a short code claimed in a
+browser (``request_code`` / ``poll_code``), which has no second session id:
+the anonymous one becomes the signed-in one. Every authenticated request then carries three
 headers -- ``box-id``, ``session-id`` and ``tenant-code`` -- and no bearer
 token or cookie of any kind.
 """
 
+import time
 import uuid
+
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -51,6 +56,15 @@ ORIGIN = "https://watch.frndlytv.com"
 
 SESSION_FILE = "session.json"
 TIMEOUT = 30
+
+# Where a viewer enters a sign-in code, and what the service says while nobody
+# has. Both were observed by claiming real codes.
+ACTIVATE_URL = "watch.frndlytv.com/activate"
+CODE_UNCLAIMED = -105
+# What the service was seen to hand out: half an hour, polled every 10 s. Used
+# only when its own answer is missing or makes no sense.
+CODE_LIFETIME = 30 * 60
+CODE_INTERVAL = 10
 
 
 class AuthError(Exception):
@@ -227,6 +241,10 @@ class Session(object):
             raise AuthError(_message(body, reply) or
                             "Friendly TV refused the sign-in.")
         self.session_id = generated
+        return self._signed_in_as(response, email)
+
+    def _signed_in_as(self, response, email=""):
+        """Keep who the service says this session now belongs to."""
         self.user_id = str(response.get("userId") or "")
         self.email = response.get("email") or email
         self._save()
@@ -235,6 +253,114 @@ class Session(object):
         kodiutils.log("signed in; user %s, package(s) %s"
                       % (self.user_id or "?", packages))
         return response
+
+    # -- signing in with a code --------------------------------------------
+
+    def request_code(self):
+        """A short code to claim in a browser: (code, seconds it lasts, interval).
+
+        Always on a new anonymous session, because the session that asks for
+        the code is the one that ends up signed in. Nothing is saved until the
+        code is claimed, so giving up leaves whatever was stored alone.
+        """
+        self.anonymous_token()
+        try:
+            reply = requests.get(api_base() + "/service/api/auth/generate/passcode",
+                                 headers=self.headers(), timeout=TIMEOUT)
+        except requests.RequestException as exc:
+            raise AuthError("Could not reach Friendly TV: %s" % exc)
+        body = _json(reply)
+        response = body.get("response") or {}
+        code = str(response.get("passcode") or "")
+        if not body.get("status") or not code:
+            raise AuthError("Friendly TV gave no sign-in code: %s"
+                            % _message(body, reply))
+        return (code, _lifetime(response.get("expiry"), reply),
+                _between(response.get("pullInterval"), 1, 60, CODE_INTERVAL))
+
+    def code_qr(self, code):
+        """The address of a QR image for a code, or "" when there is none.
+
+        The service draws it. It holds watch.frndlytv.com/signin/<code>, which
+        fills the code in and claims it on a phone that is signed in. Only
+        another way to enter the same code, so failing to get one is not worth
+        stopping for.
+        """
+        try:
+            reply = requests.get(api_base() + "/service/api/auth/generate/qrcode",
+                                 params={"token": code}, headers=self.headers(),
+                                 timeout=TIMEOUT)
+        except requests.RequestException as exc:
+            kodiutils.log("sign-in code: no QR (%s)" % type(exc).__name__)
+            return ""
+        image = str((_json(reply).get("response") or {}).get("qrCode") or "")
+        return image if image.startswith("https://") else ""
+
+    def poll_code(self, code):
+        """True once the code has been claimed, and this session signed in.
+
+        The reply names the user and carries no session id: the anonymous
+        session this was asked on is now the signed-in one. What an expired
+        code answers has not been observed, so any other refusal is logged and
+        treated as "not yet"; the caller stops when the code's time is up.
+        """
+        head = self.headers()
+        head["Content-Type"] = "application/json"
+        try:
+            reply = requests.post(api_base() + "/service/api/auth/passcode/signin",
+                                  json={"token": code, "login_mode": 1},
+                                  headers=head, timeout=TIMEOUT)
+        except requests.RequestException as exc:
+            # One lost request out of a hundred and eighty is not a failure.
+            kodiutils.log("sign-in code: poll failed (%s)" % type(exc).__name__)
+            return False
+        body = _json(reply)
+        if not body.get("status"):
+            if _code(body) != CODE_UNCLAIMED:
+                kodiutils.log("sign-in code: HTTP %s, code %s, %s"
+                              % (reply.status_code, _code(body),
+                                 _message(body, reply)))
+            return False
+        response = body.get("response") or {}
+        if not response.get("userId"):
+            raise AuthError("Friendly TV accepted the code but did not say "
+                            "whose account it is.")
+        self._signed_in_as(response)
+        return True
+
+    def _without_password(self):
+        """What to do about a refused session with no password to rebuild it.
+
+        Another part of the add-on may already have signed in again, in which
+        case its session is taken over. Otherwise the service is asked, because
+        forgetting a session that still works costs the viewer a new code.
+        """
+        stored = kodiutils.read_json(SESSION_FILE, default={}) or {}
+        if stored.get("session_id") and stored.get("user_id") \
+                and stored["session_id"] != self.session_id:
+            self._stored = stored
+            self.session_id = stored["session_id"]
+            self.user_id = stored["user_id"]
+            self.email = stored.get("email") or ""
+            return
+        if self.session_id:
+            try:
+                reply = requests.get(api_base() + "/service/api/auth/user/info",
+                                     headers=self.headers(), timeout=TIMEOUT)
+            except requests.RequestException as exc:
+                raise AuthError("Could not reach Friendly TV: %s" % exc)
+            body = _json(reply)
+            if body.get("status"):
+                raise AuthError("Friendly TV refused this, though the sign-in "
+                                "is still good.")
+            if body.get("status") is not False and reply.status_code != 401:
+                raise AuthError("Friendly TV did not answer properly (HTTP %s)."
+                                % reply.status_code)
+            kodiutils.log("the session has lapsed and there is no password to "
+                          "renew it with; signed out")
+            self.clear()
+        raise AuthError("Friendly TV has signed this device out. Open the "
+                        "add-on's main menu to sign in again.")
 
     def refresh(self):
         """Rebuild the session from the stored credentials.
@@ -246,10 +372,46 @@ class Session(object):
         email = kodiutils.get_setting("username")
         password = kodiutils.get_setting("password")
         if not email or not password:
-            raise AuthError("Not signed in. Add your Friendly TV email and "
-                            "password in the addon's settings.")
-        self.session_id = ""
-        return self.sign_in(email, password)
+            # Signed in with a code, or not at all.
+            return self._without_password()
+        # Not blanked before the round trip. A request that goes out while
+        # it is empty carries an empty session id, and the "has another
+        # thread already rebuilt this?" guard in Api._resign is keyed on the
+        # id the failing request used -- an empty one reads as "no id to
+        # compare", skips the guard, and every thread in a fan-out signs in
+        # again. Cleared only if the sign-in fails, so a session known to be
+        # bad is not left behind looking usable.
+        try:
+            return self.sign_in(email, password)
+        except AuthError:
+            self.session_id = ""
+            raise
+
+
+def _between(value, low, high, default):
+    """A number the service sent, or the default when it is not a sane one."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return default
+    return value if low <= value <= high else default
+
+
+def _lifetime(expiry_ms, reply):
+    """Seconds a code has left, by the service's clock rather than this one.
+
+    ``expiry`` is a moment, and a box with no battery-backed clock can be years
+    out. The reply's own Date header says what time the service thinks it is.
+    """
+    try:
+        now = parsedate_to_datetime(reply.headers["Date"]).timestamp()
+    except Exception:
+        now = time.time()
+    try:
+        left = float(expiry_ms) / 1000.0 - now
+    except (TypeError, ValueError):
+        left = 0
+    return _between(left, 60, 60 * 60, CODE_LIFETIME)
 
 
 def _json(reply):

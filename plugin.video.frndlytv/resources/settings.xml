@@ -3,23 +3,39 @@
 	<section id="plugin.video.frndlytv">
 		<category id="account" label="30010">
 			<group id="1">
+				<setting id="test_connection" type="action" label="30052" help="30053">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.frndlytv/?action=test_connection)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
+				<setting id="login" type="action" label="30015" help="30016">
+					<level>0</level>
+					<data>RunPlugin(plugin://plugin.video.frndlytv/?action=login)</data>
+					<control type="button" format="action">
+						<close>true</close>
+					</control>
+				</setting>
 				<setting id="username" type="string" label="30011" help="30012">
 					<level>0</level>
+					<visible>false</visible>
 					<default></default>
 					<constraints><allowempty>true</allowempty></constraints>
 					<control type="edit" format="string"/>
 				</setting>
 				<setting id="password" type="string" label="30013" help="30014">
 					<level>0</level>
+					<visible>false</visible>
 					<default></default>
 					<constraints><allowempty>true</allowempty></constraints>
 					<control type="edit" format="string">
 						<hidden>true</hidden>
 					</control>
 				</setting>
-				<setting id="signin" type="action" label="30015" help="30016">
+				<setting id="devices" type="action" label="30063" help="30064">
 					<level>0</level>
-					<data>RunPlugin(plugin://plugin.video.frndlytv/?action=signin)</data>
+					<data>RunPlugin(plugin://plugin.video.frndlytv/?action=devices)</data>
 					<control type="button" format="action">
 						<close>true</close>
 					</control>

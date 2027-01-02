@@ -199,7 +199,7 @@ class Reporter(object):
             response = requests.post(ANALYTICS_URL,
                                      data={"data": json.dumps(body),
                                            "analytics_id": ANALYTICS_ID},
-                                     headers=HEADERS, timeout=10)
+                                     headers=HEADERS, timeout=5)
             ok = response.status_code == 200
         except Exception as exc:
             kodiutils.log("could not report playback (%s): %s"

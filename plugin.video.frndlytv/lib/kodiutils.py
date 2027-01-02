@@ -229,13 +229,31 @@ def isa_version():
         return ""
 
 
+def isa_version_parts():
+    """inputstream.adaptive's version as (major, minor, patch), (0, 0, 0)
+    when unknown.
+
+    Some builds put a number in front of the real version: CoreELEC 21.3
+    community builds call 21.5.26 "666.21.5.26-p3i.2" (#206). Real versions
+    follow Kodi's (19-23), so a leading number of 100 or more is dropped, and
+    each part is read up to its first non-digit ("26-p3i" is 26)."""
+    parts = []
+    for token in str(isa_version()).split("."):
+        num = ""
+        for ch in token:
+            if not ch.isdigit():
+                break
+            num += ch
+        parts.append(int(num) if num else 0)
+    while len(parts) > 1 and parts[0] >= 100:
+        parts = parts[1:]
+    return tuple((parts + [0, 0, 0])[:3])
+
+
 def isa_major():
     """The major version of inputstream.adaptive, or 0 when unknown."""
     version = isa_version()
-    try:
-        return int(version.split(".")[0])
-    except (AttributeError, IndexError, ValueError):
-        return 0
+    return isa_version_parts()[0] if version else 0
 
 
 def isa_has_json_drm():
@@ -252,13 +270,7 @@ def isa_has_json_drm():
     build shipping a different ISA is judged on what it really has, and fails
     closed to the legacy properties when the version cannot be read.
     """
-    parts = []
-    for token in str(isa_version()).split("."):
-        digits = "".join(ch for ch in token if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
-    while len(parts) < 3:
-        parts.append(0)
-    return tuple(parts[:3]) >= (22, 1, 5)
+    return isa_version_parts() >= (22, 1, 5)
 
 
 def profile_dir():

@@ -14,6 +14,7 @@ wrap the challenge in a JSON envelope; this one does not.
 """
 
 import json
+import time
 
 from urllib.parse import urlencode, urlparse
 
@@ -343,6 +344,14 @@ def _remember(response, path, from_start=False):
     stream = _pick(response.get("streams")) or {}
     kodiutils.write_json(CONTEXT_FILE, {
         "path": path,
+        # When this was written, so the service can tell a play that is
+        # starting from one that never did. page/stream takes the slot before
+        # Kodi opens the stream, so a play that dies in between leaves this
+        # file behind; without a timestamp the service cannot tell that
+        # leftover from a live play, and used to adopt it on the next video
+        # of any kind -- reporting progress for the wrong title and
+        # autoplaying a Friendly TV episode after an unrelated file.
+        "written_at": time.time(),
         "poll_key": info.get("streamPollKey") or "",
         "poll_interval_ms": info.get("pollIntervalInMillis") or 0,
         "from_start": bool(from_start),

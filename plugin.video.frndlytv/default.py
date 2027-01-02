@@ -1,5 +1,6 @@
 """Friendly TV for Kodi: menus, listings and playback."""
 
+import hashlib
 import sys
 import time
 
@@ -9,7 +10,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from lib import api, auth, kodiutils, parse, playback
+from lib import api, auth, kodiutils, parse, playback, selftest
 
 HANDLE = int(sys.argv[1]) if len(sys.argv) > 1 else -1
 BASE_URL = sys.argv[0] if sys.argv else "plugin://plugin.video.frndlytv/"
@@ -41,12 +42,15 @@ def url(**kwargs):
                                        if v not in (None, "")})
 
 
-def add_dir(label, target, art=None, plot=""):
+def add_dir(label, target, art=None, plot="", folder=True):
     item = xbmcgui.ListItem(label=label)
     item.setArt(art or {})
-    if plot:
+    # A plot is video information, and Kodi takes a row that has any and is
+    # not a folder for a video: its menu offers Play and Mark as watched. A
+    # row that only does something goes without.
+    if plot and folder:
         _plot(item, plot)
-    xbmcplugin.addDirectoryItem(HANDLE, target, item, isFolder=True)
+    xbmcplugin.addDirectoryItem(HANDLE, target, item, isFolder=folder)
 
 
 def _plot(item, text):
@@ -88,8 +92,8 @@ def _client(quiet=False):
         if not email or not password:
             if not quiet:
                 kodiutils.ok_dialog(
-                    "Add your Friendly TV email address and password in this "
-                    "addon's settings, then come back.", "Not signed in")
+                    "Choose Login in the add-on's main menu or its "
+                    "settings.", "Not signed in")
             return None
         try:
             session.sign_in(email, password)
@@ -127,14 +131,20 @@ ROOT_ORDER = ("home", "live", "guide", "movies", "tv_series", "trending",
               "search", "my_recordings", "add-ons")
 
 
-def _root_entry(key, title, target, plot=""):
+def _root_entry(key, title, target, plot="", folder=True):
     # A page the service adds later has no icon named here, and a row with no
     # icon beside rows that have one looks like a mistake rather than a
     # difference. The plain folder is the honest default.
     icon = ROOT_ICONS.get(key) or "DefaultFolder.png"
-    add_dir(title, target, plot=plot,
+    add_dir(title, target, plot=plot, folder=folder,
             art={"icon": icon, "thumb": icon,
                  "fanart": kodiutils.addon().getAddonInfo("fanart")})
+
+
+def _login_entry(why=""):
+    # Not a folder: opening one puts Kodi's busy dialog over the QR.
+    _root_entry("account", kodiutils.localize(30015) + why,
+                url(action="login"), folder=False)
 
 
 def route_root(update=False):
@@ -144,9 +154,7 @@ def route_root(update=False):
     # Everything here needs an account. Listing them signed out offers folders
     # that can only fail, and a first-run viewer is better told what to do.
     if not client:
-        _root_entry("account", "Sign in to Friendly TV", url(action="signin"),
-                    plot="Enter your Friendly TV email address and password. "
-                         "They can also be saved in this addon's settings.")
+        _login_entry()
         kodiutils.log("root menu: not signed in")
         return finish(update=update)
 
@@ -164,7 +172,18 @@ def route_root(update=False):
                      "now: trending films, trending shows, and the titles "
                      "people are searching for."),
     }
-    for entry in client.menus():
+    try:
+        menus = client.menus()
+    except (api.ApiError, auth.AuthError) as exc:
+        # A dead stored session -- a password changed on the web is the usual
+        # reason, and the cached config hides it until the copy on disk is a
+        # day old. Offer the way back in: an empty folder and "something went
+        # wrong" on every launch leaves nothing to press.
+        kodiutils.log("root menu: %s" % exc)
+        _login_entry("  (the saved one no longer works)")
+        return finish(update=update)
+
+    for entry in menus:
         path = entry["path"]
         if path == "guide":
             # The addon's own guide above is a richer listing of the same
@@ -189,10 +208,11 @@ def route_root(update=False):
 
     _root_entry("sessions", "Active streams", url(action="sessions"),
                 plot="What this account has playing right now, anywhere. "
-                     "Friendly TV limits how many streams run at once.")
+                     "Friendly TV limits how many streams run at once; stop "
+                     "one here to free a place.")
 
     if client.session.email:
-        _root_entry("account", "Sign out (%s)" % client.session.email,
+        _root_entry("account", "%s (%s)" % (kodiutils.localize(30017), client.session.email),
                     url(action="signout"))
     finish(update=update)
 
@@ -259,18 +279,56 @@ def route_trending_row(code, name=""):
     kodiutils.notify("That row is no longer there")
     finish("videos")
 
+def _mark(value):
+    """A stand-in for a poll key or device id in a plugin url, which Kodi logs."""
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:16]
+
+
+def _moment(value):
+    """A time the service sent, in seconds or milliseconds, for reading."""
+    try:
+        value = float(value)
+        if value > 1e11:
+            value /= 1000.0
+        return time.strftime("%d %b %Y, %H:%M", time.localtime(value)) if value > 0 else ""
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+
+
+def _stream_name(session):
+    return str(session.get("deviceName") or session.get("deviceSubtype") or "Unknown device")
+
+
+# The kinds of device the web player's own code tells apart. It asks for its
+# session as 5, or as 61 on a small screen, and draws a phone for 7 and 11.
+# This add-on signs in the way the web player does, so a Kodi is a 5 as well.
+DEVICE_KINDS = {"5": "Web browser or Kodi", "61": "Mobile browser",
+                "7": "Phone or tablet", "11": "Phone or tablet"}
+DEVICE_NAMES_FILE = "device_names.json"
+
+
+def _device_kinds(sessions):
+    """What to call each kind of device, by the service's number for it.
+
+    The device list has the number and no name. The stream list has both, so
+    a kind is remembered from the first time one is seen playing.
+    """
+    known = kodiutils.read_json(DEVICE_NAMES_FILE, default={}) or {}
+    seen = dict(known)
+    for session in sessions:
+        if isinstance(session, dict) and session.get("deviceId") and session.get("deviceName"):
+            seen[str(session["deviceId"])] = str(session["deviceName"])
+    if seen != known:
+        kodiutils.write_json(DEVICE_NAMES_FILE, seen)
+    return dict(seen, **DEVICE_KINDS)
+
+
 def route_sessions():
-    """What this account currently has playing, anywhere.
+    """What this account currently has playing, anywhere, with a way to stop it.
 
-    Friendly TV caps concurrent streams, and this is the count it caps. Worth
-    being able to see, because the symptom of a leaked slot -- "too many
-    devices" with nothing actually watching -- is otherwise invisible from
-    inside Kodi.
-
-    Every capture of this endpoint caught it empty, so the list is known and
-    the shape of an entry is not. Rather than reach for field names never
-    observed, an entry is rendered from whatever scalar fields it turns out
-    to carry.
+    Friendly TV caps concurrent streams, and this is the count it caps. The
+    symptom of a leaked slot -- "too many devices" with nothing actually
+    watching -- is otherwise invisible from inside Kodi.
     """
     client = _client()
     if client is None:
@@ -282,65 +340,314 @@ def route_sessions():
         return finish()
 
     kodiutils.log("active streams: %d" % len(sessions))
+    _device_kinds(sessions)
     if not sessions:
         add_dir("Nothing is playing on this account", url(action="sessions"),
                 plot="Friendly TV reports no active streams. Selecting this "
                      "checks again.")
-        return finish()
-
-    for index, session in enumerate(sessions, 1):
-        if isinstance(session, dict):
-            pairs = [(k, v) for k, v in sorted(session.items())
-                     if isinstance(v, (str, int, float, bool)) and v != ""]
-            label = str(dict(pairs).get("title")
-                        or dict(pairs).get("name")
-                        or "Stream %d" % index)
-            plot = "\n".join("%s: %s" % (k, v) for k, v in pairs)
-        else:
-            label, plot = "Stream %d" % index, str(session)
-        add_dir(label, url(action="sessions"), plot=plot)
+    for session in sessions:
+        if not isinstance(session, dict) or not session.get("streamPollKey"):
+            continue
+        here = session.get("boxId") == client.session.box_id
+        started = _moment(session.get("createdTime"))
+        add_dir("%s%s%s" % (_stream_name(session), "  (this Kodi)" if here else "",
+                            "  -  started %s" % started if started else ""),
+                url(action="stop_stream", id=_mark(session["streamPollKey"])),
+                folder=False)
     finish()
 
 
-def route_signin():
-    """Ask for the credentials and sign in.
+def _act_on(heading, question, fetch, key, mark, act, done):
+    """Ask, do it, then check the service's own list that it happened.
 
-    Listed as a folder, so Kodi calls this expecting a listing. Every way out
-    draws the root menu over the one the viewer is looking at: ending the
-    directory unsuccessfully is what produced "Error getting
-    plugin://...?action=signin", and after signing in the root menu is what
-    they want to see anyway.
+    The list is fetched again first: what was on screen may be long gone, and
+    a stream or device that has already left needs nothing doing to it. Neither
+    call says anything that proves it worked, so the list is the proof.
     """
-    email = kodiutils.get_setting("username") or ""
-    email = kodiutils.input_text("Friendly TV email address", default=email)
-    if not email:
-        return route_root(update=True)
-    password = kodiutils.input_text("Password", hidden=True)
+    def find(entries):
+        return next((e for e in entries if isinstance(e, dict) and e.get(key)
+                     and _mark(e[key]) == mark), None)
+
+    try:
+        entry = find(fetch())
+        if entry is None:
+            kodiutils.notify("That one has already gone")
+        elif not kodiutils.yesno(question(entry), heading):
+            return
+        else:
+            act(entry)
+            if find(fetch()) is None:
+                kodiutils.notify(done)
+            else:
+                kodiutils.ok_dialog("Friendly TV accepted that, but still "
+                                    "lists it. It may take a moment.", heading)
+    except (api.ApiError, auth.AuthError) as exc:
+        kodiutils.ok_dialog(str(exc), heading)
+
+
+def route_stop_stream(mark):
+    client = _client()
+    if client is None:
+        return
+    _act_on("Active streams",
+            lambda s: "Stop the stream on %s? It can take a few minutes, and "
+                      "that device will say it is over the device limit."
+                      % _stream_name(s),
+            client.active_sessions, "streamPollKey", mark,
+            lambda s: client.end_session(s["streamPollKey"]),
+            "Stream stopped")
+    _refresh()
+
+
+def route_devices():
+    """Settings -> Linked devices: everything signed in to the account.
+
+    A dialog rather than a listing. Kodi will not open a listing from the
+    settings while another dialog is up, and there is one behind them when
+    they were opened from the add-on's information page.
+    """
+    client = _client()
+    if client is None:
+        return
+    heading = kodiutils.localize(30063)
+    while True:
+        try:
+            devices = sorted(client.linked_devices(), key=_signed_in_at, reverse=True)
+            sessions = client.active_sessions() if devices else []
+        except (api.ApiError, auth.AuthError) as exc:
+            return kodiutils.ok_dialog(str(exc), heading)
+        kinds = _device_kinds(sessions)
+        playing = {s.get("boxId") for s in sessions if isinstance(s, dict)}
+        numbers = [str(d.get("deviceId")) for d in devices]
+        kodiutils.log("linked devices: %d (%s)" % (len(devices), ", ".join(
+            "type %s: %d" % (n, numbers.count(n)) for n in sorted(set(numbers)))))
+        if not devices:
+            return kodiutils.ok_dialog("No linked devices", heading)
+        rows = []
+        for device in devices:
+            here = _is_this_kodi(client, device)
+            rows.append("%s  -  signed in %s%s" % (
+                "This Kodi" if here else _device_name(device, kinds),
+                _moment(device.get("loggedinTime")) or "at an unknown time",
+                "  (playing now)" if device["boxId"] in playing else ""))
+        picked = xbmcgui.Dialog().select("%s (%d)" % (heading, len(rows)), rows)
+        if picked < 0:
+            return
+        if _is_this_kodi(client, devices[picked]):
+            kodiutils.ok_dialog("This is the Kodi you are using. Choose %s to "
+                                "sign it out." % kodiutils.localize(30017), heading)
+            continue
+        _act_on(heading,
+                lambda d: "Remove this device? It will have to sign in again.\n"
+                          "%s, signed in %s" % (
+                              _device_name(d, kinds),
+                              _moment(d.get("loggedinTime")) or "at an unknown time"),
+                lambda: [d for d in client.linked_devices()
+                         if not _is_this_kodi(client, d)],
+                "boxId", _mark(devices[picked]["boxId"]), client.delink_device,
+                "Device removed")
+
+
+def _is_this_kodi(client, device):
+    return (device.get("isCurrentDevice") is True
+            or device["boxId"] == client.session.box_id)
+
+
+def _device_name(device, kinds):
+    number = str(device.get("deviceId"))
+    return kinds.get(number) or "TV or other device (type %s)" % number
+
+
+def _signed_in_at(device):
+    try:
+        return float(device.get("loggedinTime") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def route_login():
+    """One Login, in the menu and in the settings: asks which way, then does it."""
+    way = xbmcgui.Dialog().contextmenu([kodiutils.localize(30056),
+                                        kodiutils.localize(30055),
+                                        kodiutils.localize(30062)])
+    if way == 0:
+        _login_with_password()
+    elif way == 1:
+        _login_with_code(CodeDialog)
+    elif way == 2:
+        _login_with_code(QrWindow)
+    _redraw_root()
+
+
+def _redraw_root():
+    """Show the menu as it now is, signed in or out.
+
+    Chosen in the menu, Kodi is waiting for a listing and every way out draws
+    the root menu over the one on screen: ending the directory unsuccessfully
+    is what produced "Error getting plugin://...". Chosen in the settings there
+    is no listing to answer, so whatever is on screen is asked to reload.
+    """
+    if HANDLE >= 0:
+        route_root(update=True)
+    else:
+        _refresh()
+
+
+def _login_with_password():
+    """Kept in the settings only once Friendly TV has accepted them."""
+    email = kodiutils.input_text(
+        kodiutils.localize(30011), default=kodiutils.get_setting("username") or "")
+    password = (kodiutils.input_text(kodiutils.localize(30013), hidden=True)
+                if email else "")
     if not password:
-        return route_root(update=True)
+        return
     session = auth.Session()
     try:
         session.sign_in(email, password)
     except auth.AuthError as exc:
         kodiutils.ok_dialog(str(exc), "Could not sign in")
-        return route_root(update=True)
+        return
     kodiutils.set_setting("username", email)
     kodiutils.set_setting("password", password)
+    _signed_in(session)
+
+
+def _signed_in(session):
+    # Both belong to whoever was signed in before.
+    kodiutils.delete_file(api.CONFIG_FILE)
+    kodiutils.delete_file(api.PACKAGES_FILE)
     kodiutils.notify("Signed in as %s" % session.email)
-    route_root(update=True)
+
+
+class CodeDialog(object):
+    """Device Code: the code to type in, in Kodi's own progress dialog."""
+
+    def __init__(self, session, code):
+        self.text = kodiutils.localize(30057).format(url=auth.ACTIVATE_URL, code=code)
+        self.dialog = xbmcgui.DialogProgress()
+        self.dialog.create(kodiutils.localize(30055), self.text)
+
+    def update(self, left, lifetime):
+        self.dialog.update(int(100 * left / lifetime), self.text)
+
+    def given_up(self):
+        return self.dialog.iscanceled()
+
+    def done(self):
+        self.dialog.close()
+
+
+class QrWindow(xbmcgui.WindowDialog):
+    """QR Code: a card with the picture to scan, over whatever Kodi is showing.
+    Back gives up. Laid out on 1280x720, which Kodi scales to the real screen."""
+
+    BACK = (9, 10, 92)      # parent folder, previous menu, back
+
+    def __init__(self, session, code):
+        super(QrWindow, self).__init__()
+        self.cancelled = False
+        image = session.code_qr(code)
+        if not image:
+            raise auth.AuthError("Friendly TV gave no QR code. Choose %s "
+                                 "instead." % kodiutils.localize(30055))
+
+        # One white square, stretched and tinted, is every plain shape here.
+        white = "special://home/addons/%s/resources/media/white.png" % kodiutils.ADDON_ID
+
+        def box(left, top, width, height, color):
+            return xbmcgui.ControlImage(left, top, width, height, white,
+                                        colorDiffuse=color)
+
+        def line(top, height, text, color):
+            # 2 centres it across, 4 down.
+            return xbmcgui.ControlLabel(390, top, 500, height, text, font="font13",
+                                        textColor=color, alignment=2 | 4)
+        self.clock = line(608, 42, "", "FFBBBBBB")
+        self.addControls([
+            box(0, 0, 1280, 720, "99000000"),
+            box(390, 60, 500, 600, "FF1C1C1C"),
+            box(390, 60, 500, 58, "FF00A84A"),
+            line(60, 58, kodiutils.localize(30059), "FFFFFFFF"),
+            xbmcgui.ControlImage(405, 133, 470, 470, image),
+            self.clock])
+        self.show()
+
+    def onAction(self, action):
+        if action.getId() in self.BACK:
+            self.cancelled = True
+
+    def update(self, left, lifetime):
+        self.clock.setLabel(kodiutils.localize(30060).format(
+            time="%d:%02d" % divmod(int(left), 60)))
+
+    def given_up(self):
+        return self.cancelled
+
+    def done(self):
+        self.close()
+
+
+def _wait_for_code(screen, session, code, lifetime, interval):
+    """Show the code until it is claimed. True, False if given up, None if it
+    ran out.
+
+    Counted on a monotonic clock, since setting the time is exactly what a box
+    does in its first minutes on the network.
+    """
+    monitor, shown = xbmc.Monitor(), screen(session, code)
+    started = time.monotonic()
+    poll_at = started + interval
+    try:
+        while True:
+            left = lifetime - (time.monotonic() - started)
+            if left <= 0:
+                return None
+            shown.update(left, lifetime)
+            if monitor.waitForAbort(0.5) or shown.given_up():
+                return False
+            if time.monotonic() >= poll_at:
+                if session.poll_code(code):
+                    return True
+                poll_at = time.monotonic() + interval
+    finally:
+        shown.done()
+
+
+def _login_with_code(screen):
+    """Sign in with a code, typed in on Friendly TV's website or scanned."""
+    session = auth.Session()
+    try:
+        while True:
+            claimed = _wait_for_code(screen, session, *session.request_code())
+            if claimed is not None:
+                break
+            if not kodiutils.yesno(kodiutils.localize(30058)):
+                return
+    except auth.AuthError as exc:
+        kodiutils.ok_dialog(str(exc), "Could not sign in")
+        return
+    if not claimed:
+        return
+    saved = kodiutils.get_setting("username") or ""
+    if saved.strip().lower() != session.email.strip().lower():
+        # Saved details for another account would quietly switch this device
+        # over to it the next time a session lapsed.
+        kodiutils.set_setting("username", "")
+        kodiutils.set_setting("password", "")
+    _signed_in(session)
 
 
 def route_signout():
     """Forget this device's session. A folder, so it ends a directory too."""
     if not kodiutils.yesno("Sign out of Friendly TV on this device?"):
-        return route_root(update=True)
+        return _redraw_root()
     auth.Session().clear()
     kodiutils.set_setting("password", "")
     kodiutils.delete_file(api.CONFIG_FILE)
     # The cached packages belong to the account that just left.
     kodiutils.delete_file(api.PACKAGES_FILE)
     kodiutils.notify("Signed out")
-    route_root(update=True)
+    _redraw_root()
 
 
 def _refresh():
@@ -415,12 +722,28 @@ SLOT_MS = 30 * 60 * 1000
 SLOTS = 24
 
 
+def _utc_offset_ms():
+    """How far local time is ahead of UTC right now, in milliseconds."""
+    try:
+        west = (time.altzone if time.daylight and time.localtime().tm_isdst
+                else time.timezone)
+        return int(-west * 1000)
+    except Exception:
+        return 0
+
+
 def route_guide_times():
     """The half hours, so a time can be picked before a channel."""
     now = int(time.time() * 1000)
     # The half hour currently in progress, not the next one: "what is on now"
     # is the first thing anyone wants from a guide.
-    first = now - (now % SLOT_MS)
+    #
+    # Aligned in local time rather than against the epoch, which is UTC. A
+    # plain modulo gives UTC half hours, and those are local half hours only
+    # where the zone's offset is a whole or half hour: at +05:45 (Nepal) or
+    # +12:45 (Chatham Islands) every slot was labelled :15 or :45.
+    offset = _utc_offset_ms()
+    first = (now + offset) - ((now + offset) % SLOT_MS) - offset
     for index in range(SLOTS):
         when = first + index * SLOT_MS
         label = _clock(when)
@@ -2048,6 +2371,35 @@ def route_play(path, label="", detail=None, media="video",
     xbmcplugin.setResolvedUrl(HANDLE, True, item)
 
 
+def route_test_connection():
+    """Settings -> Test connection: checks the add-on here, shows a report without private data.
+
+    RunPlugin, not a directory: there is no handle to finish."""
+    name = kodiutils.localize(30052)
+    # The play at the end takes one of the account's streams: asked first
+    with_playback = bool(xbmcgui.Dialog().yesno(name, kodiutils.localize(30054)))
+    progress = xbmcgui.DialogProgress()
+    progress.create(name)
+    steps, monitor = [], xbmc.Monitor()
+
+    def stopped():
+        return monitor.abortRequested() or progress.iscanceled()
+
+    def on_step(step):
+        steps.append(step)
+        progress.update(min(95, len(steps) * 12), step)
+        return not stopped()
+
+    try:
+        failed, report = selftest.run(on_step, with_playback)
+    finally:
+        progress.close()
+    if monitor.abortRequested():            # Kodi is quitting: no report window
+        return
+    kodiutils.log("test, %d failed:\n%s" % (failed, report))
+    xbmcgui.Dialog().textviewer(name, report, usemono=True)
+
+
 def route_iptv(kind, port):
     if not port:
         kodiutils.log_error("iptv manager called without a port")
@@ -2058,6 +2410,11 @@ def route_iptv(kind, port):
         manager.send_channels()
     else:
         manager.send_epg()
+
+
+# The routes that answer with a stream rather than a listing. Kodi waits for
+# setResolvedUrl from these, and ending a directory instead leaves it waiting.
+PLAY_ACTIONS = ("play", "play_page", "guide_play")
 
 
 def main():
@@ -2072,11 +2429,23 @@ def main():
         _dispatch()
     except Exception as exc:
         import traceback
+        params = dict(parse_qsl(sys.argv[2][1:])) if len(sys.argv) > 2 else {}
+        action = params.get("action", "")
         kodiutils.log_error("unhandled error in %s: %s\n%s"
                             % (sys.argv[2:3] or "?", exc,
                                traceback.format_exc()))
         kodiutils.notify("Something went wrong; see the log")
-        if HANDLE >= 0:
+        if action in PLAY_ACTIONS:
+            # A play that got far enough to ask for a stream has already had
+            # its slot noted down; the play is not happening, so the note has
+            # to go, or the service follows a stream nobody is watching.
+            kodiutils.delete_file(playback.CONTEXT_FILE)
+            if HANDLE >= 0:
+                # What Kodi is waiting for from a play route. An
+                # endOfDirectory here is answering a different question, and
+                # leaves it to time the play out on its own.
+                xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+        elif HANDLE >= 0:
             # Ended as a success so Kodi shows an empty folder and the
             # message, rather than its own error dialog on top of ours.
             xbmcplugin.endOfDirectory(HANDLE)
@@ -2151,12 +2520,18 @@ def _dispatch():
         # RunPlugin: nothing to draw, and the listing stays where it is.
         route_favourite(params.get("path", ""), params.get("name", ""),
                         params.get("on") == "1")
-    elif action == "signin":
-        route_signin()
+    elif action == "login":
+        route_login()
+    elif action == "stop_stream":
+        route_stop_stream(params.get("id", ""))
+    elif action == "devices":
+        route_devices()
     elif action == "sessions":
         route_sessions()
     elif action == "signout":
         route_signout()
+    elif action == "test_connection":
+        route_test_connection()
     elif action in ("iptv_channels", "iptv_epg"):
         # RunPlugin, not a directory: there is no handle to finish and
         # nothing to draw. The answer goes back over IPTV Manager's socket.

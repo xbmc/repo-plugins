@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="32000">
-        <setting id="sign_in" type="action" label="32014" action="RunPlugin(plugin://plugin.video.starz/?action=sign_in)" />
+        <setting id="test_connection" type="action" label="32180" help="32181" option="close" action="RunPlugin(plugin://plugin.video.starz/?action=test_connection)" />
+        <setting id="sign_in" type="action" label="32014" help="32210" option="close" action="RunPlugin(plugin://plugin.video.starz/?action=sign_in)" />
+        <setting id="account" type="action" label="32183" action="RunPlugin(plugin://plugin.video.starz/?action=account)" />
         <setting id="profiles" type="action" label="32158" action="RunPlugin(plugin://plugin.video.starz/?action=profiles)" />
         <setting id="profile" type="action" label="32060" action="RunPlugin(plugin://plugin.video.starz/?action=profile)" />
         <setting id="activate_device" type="action" label="32131" action="RunPlugin(plugin://plugin.video.starz/?action=activate_device)" />

@@ -24,7 +24,7 @@ import xbmc
 from lib import kodiutils
 from lib.api import StarzApi, PLAYING_FILE
 from lib.auth import StarzAuth
-from lib.license_relay import LicenseRelay
+from lib.license_relay import LicenseRelay, note_for_test, TEST_RELEASE
 from lib import upnext
 from skipbuttons import SkipController
 from lib import programme
@@ -110,6 +110,11 @@ class Player(xbmc.Player):
                 info["content_id"] = info["report_id"]
             kodiutils.log("Playing the live stream")
             return
+        if info.get("selftest"):
+            # Test connection's play: no next episode, skip buttons or
+            # progress; _finish closes it at 0 and tells the test.
+            kodiutils.log("Test play of %s" % info.get("content_id"))
+            return
         kodiutils.log("Tracking Starz playback of %s" % info.get("content_id"))
         # Off the callback thread: two metadata requests.
         threading.Thread(target=self._prepare_next, args=(self.session,)).start()
@@ -134,6 +139,8 @@ class Player(xbmc.Player):
                 self.session.position = self.getTime()
         except RuntimeError:
             return
+        if self.session.info.get("selftest"):
+            return                        # nothing reported while it plays
         if self.session.last_update is None:
             self.session.last_update = now
         elif now - self.session.last_update >= UPDATE_SECS:
@@ -166,22 +173,30 @@ class Player(xbmc.Player):
             kodiutils.log_error("Live programme update failed: %s" % exc)
 
     def _report(self, kind):
+        """Returns None when sent, else a short reason (an exception's type)"""
         s = self.session
         if not s or not s.info.get("session_id"):
-            return
+            return "no play session"
         try:
             StarzApi(StarzAuth()).report_play(kind, s.info["content_id"],
                                               s.info["session_id"], s.position)
             kodiutils.log("Play/%s sent at %ds" % (kind, int(s.position)))
+            return None
         except Exception as exc:
             kodiutils.log_error("Play/%s failed: %s" % (kind, exc))
+            return type(exc).__name__
 
     def _finish(self):
         self.skip.reset()
-        if self.session and self.session.info.get("live"):
-            self.session.position = 0     # the website stops live with 0
+        if self.session and (self.session.info.get("live") or self.session.info.get("selftest")):
+            # The website stops live with 0; a test play is closed at 0 too,
+            # so it leaves no resume point in Continue Watching.
+            self.session.position = 0
         if self.session:
-            self._report("stop")
+            failed = self._report("stop")
+            if self.session.info.get("selftest"):
+                note_for_test(TEST_RELEASE, not failed,
+                              "Play/stop sent" if not failed else "Play/stop failed: %s" % failed)
             self.session = None
 
     def onPlayBackStopped(self):

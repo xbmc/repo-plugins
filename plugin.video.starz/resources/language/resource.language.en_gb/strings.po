@@ -76,19 +76,19 @@ msgid "Browse"
 msgstr ""
 
 msgctxt "#32055"
-msgid "Email and password"
+msgid "Email / Password"
 msgstr ""
 
 msgctxt "#32056"
-msgid "Activation code (for Google or Apple accounts too: sign in on another device)"
+msgid "Device Code"
 msgstr ""
 
 msgctxt "#32057"
-msgid "On a phone or computer, go to[CR][B]%s[/B][CR]and enter the code [B]%s[/B]"
+msgid "On a phone or computer, go to [B]%s[/B][CR]and enter the code  [B]%s[/B]"
 msgstr ""
 
 msgctxt "#32058"
-msgid "The activation code expired. Try again."
+msgid "That code has run out. Get a new one?"
 msgstr ""
 
 msgctxt "#32059"
@@ -497,4 +497,128 @@ msgstr ""
 
 msgctxt "#32179"
 msgid "Starz allows up to %d profiles per account. Delete one to add another."
+msgstr ""
+
+msgctxt "#32180"
+msgid "Test connection"
+msgstr ""
+
+msgctxt "#32181"
+msgid "Checks that the add-on can reach the service with your settings, and shows a report you can add to a bug report. It holds no private data; Kodi's log has the details (check it before sharing)."
+msgstr ""
+
+msgctxt "#32182"
+msgid "Also test playback? A movie plays muted for a few seconds to check the licence. It counts as one of your account's streams while it plays; nothing is saved to Continue Watching."
+msgstr ""
+
+msgctxt "#32183"
+msgid "Account and subscription"
+msgstr ""
+
+msgctxt "#32184"
+msgid "Active"
+msgstr ""
+
+msgctxt "#32185"
+msgid "Cancelled, still active until the end date"
+msgstr ""
+
+msgctxt "#32186"
+msgid "Payment problem, see starz.com"
+msgstr ""
+
+msgctxt "#32187"
+msgid "Paused"
+msgstr ""
+
+msgctxt "#32188"
+msgid "Expired"
+msgstr ""
+
+msgctxt "#32189"
+msgid "Suspended"
+msgstr ""
+
+msgctxt "#32190"
+msgid "Being processed"
+msgstr ""
+
+msgctxt "#32191"
+msgid "No subscription"
+msgstr ""
+
+msgctxt "#32192"
+msgid "Email"
+msgstr ""
+
+msgctxt "#32193"
+msgid "Billed through"
+msgstr ""
+
+msgctxt "#32194"
+msgid "TV provider or partner"
+msgstr ""
+
+msgctxt "#32195"
+msgid "Plan"
+msgstr ""
+
+msgctxt "#32196"
+msgid "Status"
+msgstr ""
+
+msgctxt "#32197"
+msgid "Free trial"
+msgstr ""
+
+msgctxt "#32198"
+msgid "Yes"
+msgstr ""
+
+msgctxt "#32199"
+msgid "Price (before discounts and tax)"
+msgstr ""
+
+msgctxt "#32200"
+msgid "Renews"
+msgstr ""
+
+msgctxt "#32201"
+msgid "Ends"
+msgstr ""
+
+msgctxt "#32202"
+msgid "Resumes"
+msgstr ""
+
+msgctxt "#32203"
+msgid "Devices"
+msgstr ""
+
+msgctxt "#32204"
+msgid "%d of %d"
+msgstr ""
+
+msgctxt "#32205"
+msgid "Manage at"
+msgstr ""
+
+msgctxt "#32206"
+msgid "Current period ends"
+msgstr ""
+
+msgctxt "#32207"
+msgid "QR Code"
+msgstr ""
+
+msgctxt "#32208"
+msgid "Starz sign in"
+msgstr ""
+
+msgctxt "#32209"
+msgid "%s left. Press Back to cancel."
+msgstr ""
+
+msgctxt "#32210"
+msgid "With your email and password, a code you enter at starz.com/activate, or a QR code you scan with a phone. Use a code for a Google or Apple account."
 msgstr ""

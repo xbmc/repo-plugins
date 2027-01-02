@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+    <category label="30050">
+        <setting id="test_connection" type="action" label="30040" option="close" action="RunPlugin(plugin://plugin.video.spectrum/?action=test_connection)" />
+        <setting id="account" type="text" label="30051" default="" enable="false" />
+        <setting id="sign_in" type="action" label="30001" option="close" action="RunPlugin(plugin://plugin.video.spectrum/?action=sign_in)" />
+        <setting id="sign_out" type="action" label="30052" option="close" action="RunPlugin(plugin://plugin.video.spectrum/?action=sign_out)" />
+    </category>
+    <category label="30082">
+        <setting id="resume" type="bool" label="30083" default="true" />
+        <setting id="hide_others" type="bool" label="30091" default="false" />
+        <setting id="show_library" type="bool" label="30098" default="false" />
+    </category>
+    <category label="30084">
+        <setting id="iptv.enabled" type="bool" label="30085" default="true" />
+        <setting id="iptv_source" type="enum" label="30086" lvalues="30087|30088" default="0" />
+        <setting id="iptv.channels_uri" type="text" default="plugin://plugin.video.spectrum/?action=iptv_channels" visible="false" />
+        <setting id="iptv.epg_uri" type="text" default="plugin://plugin.video.spectrum/?action=iptv_epg" visible="false" />
+        <setting id="iptv.refresh" type="action" label="30089" action="RunScript(service.iptv.manager,refresh)" enable="System.HasAddon(service.iptv.manager)" />
+    </category>
+</settings>

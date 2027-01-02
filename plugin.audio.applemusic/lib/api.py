@@ -13,6 +13,7 @@ From gamdl's source (glomatico/gamdl, 3.x, gamdl/api/apple_music.py):
 """
 
 import json
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +35,35 @@ TV_TOKEN_RE = re.compile(r'"developerToken"\s*:\s*"([A-Za-z0-9_.\-]{20,})"')
 
 class AppleMusicError(Exception):
     pass
+
+
+# Concerts: the web player's cities (music.apple.com's index bundle, the
+# concerts hub's location list), by storefront. Each is a geohash the hub
+# takes as geoHashLocation. A storefront not listed gets the global list.
+CONCERT_CITIES = {
+    "us": [("dr5r", "New York"), ("9q5c", "Los Angeles"), ("dp3w", "Chicago"), ("dn6m", "Nashville"),
+           ("djgz", "Atlanta"), ("9v6k", "Austin"), ("dhwf", "Miami"), ("9q8y", "San Francisco"),
+           ("c23n", "Seattle"), ("9xj6", "Denver")],
+    "gb": [("gcpv", "London"), ("gcw2", "Manchester"), ("gcqd", "Birmingham"), ("gcuv", "Glasgow"),
+           ("gcwf", "Leeds"), ("gcnh", "Bristol"), ("gcmz", "Liverpool"), ("gcvw", "Edinburgh")],
+    "ca": [("dpz8", "Toronto"), ("c2b2", "Vancouver"), ("f25d", "Montreal"), ("c3nf", "Calgary"),
+           ("f244", "Ottawa"), ("c3x2", "Edmonton")],
+    "au": [("r3gx", "Sydney"), ("r1r0", "Melbourne"), ("r7hg", "Brisbane"), ("qd66", "Perth"),
+           ("r1f9", "Adelaide")],
+    "de": [("u33d", "Berlin"), ("u281", "Munich"), ("u1x0", "Hamburg"), ("u1hc", "Cologne"),
+           ("u0yj", "Frankfurt"), ("u0wt", "Stuttgart")],
+    "fr": [("u09t", "Paris"), ("u05k", "Lyon"), ("spey", "Marseille"), ("spc0", "Toulouse"),
+           ("ezzx", "Bordeaux"), ("u140", "Lille")],
+    "jp": [("xn76", "Tokyo"), ("xn0m", "Osaka"), ("xn32", "Nagoya"), ("wvux", "Fukuoka"),
+           ("xpss", "Sapporo")],
+}
+CONCERT_CITIES_GLOBAL = [("dr5r", "New York"), ("9q5c", "Los Angeles"), ("gcpv", "London"), ("xn76", "Tokyo"),
+                         ("u09t", "Paris"), ("r3gx", "Sydney"), ("u33d", "Berlin"), ("dpz8", "Toronto"),
+                         ("wydm", "Seoul"), ("dn6m", "Nashville")]
+# The hub's sections, in the web player's order; Apple answers with those it
+# has for the place (favorite-artists-concerts needs the user token).
+CONCERT_SECTIONS = ("concerts-this-week", "concerts-next-week", "popular-concerts",
+                    "favorite-artists-concerts", "all-upcoming-concerts", "more-upcoming-concerts")
 
 
 APPLETV_SESSION = "special://profile/addon_data/plugin.video.appletv/session.json"
@@ -407,6 +437,54 @@ class Api:
 
     def artist_albums(self, artist_id):
         return self.get_all(self.cat("/artists/%s/albums" % artist_id))
+
+    # -- concerts (the web player's requests, music.apple.com's index bundle) --
+
+    def concert_cities(self):
+        """The web player's cities for this storefront: the default place."""
+        return CONCERT_CITIES.get(self.storefront(), CONCERT_CITIES_GLOBAL)
+
+    @staticmethod
+    def concert_places():
+        """Every city of 15,000 people or more, by country and then state or
+        region, largest first (resources/concert_cities.json, built from
+        GeoNames by tools/concert_cities.py): {country code: {"name",
+        "states": {state: [[city, geohash], ...]}}}."""
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "resources", "concert_cities.json")
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)["countries"]
+
+    def concerts_hub(self, geohash):
+        """The concerts hub for a place: [(section id, title, concerts)] in
+        Apple's order. GET /v1/concerts/{storefront}/hub, as the web player."""
+        params = {"containers": ",".join(CONCERT_SECTIONS), "include[concerts]": "venues,artists",
+                  "omit[resource]": "autos", "art[artists:url]": "c", "extend": "editorialArtwork",
+                  "geoHashLocation": geohash}
+        for section in CONCERT_SECTIONS:
+            params["limit[%s]" % section] = 30
+        res = self.get("/v1/concerts/%s/hub" % self.storefront(), params,
+                       user=bool(media_user_token())).get("results") or {}
+        containers = res.get("containers") or {}
+        order = ((res.get("meta") or {}).get("containers") or {}).get("order") or list(containers)
+        return [(key, containers[key].get("title") or key, containers[key].get("data") or [])
+                for key in order if (containers.get(key) or {}).get("data")]
+
+    def concert(self, concert_id):
+        """One concert with its artists, venue and ticket sellers (the web
+        player's concert page request)."""
+        d = self.get(self.cat("/concerts/%s" % concert_id), {
+            "include[concerts]": "venues,artists", "fields[artists]": "artwork,name",
+            "extend[concerts]": "tickets", "omit[resource]": "autos"})
+        return (d.get("data") or [None])[0]
+
+    def artist_concerts(self, artist_id, geohash=None):
+        """An artist's upcoming concerts (artist page section
+        all-upcoming-concerts), soonest first."""
+        params = {"include[concerts]": "venues,artists", "extend[concerts]": "tickets"}
+        if geohash:
+            params["geoHashLocation"] = geohash
+        return self.get(self.cat("/artists/%s/view/all-upcoming-concerts" % artist_id), params).get("data") or []
 
     def artist_view(self, artist_id, view):
         """An artist page section: top-songs, full-albums, top-music-videos
@@ -1054,5 +1132,5 @@ class Api:
         if data.get("status") != 0 or not data.get("license"):
             kodiutils.log_error("Licence refused: HTTP %s %s" % (
                 resp.status_code, json.dumps({k: v for k, v in data.items() if k != "license"})[:300]))
-            raise AppleMusicError("licence refused")
+            raise AppleMusicError("licence refused, status %s" % data.get("status"))
         return data["license"]

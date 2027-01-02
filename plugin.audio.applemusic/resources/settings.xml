@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="30000">
+        <setting id="test_connection" type="action" label="30028" help="30029" option="close" action="RunPlugin(plugin://plugin.audio.applemusic/?action=test_connection)" />
         <setting id="sign_in" type="action" label="30018" action="RunPlugin(plugin://plugin.audio.applemusic/?action=signin)" />
         <setting id="sign_out" type="action" label="30019" action="RunPlugin(plugin://plugin.audio.applemusic/?action=signout)" />
         <setting id="media_user_token" type="text" label="30001" option="hidden" default="" />

@@ -20,8 +20,10 @@ Everything it does is logged, since this is a test build.
 """
 
 import base64
+import json
 import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urljoin, urlparse
 
@@ -29,6 +31,21 @@ import requests
 
 from . import kodiutils
 from .api import Api, UA
+
+# Test connection plays a song for a few seconds and reads how its licence
+# went: this proxy runs in the service, so the result is handed over in a
+# home-window property, as JSON {"ok": bool, "detail": short text, "t": time}.
+# Codes and sizes only, never Apple's own text.
+TEST_LICENCE = "plugin.audio.applemusic.test.licence"
+
+
+def note_for_test(ok, detail):
+    try:
+        import xbmcgui
+        xbmcgui.Window(10000).setProperty(TEST_LICENCE, json.dumps(
+            {"ok": bool(ok), "detail": detail, "t": time.time()}))
+    except Exception:
+        pass
 
 PORT = 57813
 WV = "urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"
@@ -728,9 +745,12 @@ class Handler(BaseHTTPRequestHandler):
                                       q.get("adam", ""), q.get("lib") == "1")
         except Exception as exc:
             kodiutils.log_error("Licence failed: %s" % exc)
+            m = re.search(r"HTTP (\d{3})", str(exc))
+            note_for_test(False, "HTTP %s" % m.group(1) if m else str(exc).split(":")[0][:40])
             return self._reply(500)
         body = base64.b64decode(lic)
         kodiutils.log("Licence OK, %d bytes" % len(body))
+        note_for_test(True, "%d bytes" % len(body))
         self._reply(200, body)
 
 

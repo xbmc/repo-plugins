@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.audio.applemusic" name="Apple Music" version="2026.12.8" provider-name="Breezyslasher">
+<addon id="plugin.audio.applemusic" name="Apple Music" version="2027.1.3" provider-name="Breezyslasher">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.requests" version="2.31.0"/>
@@ -16,7 +16,7 @@
 		<description lang="en_GB">Browse the Apple Music catalogue (search, charts, albums, playlists, artists) and your library, and play songs through InputStream Adaptive with Widevine.
 
 EXPERIMENTAL TEST BUILD. Apple provides no public API for this; the addon uses the music.apple.com web player's endpoints. Full tracks need an Apple Music subscription: sign in with your Apple ID in the addon (or it uses the Apple TV addon's sign-in). Without one, songs play as Apple's 30-second previews. Over Widevine the quality is AAC 256 kbps.</description>
-		<disclaimer lang="en_GB">Not affiliated with or endorsed by Apple Inc. Apple and Apple Music are trademarks of Apple Inc. Use with your own account only.</disclaimer>
+		<disclaimer lang="en_GB">Not affiliated with or endorsed by Apple Inc. Apple and Apple Music are trademarks of Apple Inc. Use with your own account only. Cities for Concerts: GeoNames (geonames.org), CC BY 4.0.</disclaimer>
 		<platform>all</platform>
 		<license>GPL-3.0-or-later</license>
 		<source>https://github.com/Breezyslasher/Kodi-Addons</source>
@@ -24,7 +24,24 @@ EXPERIMENTAL TEST BUILD. Apple provides no public API for this; the addon uses t
 			<icon>resources/icon.png</icon>
 			<fanart>resources/fanart.jpg</fanart>
 		</assets>
-		<news>2026.12.8
+		<news>
+2027.1.3
+- Concerts: what is on near a city you choose, with the artists, venue and
+  ticket sellers; an artist's page lists their upcoming concerts
+
+2027.1.1
+- Kodi's log no longer gets the path of another playing song, which can hold
+  a network share's password
+- Test connection: its log holds no addresses or tokens,
+  and it stops when Kodi quits
+
+2026.12.29.1
+- Test connection asks before it plays a title for the licence test
+
+2026.12.29
+- Settings: Test connection checks that the add-on works here and shows a report for bug reports (no private data)
+
+2026.12.8
 - Icon in the size Kodi asks for (512x512)
 - Licence file included
 - Release notes shortened; ready for Kodi's official repository
@@ -33,6 +50,7 @@ EXPERIMENTAL TEST BUILD. Apple provides no public API for this; the addon uses t
 
 2026.12.5 - Security and reliability fixes.
 
-2026.12.4 - First release: catalogue and library browsing, full-track Widevine playback, radio (live, personal and song stations), search, playlists (create, rename, reorder, add and remove), love / dislike, music videos, Friends, synced lyrics, Recently Played, autoplay when the queue ends, and Apple's live radio in Kodi's TV guide through IPTV Manager.</news>
+2026.12.4 - First release: catalogue and library browsing, full-track Widevine playback, radio (live, personal and song stations), search, playlists (create, rename, reorder, add and remove), love / dislike, music videos, Friends, synced lyrics, Recently Played, autoplay when the queue ends, and Apple's live radio in Kodi's TV guide through IPTV Manager.
+		</news>
 	</extension>
 </addon>
